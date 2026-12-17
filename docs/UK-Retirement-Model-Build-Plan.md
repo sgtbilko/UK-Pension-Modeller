@@ -2,7 +2,7 @@
 
 Companion to `UK-Retirement-Model-Spec.md` (v0.21) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
 
-**Changes in v0.8 (17 December 2026):** the stage 2 to 6 decisions folded in (spec v0.21). Stage 6 now has no separate residential costs setting: Residential costs is a line in the outgoings table, a full sale changes no outgoings, and the SDLT treatment is settled. Stage 10's sustainable-spending goal-seek scales the whole outgoings table, including that line. Stage 11's outgoings table has five-year bands from 70 and the extra line, and the equity release inputs lose the residential costs field. Stage 11 also shows the tax-free cash already taken input beside the lump sum choice.
+**Changes in v0.8 (17 December 2026):** files live in the GitHub repo, not the Project docs (section 2 and section 4 step 4); the stage 2 to 6 decisions folded in (spec v0.21). Stage 6 now has no separate residential costs setting: Residential costs is a line in the outgoings table, a full sale changes no outgoings, and the SDLT treatment is settled. Stage 10's sustainable-spending goal-seek scales the whole outgoings table, including that line. Stage 11's outgoings table has five-year bands from 70 and the extra line, and the equity release inputs lose the residential costs field. Stage 11 also shows the tax-free cash already taken input beside the lump sum choice.
 
 **Changes in v0.7 (12 December 2026):** stage 2 now also builds the optional cash reserve (spec 4.16); the header versions are brought up to date; stale references corrected (the 29 February rule is now the missing-day rule, the bonus has a percentage split, the Pension Tax Allowance is not modelled, and the age-65 cash limit no longer exists). Stages 9, 10 and 11 gain the reserve's headline note, chart marker and input.
 
@@ -33,7 +33,7 @@ It describes how to build the app in small stages. Each stage ends with a **work
 |---|---|
 | `STATUS.md` | The only file every stage reads first. Current stage, what is done, test results, known gaps, decisions taken, and the exact prompt for the next stage. Kept under 60 lines. |
 | `UK-Retirement-Model-Architecture.md` | Module map, data shapes, monthly phases and extension points. Code follows its layout. |
-| `src/*.js`, `test/*.js` | The code and tests, laid out as in the architecture note (saved as text docs in the project, one per file, each with a version and date header). |
+| `src/*.js`, `test/*.js` | The code and tests, laid out as in the architecture note (held in the GitHub repo https://github.com/sgtbilko/UK-Pension-Modeller, one file per module, each with a version and date header). |
 | `build.js` | Joins the modules into one `index.html` (from stage 9). |
 | Artifact link | The latest working copy, private to you. |
 
@@ -117,7 +117,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 1. New chat in the project. Say: "Do stage N from the build plan."
 2. Claude reads `STATUS.md` and the listed spec sections only. If anything the stage depends on is unclear, undecided or marked (proposed), it asks before building.
 3. Claude writes the code and tests, runs them, and fixes failures.
-4. Claude saves files to the project and updates `STATUS.md` (including the prompt for stage N+1).
+4. Claude works in a clone of the GitHub repo (https://github.com/sgtbilko/UK-Pension-Modeller, branch `main`), not the Project docs. At the end of the stage, once the tests pass, it updates `STATUS.md` and `CHANGELOG.md` (including the prompt for stage N+1), commits straight to `main` with a message naming the stage, and pushes.
 5. From stage 9, Claude publishes the working copy as a private artifact and gives you the link.
 6. **Claude stops and asks you to confirm before going on (principle 9).**
 7. You review. Changes go into the next stage's notes, or into a small "fix" chat that names the file and the change. A fix chat also stops and waits for your confirmation.
