@@ -4,7 +4,7 @@
 import { ageInMonth, monthAtAge } from '../core/clock.js';
 import { CASH_ACCOUNT } from '../model/accounts.js';
 import { dcAccessMonth, lumpSum } from '../rules/dc.js';
-import { routeSurplus } from '../strategy/routing.js';
+import { routeHousehold } from '../strategy/routing.js';
 import { annuityAnnual } from '../rules/annuity.js';
 import { doRelease, saleAgeReached, saleStillPossible } from './release.js';
 
@@ -31,10 +31,10 @@ const dcAccess = {
     const postings = [];
     if (amount > 1e-6) {
       s.lifetime.lumpSumUsed += amount;
-      if (ctx.inputs.people.length > 1) throw new Error('Surplus routing for two people is built in stage 7');
-      const routed = Object.entries(routeSurplus(amount, p.allowances, s.ytd))
+      const split = routeHousehold(amount, ctx.inputs.people, (id) => state.persons[id].ytd);
+      const routed = Object.entries(split).flatMap(([id, parts]) => Object.entries(parts)
         .filter(([, v]) => v > 1e-6)
-        .map(([type, v]) => ({ from: CASH_ACCOUNT, to: `${p.id}:${type}`, amount: v, type: 'route.surplus', owner: p.id }));
+        .map(([type, v]) => ({ from: CASH_ACCOUNT, to: `${id}:${type}`, amount: v, type: 'route.surplus', owner: id })));
       postings.push({ from, to: CASH_ACCOUNT, amount, type: 'dc.lumpSum', owner: p.id }, ...routed);
     }
     if (annuity) {

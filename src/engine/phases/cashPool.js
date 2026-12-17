@@ -1,10 +1,10 @@
 // src/engine/phases/cashPool.js — phase 6 (spec 7.5 step 6; 3.1a, 3.1c, 4.1, 4.10, 4.16).
-// Version 0.6, 15 December 2026 (stage 6: lifetime mortgage as the last funding tier; automatic downsize or sale).
+// Version 0.7, 17 December 2026 (stage 7: surplus routed across both people, spec 4.13 rule 4).
 import { CASH_ACCOUNT } from '../../model/accounts.js';
 import { addIncome } from '../../model/state.js';
 import { dcAccessMonth, splitWithdrawal, taxFreeLeft } from '../../rules/dc.js';
 import { fund, reserveAmount, reserveCash } from '../../strategy/funding.js';
-import { routeSurplus } from '../../strategy/routing.js';
+import { routeHousehold } from '../../strategy/routing.js';
 import { doRelease, facilityRoomNow, MIN_RELEASE_AGE, saleAgeReached, saleStillPossible, youngestYears } from '../release.js';
 import { extraTax } from './tax.js';
 
@@ -145,12 +145,12 @@ export function cashPool(state, ctx) {
       if (res.unmet > HALF_P) setMarkers(state, ctx, balances);
     }
   } else if (net > EPS) {
-    if (ctx.inputs.people.length > 1) throw new Error('Surplus routing for two people is built in stage 7');
-    const [p] = ctx.inputs.people;
-    const split = routeSurplus(net, p.allowances, state.persons[p.id].ytd);
-    for (const [type, amount] of Object.entries(split)) {
-      post(CASH_ACCOUNT, `${p.id}:${type}`, amount, 'route.surplus', p.id);
-      balances[`${p.id}:${type}`] += amount;
+    const split = routeHousehold(net, ctx.inputs.people, (id) => state.persons[id].ytd);
+    for (const [id, parts] of Object.entries(split)) {
+      for (const [type, amount] of Object.entries(parts)) {
+        post(CASH_ACCOUNT, `${id}:${type}`, amount, 'route.surplus', id);
+        balances[`${id}:${type}`] += amount;
+      }
     }
   }
 

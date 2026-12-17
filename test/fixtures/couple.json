@@ -1,0 +1,11 @@
+{
+  "household": { "startMonth": { "y": 2027, "m": 1 }, "house": { "value": 400000 }, "includeSpouse": true },
+  "people": [
+    { "id": "you", "dob": { "y": 1976, "m": 6, "d": 15 }, "sex": "male", "isaUsedThisYear": 5000,
+      "savings": { "taxable": 30000, "cashIsa": 50000, "sharesIsa": 20000 }, "dc": { "pot": 300000 },
+      "work": { "salary": 60000 } },
+    { "id": "spouse", "dob": { "y": 1980, "m": 3, "d": 1 }, "sex": "female", "isaUsedThisYear": 0,
+      "savings": { "taxable": 10000, "cashIsa": 20000, "sharesIsa": 0 }, "dc": { "pot": 120000 },
+      "work": { "salary": 30000 } }
+  ]
+}
