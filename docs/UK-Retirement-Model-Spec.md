@@ -1,4 +1,4 @@
-# UK Late-Career & Retirement Finance Model: Specification v0.21
+# UK Late-Career & Retirement Finance Model: Specification v0.22
 
 Baseline specification, first written on 8 December 2026 and last updated on 17 December 2026. It is meant to be handed to a fresh Claude session and evolved over time. **The history of changes is in `CHANGELOG.md`;** this document holds the current rules only. Version 0.17 folded in the owner's decisions on the independent review (`UK-Retirement-Model-Spec-Review.md`). Version 0.18 applies the stage 0 verification results and the owner's stage 0 decisions. Version 0.19 applies the owner's stage 1 decisions (the missing-day date rule, required inputs and choice defaults, the bonus split, and defaults held as data). Version 0.20 adds the optional cash reserve (4.16), decided on 12 December 2026. Version 0.21 folds in the owner's decisions from stages 2 to 6 of the build (13 to 17 December 2026): the months reserve leaves out one-off items, every threshold is indexed after 2030/31, the allowance fill mechanics, tax-free cash already taken, DB already in payment, pensions in the first-year estimate, England's Stamp Duty rates, and the outgoings table in five-year bands from 70 with a Residential costs line (the separate residential costs setting is gone).
 
@@ -287,7 +287,7 @@ Applies when **Include spouse** is on. With it off, nothing in this section chan
 8. **Equity release.** One shared house. Trigger age, loan-to-value (joint table) and the minimum age of 55 use the **younger** person's age.
 9. **Outgoings.** One shared table, column chosen by the younger person's age. A full sale changes no outgoings; dated items continue.
 10. **Markers.** Cash gap and funds exhausted are household tests (4.1).
-11. **Equivalence.** With the spouse switched off, results equal the single-person model. A spouse with zero salary, zero pensions, zero savings, a State Pension of £0 and the same date of birth as the primary person gives the same results, except with equity release on, where the joint LTV table applies (4.10).
+11. **Equivalence.** With the spouse switched off, results equal the single-person model. A spouse with zero salary, zero pensions, zero savings, a State Pension of £0 and the same date of birth as the primary person gives the same results, **within these limits**: the household's surplus routed into ISAs in a tax year does not exceed one person's ISA allowance, and taxable savings interest stays within one person's savings allowances (beyond that the spouse's own allowances lower the household's tax, rule 4 and 4.2). The exception is equity release on, where the joint LTV table applies (4.10).
 12. **Not modelled in v1:** marriage allowance, transfers of assets between spouses other than the routing above, joint-account interest splits, inheritance tax, and any event on the death of one party.
 
 ### 4.14 Price index and uprating (added in v0.17)
@@ -693,7 +693,7 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 - Editing a default changes the results, and reset restores it.
 
 **Two-person household (spouse switched on)**
-- **Regression:** with the switch off, results equal the single-person results exactly. With the switch on and a spouse with the same date of birth and zero everything (State Pension £0), results equal the single-person results (with equity release off; with a lifetime mortgage on, the joint LTV table applies).
+- **Regression:** with the switch off, results equal the single-person results exactly. With the switch on and a spouse with the same date of birth and zero everything (State Pension £0), household totals equal the single-person results **within the limits of 4.13 rule 11** (surplus into ISAs within one person's allowance a year, taxable interest within one person's savings allowances), with equity release off; with a lifetime mortgage on, the joint LTV table applies.
 - **Separate tax:** You earn £12,570 and Spouse £60,000: tax £0 and £11,432, total £11,432. NI per person.
 - **Identical people:** two identical people with outgoings doubled in every cell give twice the single-person tax and pots, and the same funds-exhausted date.
 - **Personal allowance fill per person:** two people with no other income after DC access each draw about £16,760 gross a year and pay no income tax.

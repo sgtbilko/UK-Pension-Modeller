@@ -59,7 +59,8 @@ test('regression: the spouse switched off is the single-person model, and the sp
   assert.deepEqual(run(ignored).monthly, off.monthly);
 });
 
-test('regression: an empty spouse born the same day gives the same household totals', () => {
+// Spec 4.13 rule 11: equality holds within one person's ISA allowance a year and savings allowances.
+test('regression: an empty spouse born the same day gives the same household totals (within the rule 11 limits)', () => {
   const you = { savings: { taxable: 30000, cashIsa: 20000, sharesIsa: 10000 }, dc: { pot: 150000 }, work: { salary: 40000, retireAge: 55 } };
   const rates = { ...ZERO, cash: 0.01, sharesIsa: 0.03, pension: 0.03 };
   const one = run(house({ you, spouse: null, rates, outgoingsTable: table(38000) }));
