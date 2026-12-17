@@ -1,6 +1,6 @@
 # UK Retirement Model: Architecture Note v0.5
 
-Companion to `UK-Retirement-Model-Spec.md` (v0.22) and `UK-Retirement-Model-Build-Plan.md` (v0.8). Drafted 10 December 2026 at the owner's request; v0.2 updated 11 December 2026 at the end of stage 1; v0.3 updated 12 December 2026 in the spec fix chat (defaults moved to `config/defaults.js`); v0.4 updated later the same day for the cash reserve (spec 4.16); v0.5 updated 17 December 2026 in the spec fix chat with the code and decisions of stages 2 to 6. Changes are recorded in `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v0.23) and `UK-Retirement-Model-Build-Plan.md` (v0.8). Drafted 10 December 2026 at the owner's request; v0.2 updated 11 December 2026 at the end of stage 1; v0.3 updated 12 December 2026 in the spec fix chat (defaults moved to `config/defaults.js`); v0.4 updated later the same day for the cash reserve (spec 4.16); v0.5 updated 17 December 2026 in the spec fix chat with the code and decisions of stages 2 to 6. Changes are recorded in `CHANGELOG.md`.
 
 **Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. **Required reading for stages 1 to 7**; stages 9 to 14 read sections 2, 3 and 8 only. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
 

@@ -1,6 +1,6 @@
 # UK Retirement Model: Staged Build Plan v0.8
 
-Companion to `UK-Retirement-Model-Spec.md` (v0.22) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v0.23) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
 
 **Changes in v0.8 (17 December 2026):** files live in the GitHub repo, not the Project docs (section 2 and section 4 step 4); the stage 2 to 6 decisions folded in (spec v0.21). Stage 6 now has no separate residential costs setting: Residential costs is a line in the outgoings table, a full sale changes no outgoings, and the SDLT treatment is settled. Stage 10's sustainable-spending goal-seek scales the whole outgoings table, including that line. Stage 11's outgoings table has five-year bands from 70 and the extra line, and the equity release inputs lose the residential costs field. Stage 11 also shows the tax-free cash already taken input beside the lump sum choice.
 

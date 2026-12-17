@@ -1,6 +1,6 @@
 # STATUS — UK Retirement Model build
 
-Updated 17 December 2026. Spec v0.22, build plan v0.8, architecture note v0.5.
+Updated 17 December 2026. Spec v0.23, build plan v0.8, architecture note v0.5.
 
 ## Current stage
 Stage 7 (spouse in the engine): **built and tested** (17 Dec, in the repo). Whole suite `node --test`: **144 tests, 144 pass, 0 fail** (124 earlier tests unchanged, 20 new in `test/household.test.js`). Stages 0 to 7 are built. **Stopped: waiting for owner confirmation to start stage 8.**
@@ -13,7 +13,7 @@ Stage 7 (spouse in the engine): **built and tested** (17 Dec, in the repo). Whol
 
 ## Owner decisions after stage 7 (17 Dec)
 1. Spec 4.13 rule 11 and the regression test amended (spec v0.22): equality with a zero spouse holds within one person's ISA allowance a year and savings allowances.
-2. Outgoings column reading (40s through February 2030, 50s from March 2030) stands unless the owner says otherwise (not yet answered).
+2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
 Stage 8 is design only (updated mockups for the household, spec 7.2 and 7.2a). Only if the owner has confirmed: do stage 8 from the build plan.
