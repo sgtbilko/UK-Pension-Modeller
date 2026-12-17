@@ -1,6 +1,6 @@
-# UK Late-Career & Retirement Finance Model: Specification v0.20
+# UK Late-Career & Retirement Finance Model: Specification v0.21
 
-Baseline specification, first written on 8 December 2026 and last updated on 12 December 2026. It is meant to be handed to a fresh Claude session and evolved over time. **The history of changes is in `CHANGELOG.md`;** this document holds the current rules only. Version 0.17 folded in the owner's decisions on the independent review (`UK-Retirement-Model-Spec-Review.md`). Version 0.18 applies the stage 0 verification results and the owner's stage 0 decisions. Version 0.19 applies the owner's stage 1 decisions (the missing-day date rule, required inputs and choice defaults, the bonus split, and defaults held as data). Version 0.20 adds the optional cash reserve (4.16), decided on 12 December 2026.
+Baseline specification, first written on 8 December 2026 and last updated on 17 December 2026. It is meant to be handed to a fresh Claude session and evolved over time. **The history of changes is in `CHANGELOG.md`;** this document holds the current rules only. Version 0.17 folded in the owner's decisions on the independent review (`UK-Retirement-Model-Spec-Review.md`). Version 0.18 applies the stage 0 verification results and the owner's stage 0 decisions. Version 0.19 applies the owner's stage 1 decisions (the missing-day date rule, required inputs and choice defaults, the bonus split, and defaults held as data). Version 0.20 adds the optional cash reserve (4.16), decided on 12 December 2026. Version 0.21 folds in the owner's decisions from stages 2 to 6 of the build (13 to 17 December 2026): the months reserve leaves out one-off items, every threshold is indexed after 2030/31, the allowance fill mechanics, tax-free cash already taken, DB already in payment, pensions in the first-year estimate, England's Stamp Duty rates, and the outgoings table in five-year bands from 70 with a Residential costs line (the separate residential costs setting is gone).
 
 Items marked **(proposed)** are the spec writer's reading of a decision, or mechanics needed to carry it out. They are not owner decisions. Raise any that the owner has not yet seen at the start of the stage that depends on them.
 
@@ -29,7 +29,7 @@ Not financial advice. The app should carry a short disclaimer saying so, and say
 - One person, or one person plus a spouse, as a single household model. Both are assumed alive to a common end date (see 4.13).
 - England, Wales and Northern Ireland income tax, plus employee National Insurance during the working years, worked out separately for each person.
 - DC pension, DB pension, State Pension, cash savings (taxable), cash ISA and stocks-and-shares ISA for each person, and one shared main home with optional equity release.
-- Household outgoings by age decade, plus dated spending items.
+- Household outgoings by age band, plus dated spending items.
 - A monthly engine, with an annual graph and table (household totals), a monthly CSV, and what-if extras (4.15).
 
 **Out of scope for v1, but design so they can be added later (see section 11)**
@@ -42,8 +42,8 @@ Not financial advice. The app should carry a short disclaimer saying so, and say
 
 ### 3.0 Household and person inputs
 Inputs are of two kinds.
-- **Per person (one set for "You", and a second set for "Spouse" when included):** date of birth, sex (required; used only for survival odds, 4.15), current savings (taxable, cash ISA and stocks-and-shares ISA), ISA allowance already used this tax year, taxable income and income tax paid so far this tax year (both optional, 4.2), DC pension pot, DB pension and its scheme normal pension age, gross salary, employee and employer contributions, annual bonus and the share of it sent to pension, assumed retirement age, minimum pension age, DB start age, State Pension amount, DC income method, lump sum choice, annuity type, and the statutory allowances (annual ISA allowance, cash ISA limit, lump sum allowance, pension annual allowance). Each person's copy defaults to the same values.
-- **Household (one set):** model start date, the outgoings table, dated spending items, current house value, equity release and its related inputs (moving costs, residential costs, downsize percentage, trigger), the growth, inflation, salary growth and lifetime mortgage rates, drawdown strategy, the what-if settings, modelling end age, and the display basis.
+- **Per person (one set for "You", and a second set for "Spouse" when included):** date of birth, sex (required; used only for survival odds, 4.15), current savings (taxable, cash ISA and stocks-and-shares ISA), ISA allowance already used this tax year, taxable income and income tax paid so far this tax year (both optional, 4.2), DC pension pot, DB pension and its scheme normal pension age, gross salary, employee and employer contributions, annual bonus and the share of it sent to pension, assumed retirement age, minimum pension age, DB start age, State Pension amount, DC income method, lump sum choice, tax-free cash already taken (yes or no), annuity type, and the statutory allowances (annual ISA allowance, cash ISA limit, lump sum allowance, pension annual allowance). Each person's copy defaults to the same values.
+- **Household (one set):** model start date, the outgoings table, dated spending items, current house value, equity release and its related inputs (moving costs, downsize percentage, trigger), the growth, inflation, salary growth and lifetime mortgage rates, drawdown strategy, the what-if settings, modelling end age, and the display basis.
 
 **Required inputs (no default):** for each included person, the date of birth, sex and ISA allowance already used this tax year; and the model start date (the app proposes the first day of the next month, 3.1). **Every other £ position input defaults to £0** (3.1). Defaults are held as data (see the end of 3.2).
 
@@ -68,7 +68,7 @@ The table applies **to each person** except the rows marked (household).
 | Employee pension contribution | £ per annum. Deducted from gross salary before income tax (net pay). Rises with salary growth. |
 | Employer pension contribution | £ per annum. Not taxed and not subject to NI. Rises with salary growth. |
 | Annual bonus | £ per year **in today's money**, **default 0**, paid in **April** each year, and **growing with salary growth**. The person chooses the **share sent to pension** (0% to 100%, **default 0%: all to savings**). The savings share is taxed as salary and subject to NI; the pension share is treated as salary sacrifice (see 4.12). |
-| Annual outgoings (household) | **A table by age decade and category** (see 3.1a). |
+| Annual outgoings (household) | **A table by age band and category** (see 3.1a). |
 | Dated spending items (household) | **A list of one-off or time-limited costs** (see 3.1c). |
 | Current house value (household) | £. The house is a single shared asset. |
 
@@ -76,26 +76,30 @@ The table applies **to each person** except the rows marked (household).
 
 Employee plus employer contributions both go into that person's DC pot. Contributions are entered as £ per year.
 
-**General rule: all input values are in today's money** (prices at the model start date) and are inflated by the model where relevant: outgoings, dated items (if inflation-linked), the bonus, the fixed part of moving costs, the residential costs figure, every cell of the outgoings table, and the DB pension. The exceptions are statutory limits that the owner specified as fixed in cash terms: the ISA allowance, the cash ISA limit, the lump sum allowance, the pension annual allowance and the £2,000 salary sacrifice NI limit.
+**General rule: all input values are in today's money** (prices at the model start date) and are inflated by the model where relevant: outgoings, dated items (if inflation-linked), the bonus, the fixed part of moving costs, every cell of the outgoings table, and the DB pension. The exceptions are statutory limits that the owner specified as fixed in cash terms: the ISA allowance, the cash ISA limit, the lump sum allowance, the pension annual allowance and the £2,000 salary sacrifice NI limit.
 
 ### 3.1a Outgoings table
-A table of inputs. **Columns** are age decades: **20s, 30s, 40s, 50s, 60s, 70s, 80s, 90s, 100+**. **Rows** are categories: **Household Bills, Food & Drink, Holidays, Car & Travel, Extras, Care costs**. A **calculated Total row** (sum of each column) is shown and cannot be edited. Outgoings depend only on the age decade and do not step at a retirement date. **There is one table for the household, whether or not a spouse is included.**
+A table of inputs. **Columns** are age bands: decades to 69 (**20s, 30s, 40s, 50s, 60s**), then five-year bands (**70-74, 75-79, 80-84, 85-89, 90-94, 95-99**), then **100+** (owner, stage 6). **Rows** are categories: **Household Bills, Food & Drink, Holidays, Car & Travel, Extras, Care costs, Residential costs**. A **calculated Total row** (sum of each column) is shown and cannot be edited. Outgoings depend only on the age band and do not step at a retirement date. **There is one table for the household, whether or not a spouse is included.**
 - **Every cell is an annual £ cost in today's money**, whatever the display switch says. The model inflates it with the price index (4.14).
 - **Defaults (owner's figures):**
 
-| Category | 20s to 70s | 80s, 90s, 100+ |
+| Category | 20s to 60s, 70-74, 75-79 | 80-84 and every band above (to 100+) |
 |---|---|---|
-| Household Bills | £15,000 | £15,000 |
+| Household Bills | £15,000 | £0 |
 | Food & Drink | £5,000 | £5,000 |
 | Holidays | £10,000 | £0 |
 | Car & Travel | £5,000 | £0 |
 | Extras | £5,000 | £5,000 |
 | Care costs | £0 | £15,000 |
-| **Total** | **£40,000** | **£40,000** |
+| Residential costs | £0 | £60,000 |
+| **Total** | **£40,000** | **£85,000** |
+
+  The owner's decisions of 14 December 2026: **no household bills, holidays or car and travel costs from age 80**, and **Residential costs of £60,000 a year from age 80** (the owner wrote "£60 from 80s", read as £60,000 a year and accepted). The 70s values carry over to 70-74 and 75-79, and the 80s values to every band from 80-84 up to 100+. The owner wants the table defaults **revisited at the end of the build**.
 
   These are listed in the Assumptions panel like other defaults, with a per-cell reset control. Overriding a cell is saved as an override (7.6).
-- Each month's outgoings are the table total for the current decade divided by 12, then inflated from the model start date. **The decade is taken from the age of the younger person in that month** (with no spouse, the one person). The column changes in the month containing the 30th, 40th, 50th, 60th, 70th, 80th, 90th and 100th birthdays of the younger person.
-- **Relevant columns only:** the app **hides** columns that do not apply, using the **younger person's** date of birth and the **model start date**. A column is relevant if the younger person is in that decade in at least one modelled month. The model never reads a hidden column. **Values in hidden columns are kept in the saved file** and reappear if a date of birth, the start date or the end age changes. The Total is shown only for the visible columns.
+- **Residential costs** is a line like any other. It counts by age band, so it applies whether or not the home is sold, and **a full sale changes no outgoings** (4.10). A care home is Residential costs plus Care costs. There is no separate residential costs setting.
+- Each month's outgoings are the table total for the current age band divided by 12, then inflated from the model start date. **The band is taken from the age of the younger person in that month** (with no spouse, the one person). The column changes in the month containing the 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays of the younger person.
+- **Relevant columns only:** the app **hides** columns that do not apply, using the **younger person's** date of birth and the **model start date**. A column is relevant if the younger person is in that age band in at least one modelled month. The model never reads a hidden column. **Values in hidden columns are kept in the saved file** and reappear if a date of birth, the start date or the end age changes. The Total is shown only for the visible columns.
 - If the younger person is under 20, the 20s column is used. Ages from 100 use the 100+ column.
 - When the Include spouse switch is turned on, the app shows a **one-time prompt to review the outgoings table**, because the defaults do not change with household size.
 
@@ -114,7 +118,7 @@ A household list, empty by default. Each item has:
 - **Start month**, and for an annual item an **end month** (inclusive). A one-off uses the start month only.
 - **Inflation-linked:** yes or no, **default yes**. If yes, the amount is inflated with the price index (4.14); if no, it is a fixed cash amount (for example a fixed mortgage payment).
 
-Items are **added on top of the outgoings table** and **still apply after a full sale** (on top of residential costs). They are part of the household's outgoings for every purpose: net cash, shortfalls, cash gap and funds exhausted. The monthly CSV shows the dated items total (and each item, proposed). Examples: a mortgage payment until March 2031; a new car in 2030; a care event of £60,000 a year for three years.
+Items are **added on top of the outgoings table** and are **not affected by a sale** (a full sale changes no outgoings, 4.10). They are part of the household's outgoings for every purpose: net cash, shortfalls, cash gap and funds exhausted. The monthly CSV shows the dated items total (and each item, proposed). Examples: a mortgage payment until March 2031; a new car in 2030; a care event of £60,000 a year for three years.
 
 ### 3.2 Variables the owner can tweak
 **Scope** shows whether the variable is per person (each person has their own copy, defaulting to the same value) or household (one value).
@@ -135,10 +139,10 @@ Items are **added on top of the outgoings table** and **still apply after a full
 | Cash reserve | Household | **On, as a fixed amount of £50,000** in today's money, by default. Three choices: **off**; **fixed amount** (default £50,000); or **months of outgoings** (default **6 months**). The reserve is held in readily accessible cash, taxable savings and cash ISAs together (see 4.16). |
 | Bonus: share sent to pension | Person | **0%** (all to savings). The user chooses any share from 0% to 100%; the rest goes to savings. The pension share is treated as **salary sacrifice** (see 4.12). |
 | Equity release option | Household | **Off** by default (see 4.10). When switched on the defaults are: method **lifetime mortgage**, trigger **automatic**, trigger age **75** (the younger person's age, used when the trigger is set to an age), downsize to **60%** of the current house value (used for a downsize). |
-| Moving costs | Household | **£5,000 fixed (today's money) + 1.5% of the sale price + Stamp Duty Land Tax on the new home** (downsize only). Applies to a downsize or a full sale, not to a lifetime mortgage (4.10). |
-| Residential costs | Household | **£60,000 a year in today's money.** Replaces the whole outgoings table total from a full sale and rises with inflation (4.10). |
+| Moving costs | Household | **£5,000 fixed (today's money) + 1.5% of the sale price + Stamp Duty Land Tax on the new home** (downsize only; England's standard home-mover rates for all three nations). Applies to a downsize or a full sale, not to a lifetime mortgage (4.10). |
 | DC income method | Person | **Drawdown** by default, or **annuity**. For annuity use market rates (5.3). |
-| Take the 25% tax-free lump sum | Person | **Not taken** by default. **Optional** with drawdown. **Mandatory** with an annuity (4.6). |
+| Take the 25% tax-free lump sum | Person | **Not taken** by default. **Optional** with drawdown. **Mandatory** with an annuity, unless tax-free cash was already taken (4.6). |
+| Tax-free cash already taken | Person | **No** by default. Yes means tax-free cash was taken before the model start: no lump sum at DC access or annuity purchase, and every withdrawal is fully taxable (4.6). |
 | Annuity type | Person | **Level** by default, or inflation-linked, single life. |
 | Modelling end age | Household | **100**. Applies to the younger person (4.13). |
 | Annual ISA allowance | Person | **£20,000**, held **flat in cash terms** (frozen to April 2031). Read from the 2026/27 rules. |
@@ -170,15 +174,17 @@ Every default in this table and in section 5.2 must appear in an **Assumptions p
 
 ### 4.2 Tax and NI
 - England, Wales and NI regime only. **Each person is taxed separately** on their own income, with their own personal allowance, bands, savings allowances and NI.
-- Tax years run 6 April to 5 April; in the engine the tax year runs from the April month to the March month. The personal allowance (£12,570) and basic-rate band (£37,700, higher-rate threshold £50,270) are frozen until 5 April 2031, then **rise with the price index** (4.14). Tax rules are held **by tax year** (section 6).
+- Tax years run 6 April to 5 April; in the engine the tax year runs from the April month to the March month. The personal allowance (£12,570) and basic-rate band (£37,700, higher-rate threshold £50,270) are frozen until 5 April 2031. **After 5 April 2031 every tax, savings and NI threshold rises with the price index** (owner, 13 December 2026): the personal allowance, basic-rate band, additional-rate threshold, taper threshold, starting rate band, personal savings allowances and the annual and monthly NI thresholds (4.14). The ISA, lump sum and annual allowances and the £2,000 salary sacrifice NI limit stay fixed in cash terms. Tax rules are held **by tax year** (section 6).
 - Rates are 20%, 40% and 45%, with 45% above £125,140 and the personal allowance tapering away between £100,000 and £125,140. All bands apply to every income type.
 - Taxable income includes salary, bonus, DB pension, State Pension, annuity income, the taxable part of DC withdrawals, and taxable savings interest. ISA interest, growth and withdrawals are tax free. Withdrawals from taxable savings are capital and not taxed, but the interest is.
-- **Savings interest (verified in stage 0):** taxed at the savings rates, **20/40/45% in 2026/27 and 24/44/49% from 2027/28** (announced at Budget 2026, owner's choice; the enacted 22/42/47% is kept in the config as a note). The **personal savings allowance** (£1,000 basic rate, £500 higher rate, £0 additional rate) and the **£5,000 starting rate for savings** (0%, reduced £1 for £1 by non-savings income above the personal allowance; frozen to 5 April 2031) are unchanged. **From 2027/28 the personal allowance is set against non-savings income first.**
+- **Savings interest (verified in stage 0):** taxed at the savings rates, **20/40/45% in 2026/27 and 24/44/49% from 2027/28** (announced at Budget 2026, owner's choice; the enacted 22/42/47% is kept in the config as a note). The **personal savings allowance** (£1,000 basic rate, £500 higher rate, £0 additional rate) and the **£5,000 starting rate for savings** (0%, reduced £1 for £1 by non-savings income above the personal allowance; frozen to 5 April 2031, then indexed) are unchanged. **From 2027/28 the personal allowance is set against non-savings income first.**
 - **Pension Tax Allowance:** not modelled (owner's decision, stage 0). State Pension is taxed like any other income.
 - **In-year settlement (v0.17):** each month, tax is worked out PAYE-style on a cumulative basis: tax due on year-to-date income, using **pro-rated allowances and bands** (n/12 in month n of the tax year), less tax already charged. In the **March month** a **true-up** charges or refunds the difference between tax already charged and the exact liability on the year's actual income. Annual tax therefore always equals tax on annual income.
 - **First (stub) tax year (v0.17).** Only the modelled months' income and tax are ever counted; earlier months are never added as income or assets.
   - If the person entered **taxable income so far (E)** and **tax paid so far (P)**: the first year's liability is tax on (E + modelled income), and the tax charged in the model is that liability minus P (a negative figure is a refund).
   - If either is blank: E is estimated as the average monthly **regular** modelled income × the number of earlier months (one-off items such as lump sums or unusually large withdrawals are not scaled), and P as the liability × E / (E + modelled income). With steady income this equals the full-year liability at the run rate × modelled months / 12.
+  - **Pensions in the estimate (owner, stage 5):** DB, State Pension and annuity income is **not scaled up** from the modelled months. A DB or State Pension counts in the earlier months only **from the month it actually started** (so one starting after the model start adds nothing to E), at its current amount; annuity income, which starts in a modelled month, adds nothing.
+  - **A DC withdrawal paying for a one-off item (owner, stage 4):** only the part of a withdrawal made to pay for a one-off dated item is left unscaled; the rest of the withdrawal counts as regular income.
   - Done for each person.
 - **Employee National Insurance (v0.17):** worked out **monthly, per pay period**, on gross pay in the month including any bonus paid as cash: 8% between the monthly primary threshold (£1,048) and the monthly upper earnings limit (£4,189), 2% above (2026/27 values, unchanged for 2027/28). **No employee NI is charged from the month containing the person's State Pension age.**
 
@@ -199,8 +205,12 @@ Every default in this table and in section 5.2 must appear in an **Assumptions p
 
 ### 4.5a Drawdown strategy (added in v0.17)
 - **Default: Fill personal allowance.** In each tax year from a person's DC access date, while their pot is in drawdown and not empty, the model makes **planned DC withdrawals** so that the person's taxable income for the tax year reaches (but does not exceed) their personal allowance. This applies even when savings could cover the household's spending, so the allowance is not wasted.
-  - With the lump sum **not taken**, 25% of each withdrawal is tax free, so the gross planned withdrawal is (personal allowance − other taxable income) ÷ 0.75 (about £16,760 a year with no other income). With the lump sum **taken**, it is (personal allowance − other taxable income).
-  - **Mechanics (proposed):** the planned amount is spread over the remaining months of the tax year and recalculated monthly: remaining headroom = personal allowance − year-to-date taxable income − expected taxable income for the rest of the year (regular income at the current monthly rate, and taxable interest at its year-to-date run rate), divided by the months remaining. The March true-up (4.2) settles any small difference.
+  - With the lump sum **not taken**, 25% of each withdrawal is tax free, so the gross planned withdrawal is (personal allowance − other taxable income) ÷ 0.75 (about £16,760 a year with no other income). With the lump sum **taken** (in the model, or before the start: 4.6), it is (personal allowance − other taxable income).
+  - **Mechanics (owner-confirmed in stages 4 and 5):** the planned amount is **recalculated every month**. The taxable amount drawn this month is (personal allowance − income already counted this tax year − pension income still to come this tax year) ÷ the months left in the tax year, including this one, and never below zero. Each part is as follows.
+    - **Income already counted:** the person's taxable non-savings income so far this tax year, including this month's. In the first tax year it also includes the months before the model start: the person's "taxable income so far" if both "so far" figures were entered, and otherwise **a pro-rata share of the allowance** for those months (allowance × earlier months ÷ 12), so a stub year draws only its own share.
+    - **Pension income still to come:** DB and State Pension still to be paid in the rest of the tax year, whether already in payment or starting later in the year, are allowed for in advance. Salary is not projected: drawdown starts at or after retirement, when salary has stopped, and salary earlier in the tax year is already counted.
+    - **Savings interest does not reduce the amount.**
+    - The March true-up (4.2) settles any small difference.
   - Planned withdrawals are household income for the month. Any net cash left after outgoings is a **surplus** and is routed as in 4.8 and 4.13 (cash ISA, then stocks-and-shares ISA, then taxable savings).
   - Applies per person, so a couple uses both personal allowances.
 - **Alternative: Savings first.** No planned withdrawals; DC is drawn only as the shortfall tier in 4.13 rule 5.
@@ -210,17 +220,19 @@ Every default in this table and in section 5.2 must appear in an **Assumptions p
 ### 4.6 Tax-free cash from the DC pot
 - **Drawdown, lump sum taken:** 25% of the pot is paid at the DC access date, capped by the remaining lump sum allowance (default **£268,275**). It is routed as in 4.8 and 4.13. All later DC withdrawals are fully taxable.
 - **Drawdown, lump sum not taken:** **25% of each withdrawal is tax free and 75% is taxable**, until the cumulative tax-free total reaches the lump sum allowance. After that, withdrawals are fully taxable.
-- **Annuity:** the lump sum is **mandatory** (locked on in the app, with a short explanation). The annuity is bought with the pot **after** the lump sum, and its income is fully taxable.
+- **Annuity:** the lump sum is **mandatory** (locked on in the app, with a short explanation), unless tax-free cash was already taken (below). The annuity is bought with the pot **after** the lump sum, and its income is fully taxable.
+- **Tax-free cash already taken (owner, stages 4 and 6):** a per-person yes or no input (`dc.lumpSumTaken`), **default no**, for tax-free cash taken before the model start. When yes, it overrides the lump sum choice: **no lump sum** is paid at DC access, **no further lump sum** is paid at annuity purchase (the **whole pot** buys the annuity), and **every withdrawal is fully taxable** (the allowance fill then draws personal allowance − other taxable income, with no gross-up).
 - All of this is **per person**, each with their own lump sum allowance.
-- The app notes beside the lump sum choice that cash taken out of the pension and not fitting in ISAs is held in taxable savings at the cash rate (proposed wording).
+- The app notes beside the lump sum choice that cash taken out of the pension and not fitting in ISAs is held in taxable savings at the cash rate (proposed wording), and shows the **tax-free cash already taken** input beside it.
 
 ### 4.7 DC income method and DB pension
 - **Drawdown:** the DC pot is invested at the pension growth rate. Withdrawals are the planned withdrawals (4.5a) plus any shortfall withdrawals, grossed up for tax (section 6 solver), until the pot is exhausted.
-- **Annuity:** at the DC access date the pot (after the lump sum) is converted to an annuity using the rate table by age (5.3), paid monthly. **Level** or **inflation-linked**, single life. Ages above 75 use the age-75 rate.
+- **Annuity:** at the DC access date the pot (after the lump sum, or the whole pot if tax-free cash was already taken: 4.6) is converted to an annuity using the rate table by age (5.3), paid monthly. **Level** or **inflation-linked**, single life. Ages above 75 use the age-75 rate. The income is taxable and counts as pension income (not scaled up in the first-year estimate, 4.2).
 - **DB pension (v0.17):**
   - The stated amount is the pension at the scheme normal pension age, in today's money. It **revalues with the price index** (4.14) from the model start date to the payment start month, subject to the optional revaluation cap.
   - The **DB start age** defaults to the normal pension age (65), cannot be set below the minimum pension age, and pays from that date **whether or not the person is still working**, taxed with any salary.
   - If the start age is before the normal pension age, the pension is reduced by **4% for each year early** (pro rata by months): factor = 1 − 0.04 × (years early). A later start gets inflation revaluation only (no late-retirement increase).
+  - **Already in payment (owner, stage 5):** a DB pension whose start age was reached **before the model start month** is entered as the amount **actually received**, so it is not reduced again. A start age reached in or after the start month is reduced as normal.
   - In payment it rises each April with the price index (4.14), subject to the optional increase cap. It is taxable.
 
 ### 4.8 Cash savings, ISAs and the ISA top-up (revised in v0.18)
@@ -247,9 +259,9 @@ Each mode can be triggered **at an age the owner sets, or automatically** when t
 
 1. **Lifetime mortgage (drawdown facility).** From the trigger, a facility is open. It is the **last funding tier** (4.13 rule 5): it is drawn **only to meet shortfalls**, month by month. The total amount drawn (principal) may not exceed the **maximum loan-to-value for the younger person's current age** (5.3) × the current house value; the limit rises with age. **The single-life LTV table is used with the spouse switched off, and the joint table with the spouse switched on** (owner's decision, stage 0). Interest rolls up monthly on the outstanding balance at the fixed lifetime mortgage rate. The debt is deducted from house value, and net equity never goes below zero (no-negative-equity guarantee). No moving costs apply.
 2. **Downsize.** Move to a home worth a **% of the current house value** (owner input). The difference, **less moving costs**, is released as cash and routed as in 4.8 and 4.13.
-3. **Full sale.** The house is sold and the proceeds, **less moving costs**, are routed as in 4.8 and 4.13. From the sale month, **residential costs** (default **£60,000 a year in today's money**, rising with inflation) **replace the whole outgoings table total**. Dated spending items continue (3.1c).
+3. **Full sale.** The house is sold and the proceeds, **less moving costs**, are routed as in 4.8 and 4.13. **A full sale changes no outgoings** (owner, stage 6): the outgoings table carries on by age band, and the **Residential costs** line in it (3.1a, default £60,000 a year from age 80) stands for renting or residential care. Dated spending items continue (3.1c).
 
-**Moving costs (v0.17):** fixed **£5,000** in today's money (inflated to the move date) **+ 1.5%** of the sale price of the home being sold **+ Stamp Duty Land Tax** on the new home for a downsize (standard residential rates as dated rules, no surcharges or reliefs; proposed). A full sale has no Stamp Duty. A lifetime mortgage has no moving costs.
+**Moving costs (v0.17):** fixed **£5,000** in today's money (inflated to the move date) **+ 1.5%** of the sale price of the home being sold **+ Stamp Duty Land Tax** on the new home for a downsize. **Stamp Duty (owner, stage 6):** England's standard residential home-mover rates (5.3), used for Wales and Northern Ireland too, with no surcharges or reliefs; the bands are flat to 2030/31 and then **rise with the price index**, like the tax and NI thresholds (4.14). A full sale has no Stamp Duty. A lifetime mortgage has no moving costs.
 
 ### 4.11 Display
 - The single global display setting, as in 4.1.
@@ -273,7 +285,7 @@ Applies when **Include spouse** is on. With it off, nothing in this section chan
 6. **ISA top-up.** Per person, as in 4.8, in March.
 7. **Savings interest and tax.** Interest on each person's taxable savings is taxed on that person.
 8. **Equity release.** One shared house. Trigger age, loan-to-value (joint table) and the minimum age of 55 use the **younger** person's age.
-9. **Outgoings.** One shared table, column chosen by the younger person's age. A full sale replaces the table total; dated items continue.
+9. **Outgoings.** One shared table, column chosen by the younger person's age. A full sale changes no outgoings; dated items continue.
 10. **Markers.** Cash gap and funds exhausted are household tests (4.1).
 11. **Equivalence.** With the spouse switched off, results equal the single-person model. A spouse with zero salary, zero pensions, zero savings, a State Pension of £0 and the same date of birth as the primary person gives the same results, except with equity release on, where the joint LTV table applies (4.10).
 12. **Not modelled in v1:** marriage allowance, transfers of assets between spouses other than the routing above, joint-account interest splits, inheritance tax, and any event on the death of one party.
@@ -281,11 +293,11 @@ Applies when **Include spouse** is on. With it off, nothing in this section chan
 ### 4.14 Price index and uprating (added in v0.17)
 - The engine holds one monthly **price index** I(t), with I(start) = 1, built from the monthly inflation series, and one **earnings index** built from salary growth.
 - Every inflation-linked amount is held as **base × I(r) / I(start)**, where the base is in today's money and r is its **reference month**. Each item's reference month moves as follows:
-  - **Outgoings, dated items (if linked), residential costs and the fixed part of moving costs:** r is the current month (monthly inflation).
+  - **Outgoings (including the Residential costs line), dated items (if linked) and the fixed part of moving costs:** r is the current month (monthly inflation).
   - **State Pension:** r is the most recent April month on or after the start date (the start month if no April has passed). The pension steps up each April.
   - **DB pension:** before payment, r is the payment start month (revaluation up to the start), subject to the revaluation cap. In payment, r moves to each April, so the first April increase covers only the months since payment started; the increase cap applies.
   - **Inflation-linked annuity:** r is the purchase month, then each April.
-  - **Tax thresholds after 5 April 2031:** the frozen values × I(April of the tax year) / I(April 2031).
+  - **Thresholds after 5 April 2031 (owner, 13 December 2026):** the frozen values × I(April of the tax year) / I(April 2031), for **all** of: the personal allowance, basic-rate band, additional-rate threshold, taper threshold, starting rate band, the personal savings allowances (basic and higher), the annual and monthly NI primary thresholds and upper earnings limits, and the **Stamp Duty Land Tax bands**. The ISA allowance, cash ISA limit, lump sum allowance, pension annual allowance and the £2,000 salary sacrifice NI limit stay fixed in cash terms (3.1).
 - **Salary, contributions and the bonus** use the earnings index, stepping each April.
 - This is what keeps nothing counted twice.
 
@@ -294,7 +306,7 @@ All of these are extra runs of the same engine (summary mode, section 6) or a ta
 - **Scenario band.** Two extra runs: **pessimistic** (pension and stocks-and-shares ISA growth −2 points, inflation +1 point) and **optimistic** (growth +1 point, inflation −0.5 points). Cash and house growth are unchanged (proposed scope). The headline shows the funds-exhausted age as a range, and the chart can show the band. The adjustments are editable.
 - **Market fall at retirement.** One extra run with a **−25%** fall applied to each person's DC pot and stocks-and-shares ISA in that person's retirement month. Cash pots and the house are not affected. Editable.
 - **Goal-seek (proposed mechanics):**
-  - **Sustainable spending:** the largest uniform multiplier on the outgoings table (not dated items) for which funds are never exhausted before the end age, found by bisection to the nearest 0.5%, shown as a total in today's money for the current decade.
+  - **Sustainable spending:** the largest uniform multiplier on the whole outgoings table (every line, including Residential costs; not dated items) for which funds are never exhausted before the end age, found by bisection to the nearest 0.5%, shown as a total in today's money for the current age band.
   - **Earliest workable retirement age:** for a chosen person (the other held fixed), the earliest retirement age, in whole months, at which funds are never exhausted, found by search.
 - **Survival odds.** From ONS cohort life tables (by sex and year of birth): the chance of each person being alive at the funds-exhausted age and, for a couple, the chance that at least one is alive. Shown next to the headline.
 - Each extra runs automatically when results are recalculated, unless the owner turns it off in the What-if settings.
@@ -302,7 +314,7 @@ All of these are extra runs of the same engine (summary mode, section 6) or a ta
 ### 4.16 Cash reserve (added in v0.20; built in stage 2)
 An optional household setting that keeps a minimum of readily accessible cash untouched for as long as other money is available, and warns when that minimum is breached.
 
-- **Setting.** Three choices, one household setting. **Fixed amount (default): £50,000**, in today's money, so it rises with the price index like other amounts (4.14). **Off.** **Months of outgoings:** default **6 months**. In the months setting the reserve in a month is N × that month's household outgoings: the outgoings table (or residential costs after a full sale) plus dated items, in actual money for the month. Tax, NI and contributions are not counted.
+- **Setting.** Three choices, one household setting. **Fixed amount (default): £50,000**, in today's money, so it rises with the price index like other amounts (4.14). **Off.** **Months of outgoings:** default **6 months**. In the months setting the reserve in a month is N × that month's household outgoings: the outgoings table plus **annual** dated items, in actual money for the month. **One-off dated items are left out** (owner, 13 December 2026). Tax, NI and contributions are not counted.
 - **What counts as the reserve.** The household's **taxable savings and cash ISAs** together (both people when Include spouse is on). Stocks-and-shares ISAs, DC pots and house equity do not count.
 - **Funding order with the reserve on.** A shortfall is met in this order: **(1)** taxable savings, then cash ISAs, **only up to the part of the household's cash above the reserve**; **(2)** stocks-and-shares ISAs; **(3)** DC pensions (each person from their own access date, gross-up solved as in 4.13 rule 5); **(4) the reserve itself** (taxable savings, then cash ISAs); **(5)** the lifetime mortgage facility, if open. Each tier is shared pro rata between people as in 4.13. Anything still unmet is an unfunded shortfall (4.1). With the reserve off the order is unchanged. The reserve is only a limit on drawing: no money is moved to build it up, and surpluses are routed as usual (4.8, 4.13 rule 4).
 - **Breach.** The reserve is **breached** in any month in which, after that month's funding and routing, the household's taxable savings and cash ISAs together are **below the reserve** (owner confirmed the timing). It is tested **from the first month**, so a household that starts below its reserve is in breach from month one (owner).
@@ -339,7 +351,7 @@ Every default is overridable. Items marked "judgement" are the researcher's synt
 | House price growth | **2.5%** | Judgement. Flat in real terms. |
 | Lifetime mortgage rate | **7.0%** fixed | Equity Release Council average about 6.95% (2026); Which? about 7%. |
 | Moving costs | **£5,000 + 1.5% of sale price + SDLT on a downsize purchase** | Owner's choice (v0.17). |
-| Residential costs | **£60,000 a year** in today's money | Owner's choice (v0.17): a rough allowance for renting or residential care. |
+| Residential costs (an outgoings table line, 3.1a) | **£60,000 a year from age 80**, £0 before | Owner's choice (v0.17, made a table line in stage 6): a rough allowance for renting or residential care. |
 | DB scheme normal pension age | **65** | Owner's choice (v0.17). |
 | DB early-retirement reduction | **4% a year early** | Owner's choice (v0.17); typical schemes use 3% to 6%. |
 | DB revaluation and increase caps | **None** | Owner's choice (v0.17). |
@@ -380,7 +392,7 @@ Cross-checks: Standard Life tracker gave 7.75% at 65 in July 2026; Hargreaves La
 | 65 | 30% | 25% | 76 | 45% | 37% | | | |
 
 **Other tables (added in stage 0, in `src/config/`):**
-- **Stamp Duty Land Tax** residential bands (England, from 1 April 2025, unchanged at Budget 2026): 0% to £125,000, 2% to £250,000, 5% to £925,000, 10% to £1.5 million, 12% above. England's bands are used for Wales and Northern Ireland in v1 (proposed).
+- **Stamp Duty Land Tax** residential bands (England, from 1 April 2025, unchanged at Budget 2026): 0% to £125,000, 2% to £250,000, 5% to £925,000, 10% to £1.5 million, 12% above. England's bands are used for Wales and Northern Ireland in v1 (owner, stage 6). The bands are flat to 2030/31, then rise with the price index (4.14).
 - **State Pension age** bands, including the fixed dates for those born 6 April 1977 to 5 April 1978 (4.9).
 - **Monthly NI thresholds** (in the tax rules, 5.4).
 - **ONS life tables:** the source is now the **ONS 2024-based past and projected cohort life tables (UK, 1981 to 2074)**, cohort qx by sex, year of birth and single year of age. **Data not yet loaded** (ons.gov.uk is blocked from the build workspace); the owner will attach the workbook before stage 10.
@@ -395,10 +407,11 @@ These apply to **each person** and are held by tax year.
 | Rates | 20% / 40% / 45% | 45% above £125,140; allowance tapers from £100,000 |
 | Savings income rates | 20% / 40% / 45% in 2026/27; **24% / 44% / 49% from 2027/28** | Announced at Budget 2026 (owner's choice). Enacted 22/42/47% kept as a note |
 | Personal savings allowance | £1,000 basic rate, £500 higher rate, £0 additional rate | Unchanged |
-| Starting rate for savings | £5,000 at 0% | Reduced £1 for £1 by non-savings income above the personal allowance; frozen to 5 April 2031 |
+| Starting rate for savings | £5,000 at 0% | Reduced £1 for £1 by non-savings income above the personal allowance; frozen to 5 April 2031, then indexed |
 | Order of the personal allowance | From 2027/28, set against non-savings income first | |
+| Indexing after 2030/31 | Every tax, savings and NI threshold, and the SDLT bands, rise with the price index | Owner, 13 December 2026 (4.14). The ISA, lump sum and annual allowances and the £2,000 salary sacrifice limit stay fixed |
 | Pension Tax Allowance | Not modelled | Owner's decision, stage 0 (2027/28 to 2029/30 only, worth at most about £94) |
-| Employee NI | 8% between the primary threshold and upper earnings limit, 2% above; worked out monthly | Monthly primary threshold £1,048, upper earnings limit £4,189 (2026/27, unchanged 2027/28); none from State Pension age |
+| Employee NI | 8% between the primary threshold and upper earnings limit, 2% above; worked out monthly | Monthly primary threshold £1,048, upper earnings limit £4,189 (2026/27, unchanged 2027/28, indexed after 2030/31); none from State Pension age |
 | Salary sacrifice NI | First £2,000 a year NI-free from 6 April 2029; NI on the excess | GOV.UK, salary sacrifice reform (fixed in cash terms). Applies to a sacrificed bonus |
 | Lump sum allowance | £268,275 | Fixed in cash terms |
 | Pension annual allowance | £60,000 | Taper not modelled; warning only |
@@ -433,7 +446,7 @@ The concrete layout (modules, data shapes, monthly phases and extension points) 
 A single self-contained HTML page (vanilla JavaScript, modules inlined by `build.js`), published as an artifact. Charts via hand-built SVG or a CDN library (cdnjs or jsdelivr). All calculation runs in the browser, and nothing is sent anywhere.
 
 ### 7.2 Layout
-- **Left or top panel:** inputs grouped as **Household** (start date, house, end age, spouse switch), **You** and **Spouse** (when included), each with Position, Work and contributions and Retirement choices, then **Outgoings** (the age-decade table with relevant columns only, and the dated spending items list), Assumptions, What-if settings and Equity release.
+- **Left or top panel:** inputs grouped as **Household** (start date, house, end age, spouse switch), **You** and **Spouse** (when included), each with Position, Work and contributions and Retirement choices, then **Outgoings** (the age-band table with relevant columns only, and the dated spending items list), Assumptions, What-if settings and Equity release.
 - **Warnings:** shown beside the relevant input and near the headline, never blocking, naming the person where relevant. Examples: contributions above the annual allowance, a DB start age below the minimum pension age, a DB start age before the normal pension age (reduction applies), the salary sacrifice treatment and the 2029 NI limit, the older person's age at the end date above 105 (proposed).
 - **Display switch:** one control in the page header (default today's money).
 - **Main panel:** summary headline, chart, then table, all as **household totals**.
@@ -449,8 +462,8 @@ The mockups at https://claude.ai/artifact/DuSnvV9aULV2Yj1wmvzS5M are the visual 
    - **Tiles:** funds exhausted, total assets at retirement (with two people, at the date the last working person retires, proposed), annual outgoings now, State Pension start (both people's dates), and **sustainable spending** and **earliest workable retirement age** from the goal-seek (proposed placement).
    - **Chart:** stacked areas (taxable savings, cash ISAs, stocks-and-shares ISAs, DC pots, house equity, as household totals), vertical markers per person (retirement, DC access, DB start, State Pension start) labelled You or Spouse, equity release, cash gap (amber), reserve breached (colour to settle in stage 8) and funds exhausted (red), with shortfall months shaded. Optional scenario band. An Assets / Income and outgoings tab.
    - **Table:** the 17 approved columns, plus (proposed, to approve in stage 8) **NI**, **dated items**, **unfunded shortfall**, **lifetime mortgage balance**, and the ISAs split into **cash ISA** and **stocks-and-shares ISA**. Household totals, scrolling sideways, shortfalls in red, buttons for the annual and monthly CSV. With two people the age column shows both ages (for example 56/52).
-2. **All inputs screen:** cards for Household, You, Spouse (when included), Work and contributions, Retirement choices (including DB normal pension age, reduction and caps, and the optional first-year income and tax), Equity release and What-if settings, with warnings beside the relevant fields. The annuity type is disabled with drawdown, and the lump sum is locked on with an annuity. Equity release shows method, trigger, trigger age, moving costs (three parts), downsize percentage and residential costs.
-3. **Outgoings screen:** the age-decade table showing **only relevant columns**, with a Total row, a monthly equivalent row, reset and copy-across buttons, then the **dated spending items list** (add, edit, delete). A short explanation below: the column follows the younger person's age, and dated items are added on top and continue after a full sale.
+2. **All inputs screen:** cards for Household, You, Spouse (when included), Work and contributions, Retirement choices (including DB normal pension age, reduction and caps, and the optional first-year income and tax), Equity release and What-if settings, with warnings beside the relevant fields. The annuity type is disabled with drawdown, and the lump sum is locked on with an annuity. Equity release shows method, trigger, trigger age, moving costs (three parts) and downsize percentage. The lump sum choice has the **tax-free cash already taken** input beside it.
+3. **Outgoings screen:** the age-band table (decades to 69, then five-year bands, then 100+; seven lines including Residential costs) showing **only relevant columns**, with a Total row, a monthly equivalent row, reset and copy-across buttons, then the **dated spending items list** (add, edit, delete). A short explanation below: the column follows the younger person's age, a full sale changes nothing in the table, and dated items are added on top.
 4. **Assumptions and loading a file:** after a load, an amber banner says the saved values were kept and how many newer defaults exist, then summary counts (loaded, migrated, defaulted, ignored). The assumptions table has editable values, source or basis, a status badge (Default, Overridden, Newer default available) and a per-row button. "Update all to current defaults" opens a preview with a before and after headline and applies only on confirmation.
 
 ### 7.3 Chart
@@ -465,11 +478,11 @@ Year-by-year rows (rolled up from the ledger, household totals) with the columns
 
 ### 7.5 Monthly calculation order (revised in v0.17)
 1. **Set the month:** tax year, each person's age, the outgoings column (younger person), the price and earnings index values, and which rules apply (tax year rules). In the April month: start the new tax year, reset each person's ISA allowances, and step up salary, contributions, the bonus, DB in payment, State Pension and inflation-linked annuities (4.14).
-2. **Events due this month,** for each person: retirement, DC access (lump sum, annuity purchase), DB start, State Pension start, NI stopping; then any equity release trigger (open the facility, or downsize or sell with moving costs and the switch to residential costs). Route any cash as in 4.13 rule 4.
+2. **Events due this month,** for each person: retirement, DC access (lump sum, annuity purchase), DB start, State Pension start, NI stopping; then any equity release trigger (open the facility, or downsize or sell with moving costs; a sale changes no outgoings). Route any cash as in 4.13 rule 4.
 3. **Income** for each person: salary and bonus (April) while working, DB, State Pension, annuity, and taxable interest on taxable savings.
 4. **Planned DC withdrawals** (4.5a) for each eligible person.
 5. **Tax and NI** for each person: PAYE-style cumulative income tax (4.2, including the stub-year rule), monthly NI.
-6. **Household net cash** = income − tax − NI − employee contributions − outgoings (table or residential costs) − dated items. **Surplus:** route as in 4.13 rule 4. **Shortfall:** fund in the order of 4.13 rule 5, solving the DC gross-up by bisection and recomputing tax; anything unmet goes to the unfunded shortfall account; set the cash gap and funds exhausted markers when first met. With the cash reserve on, fund in the order of 4.16 and test the reserve after the month's funding and routing.
+6. **Household net cash** = income − tax − NI − employee contributions − outgoings (the table) − dated items. **Surplus:** route as in 4.13 rule 4. **Shortfall:** fund in the order of 4.13 rule 5, solving the DC gross-up by bisection and recomputing tax; anything unmet goes to the unfunded shortfall account; set the cash gap and funds exhausted markers when first met. With the cash reserve on, fund in the order of 4.16 and test the reserve after the month's funding and routing.
 7. **Growth:** grow each pot at its monthly rate (in the market-fall run, apply the fall to each person's DC pot and stocks-and-shares ISA in their retirement month), grow the house, roll up lifetime mortgage interest.
 8. **March month:** true up each person's tax to the exact annual liability (a payment is funded like a shortfall; a refund is a surplus), then run each person's ISA top-up (4.8).
 9. **Record** the month's postings (or running totals in summary mode).
@@ -507,6 +520,7 @@ The app must let the user **save all settings to a locally held file and load th
 | Topic | Decision |
 |---|---|
 | Tax | Full UK modelling. England/Wales/NI. Announced freeze, then indexed. Employee NI and the higher rates, including the higher savings rates. |
+| Thresholds after 2030/31 (stage 3, 13 Dec) | After 5 April 2031 every tax, savings and NI threshold (personal allowance, basic-rate band, additional-rate and taper thresholds, starting rate band, personal savings allowances, NI thresholds) rises with the price index. The ISA, lump sum and annual allowances and the £2,000 salary sacrifice limit stay fixed in cash terms. |
 | Savings tax (stage 0) | The rates announced at Budget 2026: 24/44/49% from 2027/28 (enacted 22/42/47% kept as a note). Personal savings allowance and £5,000 starting rate unchanged; from 2027/28 the personal allowance is set against non-savings income first. |
 | Pension Tax Allowance (stage 0) | Not modelled. |
 | Working years | Salary inputs. |
@@ -520,29 +534,32 @@ The app must let the user **save all settings to a locally held file and load th
 | Monthly conventions | April annual steps, events from the first of the month, today's money at the start date, no double counting of earlier months. |
 | Display | One global setting: today's money or actual values. Default today's money. |
 | Drawdown order and strategy (v0.17) | Default **Fill personal allowance** from DC each tax year after DC access, per person; spare cash routed as surplus. Shortfall order: taxable savings, cash ISA, stocks-and-shares ISA, DC, lifetime mortgage facility. |
+| Allowance fill mechanics (stages 4 and 5) | Recalculated every month: (personal allowance − income already counted − pension income still to come) ÷ months left. Savings interest does not reduce it. A first part-year without "so far" figures uses a pro-rata share of the allowance. A DB or State Pension starting later in the tax year is allowed for in advance. |
+| Tax-free cash already taken (stage 4) | A per-person yes or no input, default no. Yes: no lump sum at DC access, every withdrawal fully taxable. With an annuity (stage 6): no further lump sum, the whole pot buys the annuity. |
 | Unfunded shortfall (v0.17) | Unmet spending treated as not spent and totalled. Two markers: cash gap (money still locked) and funds exhausted. |
-| Cash reserve (v0.20) | Optional household setting with three choices: fixed amount (the default, £50,000 in today's money), off, or months of outgoings (default 6). Counts the household's taxable savings and cash ISAs. Used after stocks-and-shares ISAs and DC and before the lifetime mortgage facility. A breach is flagged from the first month cash is below the reserve, including at the start. Built in stage 2. |
+| Cash reserve (v0.20) | Optional household setting with three choices: fixed amount (the default, £50,000 in today's money), off, or months of outgoings (default 6; the outgoings table plus annual dated items, **one-off dated items left out**, owner 13 Dec). Counts the household's taxable savings and cash ISAs. Used after stocks-and-shares ISAs and DC and before the lifetime mortgage facility. A breach is flagged from the first month cash is below the reserve, including at the start. Built in stage 2. |
 | In-year tax (v0.17) | PAYE-style cumulative with pro-rated bands, March true-up to the exact annual liability. |
-| First tax year (v0.17) | Optional per-person taxable income and tax paid so far this tax year; otherwise a run-rate estimate scaling regular income only. |
+| First tax year (v0.17, stage 4 and 5) | Optional per-person taxable income and tax paid so far this tax year; otherwise a run-rate estimate scaling regular income only. DB, State Pension and annuity income are not scaled: a DB or State Pension counts in the earlier months only from the month it started. A DC withdrawal paying for a one-off dated item is left unscaled. |
 | NI (v0.17) | Monthly per pay period; none from State Pension age. |
 | Salary sacrifice (v0.17) | From 6 April 2029 only the first £2,000 a year is NI-free. |
-| DB pension (v0.17) | Stated at the scheme normal pension age (default 65), in today's money. Start age defaults to it, not below the minimum pension age. 4% a year early-retirement reduction. Full inflation revaluation and increases, with optional caps (default none). Pays whether or not working. |
+| DB pension (v0.17) | Stated at the scheme normal pension age (default 65), in today's money. Start age defaults to it, not below the minimum pension age. 4% a year early-retirement reduction. Full inflation revaluation and increases, with optional caps (default none). Pays whether or not working. **Already in payment (stage 5):** a start age reached before the model start month is entered as actually received, with no further reduction. |
 | State Pension | Default £12,547.60, inflation-only uprating (confirmed again in v0.17 as prudent). Age from date of birth. Prompt for the gov.uk forecast. |
 | ISAs (v0.17, updated stage 0) | Separate cash ISA and stocks-and-shares ISA per person. Shares ISA growth 5.0%. Cash ISA limit £20,000 at all ages (Budget 2026 reversed the £12,000 cut). Money in: cash ISA first, then shares ISA, then taxable (kept in stage 0). Drawing: cash ISA before shares ISA. |
 | ISA allowance | Total £20,000 flat in cash terms. |
 | ISA top-up timing | Yearly, in March, after outgoings. |
-| Annuity | Level or inflation-linked, bought with the pot after the mandatory lump sum, single life. Rates above 75 held at the age-75 rate (v0.17). |
+| Annuity | Level or inflation-linked, bought with the pot after the mandatory lump sum (the whole pot if tax-free cash was already taken, stage 6), single life. Rates above 75 held at the age-75 rate (v0.17). |
 | Equity release (v0.17) | Lifetime mortgage as a drawdown facility used only for shortfalls, up to the max LTV for the younger person's age. Downsize (%) or full sale. Age-set or automatic trigger. No release of any kind before the younger person is 55. |
 | Lifetime mortgage LTV (stage 0) | L&G table of 26/08/2026: the single table with the spouse off, the joint table with the spouse on, by the younger person's age. |
-| Full sale | Residential costs (default £60,000, today's money, inflation-linked) replace the outgoings table total; dated items continue. |
+| Full sale (v0.17, changed in stage 6) | A full sale changes no outgoings. The separate residential costs setting is scrapped: **Residential costs** is a line in the outgoings table, counted by age band like the others, default £60,000 a year from age 80 (care home = residential plus care costs). Dated items continue. |
 | Moving costs (v0.17) | £5,000 fixed (today's money) + 1.5% of sale price + SDLT on a downsize purchase. None for a lifetime mortgage. |
+| Stamp Duty (stage 6) | England's standard home-mover rates, also for Wales and Northern Ireland, with no surcharges or reliefs. Bands flat to 2030/31, then rise with the price index. |
 | Growth rates | Separate: cash, stocks-and-shares ISA, pension investments, house prices. |
 | Horizon | End age default 100; with a spouse, the younger person's. |
 | Tax-free cash | Lump sum optional with drawdown; if not taken, 25% of each withdrawal is tax free. Lump sum allowance fixed but editable. |
 | Contributions | Employee and employer £ per annum, rising with salary growth. Net pay treatment. |
 | Bonus (stage 1) | Optional, today's money, April, grows with salary. A user-chosen percentage split between pension and savings; default all to savings. The pension share is salary sacrifice (the £2,000 NI limit from April 2029 applies to it). |
 | Pension annual allowance | Warning only. |
-| Outgoings table | Annual £ in today's money by age decade and category; defaults £40k in every decade (from the 80s: Holidays and Car & Travel £0, Care £15k). Relevant columns only. |
+| Outgoings table (changed in stage 6) | Annual £ in today's money by age band and category (seven lines, including Residential costs). Columns: decades 20s to 60s, then five-year bands 70-74 to 95-99, then 100+. Defaults £40k up to 79 and £85k from 80 (no bills, holidays or car and travel; Care £15k; Residential £60k). Relevant columns only. To be revisited at the end of the build. |
 | Dated spending items (v0.17) | Name, annual or one-off, amount in today's money, start and end month, inflation-linked (default yes). Household, on top of the table, continuing after a full sale. |
 | What-if extras (v0.17) | Scenario band (growth −2/+1, inflation +1/−0.5), −25% market fall at retirement on DC and shares ISAs, goal-seek for sustainable spending and earliest retirement, ONS survival odds. Built in stage 10. |
 | Couple notes (v0.17) | Caveat under the headline; one-time prompt to review outgoings when the spouse is switched on. |
@@ -557,7 +574,7 @@ The app must let the user **save all settings to a locally held file and load th
 
 ## 9. Open items: questions still open for the owner
 
-**None.** All questions from the review were answered on 10 December 2026, and the stage 0 decisions on the same day; the stage 1 decisions are from 11 December 2026 and the cash reserve decisions from 12 December 2026; all are recorded in section 8. Items marked **(proposed)** in the text are mechanics or readings to confirm at the start of the stage that builds them. The main ones are: the mechanics of the personal allowance fill (4.5a), the scope of the scenario band (4.15), the goal-seek mechanics (4.15), the Stamp Duty treatment (4.10), the extra table columns (7.2a), and (new in stage 0, to confirm at the start of stage 3) the rule after 2030/31: **NI annual and monthly thresholds follow the indexed personal allowance and higher-rate threshold; the personal savings allowance, starting rate, additional-rate threshold and taper threshold stay flat.**
+**None.** All questions from the review were answered on 10 December 2026, and the stage 0 decisions on the same day; the stage 1 decisions are from 11 December 2026, the cash reserve decisions from 12 December 2026, and the decisions of stages 2 to 6 from 13 to 17 December 2026; all are recorded in section 8. Items marked **(proposed)** in the text are mechanics or readings to confirm at the start of the stage that builds them. The main ones now are: the scope of the scenario band (4.15), the goal-seek mechanics (4.15) and the extra table columns (7.2a). The allowance fill mechanics (4.5a), the Stamp Duty treatment (4.10) and the rule after 2030/31 (4.14: every tax, savings and NI threshold rises with prices) are settled.
 
 **Design questions for the death-of-one-party change (11a) are deliberately held back until that change is started.**
 
@@ -581,12 +598,14 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 - A £10,000 bonus paid in April on a £45,000 salary: the part of the year's taxable income above £50,270 is taxed at 40% (annual liability after the March true-up). NI in April is charged per period, so the part of April's pay above the monthly upper earnings limit is at 2%.
 - **True-up:** in every full tax year, the tax charged over the year equals the tax on that year's actual income, whatever the timing of withdrawals, the bonus or a lump sum.
 - **NI at State Pension age:** a person working past their State Pension age pays no employee NI from the month containing that date.
+- **Indexing after 2030/31:** with prices 10% higher in April 2032 than in April 2031, the 2032/33 personal allowance is £12,570 × 1.1 and the starting rate band, personal savings allowances, taper threshold, additional-rate threshold and NI thresholds are each 1.1 times their 2030/31 value; the ISA allowance, lump sum allowance and annual allowance are unchanged.
 - **Salary sacrifice cap:** a £10,000 bonus with 100% sent to pension in 2029/30 has employee NI charged on £8,000; the same bonus in 2028/29 has none. **With a 40% pension share in 2029/30:** £4,000 reaches the pot with no income tax, employee NI is charged on £2,000 of it (the part above the £2,000 limit), and the other £6,000 is paid as cash and taxed as pay.
 
 **First tax year**
 - For a 1 January 2027 start with steady income and no "so far" inputs, the stub-year tax equals the full-year liability at the run rate × 3/12.
 - With a £40,000 salary, taxable income so far £30,000 and tax paid so far £4,114.50, the tax charged for January to March 2027 is £1,371.50 (tax on £40,000 = £5,486, less £4,114.50).
-- A one-off DC withdrawal in the stub months is not scaled up when estimating earlier income.
+- A one-off DC withdrawal in the stub months is not scaled up when estimating earlier income. Where a withdrawal pays for a one-off dated item, only that part is left unscaled.
+- **Pensions in the estimate:** a State Pension or DB that started before the model start counts in the earlier months only from the month it started, and is not scaled up from the modelled months; one that starts after the model start adds nothing to the earlier income.
 
 **Invariants**
 - Each month, closing assets equal opening assets plus growth plus inflows minus outflows minus tax (from the ledger). Nothing appears or disappears.
@@ -608,7 +627,10 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 
 **Drawdown strategy**
 - **Fill personal allowance:** one person with no other taxable income, in drawdown with the lump sum not taken, draws about £16,760 gross from DC in a full tax year after access (£12,570 taxable), pays £0 income tax, and any net cash beyond outgoings is routed to ISAs, then taxable savings.
-- With the lump sum taken, the planned withdrawal is about £12,570 a year.
+- With the lump sum taken, or with **tax-free cash already taken**, the planned withdrawal is about £12,570 a year, and with tax-free cash already taken every withdrawal is fully taxable.
+- **Stub year, no "so far" figures:** with a 1 January 2027 start, the planned draws over January to March total about £4,190 gross (a quarter of £16,760; £3,142.50 taxable, which is 3/12 of the personal allowance) and pay no income tax.
+- **Savings interest** does not reduce the planned withdrawal.
+- **Pensions still to come:** a pension in payment reduces the planned draw, and a State Pension or DB starting later in the tax year is allowed for from the start of that tax year.
 - When other taxable income (for example a State Pension above the allowance) already uses the allowance, no planned withdrawal is made.
 - With **Savings first**, no planned withdrawals are made; DC is drawn only once savings and ISAs are used up.
 
@@ -620,7 +642,7 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 - **Cash reserve, off:** results are identical to a run before the setting existed (regression).
 - **Cash reserve, fixed (v0.20):** one person, taxable £20,000, cash ISA £80,000, stocks-and-shares ISA £30,000, no income, outgoings £40,000 a year, growth and inflation 0%, reserve £50,000. Months 1 to 15 are met from taxable savings and the cash ISA (£50,000), leaving cash at exactly £50,000, not a breach. Months 16 to 24 are met from the stocks-and-shares ISA (£30,000). Month 25 draws on the reserve: **reserve breached** fires in month 25 and cash falls to about £46,667. Funds exhausted fires in month 40 (total savings £130,000 ÷ £3,333.33 a month = 39 months).
 - **Starts below the reserve:** taxable savings £10,000 only, reserve £50,000: **reserve breached** fires in month 1, and in a shortfall month the other tiers are used before this cash.
-- **Cash reserve, months:** six months with outgoings of £40,000 a year gives a reserve of £20,000; adding a dated item of £12,000 a year gives 6 × £52,000 ÷ 12 = £26,000. After a full sale the residential costs replace the table total in the calculation.
+- **Cash reserve, months:** six months with outgoings of £40,000 a year gives a reserve of £20,000; adding an annual dated item of £12,000 a year gives 6 × £52,000 ÷ 12 = £26,000. **A one-off dated item is left out** of the calculation. A full sale changes nothing in it.
 - **Order before the lifetime mortgage:** with the facility open, the reserve is drawn to zero before any facility draw.
 - **Fixed amount in today's money:** a £50,000 reserve is £50,000 × the price index in a later month.
 - **Two people:** the reserve and the breach test use both people's taxable savings and cash ISAs together.
@@ -629,25 +651,29 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 - DB revaluation: with inflation at 2.5%, a stated DB of £10,000 with a start age equal to its normal pension age, starting exactly 84 months after the model start, pays about £11,887 a year in its first year (10,000 × 1.025^7).
 - DB early start: normal pension age 65, start age 60: the first payment is 80% of the revalued amount.
 - DB start age defaults to the normal pension age, is rejected below the minimum pension age, and DB income appears while salary is still being earned.
+- **DB already in payment:** a start age reached before the model start month pays the entered amount from month one, with no early-retirement reduction; a start age reached in the start month or later is reduced as normal.
 - Bonus: appears only in April, defaults to zero, is in today's money, grows with salary, and the savings share changes tax and NI as salary would. The pension share (default 0%, so by default all of the bonus goes to savings) reaches the pot gross with no income tax, and NI follows the salary sacrifice rule; the app states the treatment. **Split case:** a £10,000 bonus (today's money, April) with a 40% pension share sends £4,000 to the pot with no income tax, and £6,000 is paid as cash, taxed as pay and charged NI; a 0% share sends nothing to the pot, and a 100% share sends all £10,000 and pays no cash.
 - Pension annual allowance: exceeding it shows a warning and does not change the results.
 - Contributions: employee and employer amounts both reach the pot, only the employee amount reduces taxable pay, and neither stops before the retirement date.
 - Lump sum, drawdown, taken: 25% of the pot (capped) is routed to the cash ISA, then the stocks-and-shares ISA within the allowances, then taxable savings; later withdrawals are fully taxable.
 - Lump sum, drawdown, not taken: exactly 25% of each withdrawal is tax free until the allowance is reached.
-- Annuity: the lump sum cannot be switched off, the annuity is based on the pot after the lump sum, and a purchase at 78 uses the age-75 rate.
+- Annuity: the lump sum cannot be switched off, the annuity is based on the pot after the lump sum, and a purchase at 78 uses the age-75 rate. **With tax-free cash already taken:** no lump sum is paid and the whole pot buys the annuity.
+- **Tax-free cash already taken, drawdown:** no lump sum at DC access, and every withdrawal is fully taxable (no 25% tax-free part).
 
 **Equity release**
 - No release of any kind happens before the younger person is 55; an earlier trigger waits, and the gap meanwhile is a cash gap.
 - Lifetime mortgage facility: draws only the amount needed each month; total principal never exceeds the max LTV for the current age × current house value; interest rolls up monthly; net equity is never below zero.
 - LTV table: with the spouse off, age 60 gives 26% (single table); with the spouse on and the younger person 60, 20% (joint table); ages above the last row use the last row (53%).
 - Downsize: a £400,000 house moving to 60% of its value releases £160,000 less moving costs of £5,000 + £6,000 (1.5%) + Stamp Duty on £240,000 (£2,300; bands verified unchanged in stage 0), so about £146,700 (before price growth effects), routed as for a surplus.
-- Full sale: after the sale month, outgoings equal residential costs (default £60,000, today's money) inflated, plus dated items; proceeds less moving costs (no Stamp Duty) are routed as for a surplus.
-- **Corrected in v0.17:** turning on a **lifetime mortgage** can only delay, never bring forward, funds exhausted. (A downsize or full sale can bring it forward if moving costs exceed the cash released, or if residential costs exceed the table total; inspect those cases instead.)
+- Full sale: a full sale changes no outgoings (they follow the age band of the outgoings table, including its Residential costs line), dated items continue, and the proceeds less moving costs (no Stamp Duty) are routed as for a surplus.
+- **Stamp Duty after 2030/31:** a downsize after 2030/31 uses the bands multiplied by the price index factor (I(April of the tax year) ÷ I(April 2031)).
+- **Corrected in v0.17:** turning on a **lifetime mortgage** can only delay, never bring forward, funds exhausted. (A downsize or full sale can bring it forward if moving costs exceed the cash released; inspect those cases instead.)
 
 **Outgoings and dated items**
-- With a 60s total of £36,000 and a 70s total of £30,000 (today's money), monthly outgoings are £3,000 from the month containing the 60th birthday and £2,500 from the month containing the 70th. The Total row equals the sum of the rows in every column.
-- Relevance: for a person born 15 June 1976 with a 1 January 2027 start and end age 100, the 20s to 40s columns are hidden, the 50s to 90s shown, and 100+ is not used. For a person aged 38, the 30s to 90s columns are shown. Hidden values survive a save and load.
-- Defaults: a fresh page shows £15,000, £5,000, £10,000, £5,000, £5,000 and £0 in the 20s to 70s columns (£40,000) and £15,000, £5,000, £0, £0, £5,000 and £15,000 from the 80s (£40,000). Monthly outgoings stay at about £3,333 (today's money) across the 80th birthday.
+- With a 60s total of £36,000, a 70-74 total of £30,000 and a 75-79 total of £24,000 (today's money), monthly outgoings are £3,000 from the month containing the 60th birthday, £2,500 from the month containing the 70th and £2,000 from the month containing the 75th. The Total row equals the sum of the seven rows in every column.
+- Relevance: for a person born 15 June 1976 with a 1 January 2027 start and end age 100, the 20s to 40s columns are hidden, the 50s, 60s and the five-year bands from 70-74 to 95-99 shown, and 100+ is not used. For a person aged 38, the 30s, 40s, 50s, 60s and 70-74 to 95-99 columns are shown. Hidden values survive a save and load.
+- Defaults: a fresh page shows £15,000, £5,000, £10,000, £5,000, £5,000, £0 and £0 (Bills, Food, Holidays, Car, Extras, Care, Residential) in the 20s to 60s, 70-74 and 75-79 columns (£40,000) and £0, £5,000, £0, £0, £5,000, £15,000 and £60,000 from 80-84 up to 100+ (£85,000). Monthly outgoings rise from about £3,333 to about £7,083 (today's money) at the 80th birthday.
+- **Residential costs line:** a full sale changes no outgoings; with the line set to £60,000 from age 80, outgoings step up at the 80th birthday whether or not the home has been sold.
 - Editing a cell changes the Total; an empty cell counts as 0; negative values are rejected.
 - **Dated items:** an annual item of £12,000 from January 2028 to December 2030 adds £1,000 a month (today's money) in those months only; a one-off of £20,000 in June 2030 adds £20,000 in that month only; a non-linked item stays fixed in actual values; items continue after a full sale.
 
@@ -658,12 +684,12 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 - Survival odds match the ONS 2024-based cohort table values for the person's sex and year of birth at the stated age.
 
 **Save, load and display**
-- Today's money rule: moving costs (fixed part), the bonus, every outgoings cell, dated items (if linked) and residential costs are entered in today's money and rise with inflation in actual values.
+- Today's money rule: moving costs (fixed part), the bonus, every outgoings cell (including Residential costs), and dated items (if linked) are entered in today's money and rise with inflation in actual values.
 - Save and load round trip: every input, every dated item, every assumption with its overridden flag, the what-if settings and the display setting are restored, and results are identical.
 - Older file fixtures load, migrate and list defaulted fields; unknown fields are ignored with a warning; invalid values are rejected one by one; a corrupt file changes nothing.
 - Newer defaults: loading a file with older defaults keeps saved values, shows the banner, and highlights exactly the non-overridden assumptions whose default version changed. "Update all" previews and applies only after confirmation.
 - A saved start date in the past triggers the warning.
-- Display switch: defaults to today's money; in today's money a table total shows unchanged across its decade; the switch changes every number on the page and in the CSV files.
+- Display switch: defaults to today's money; in today's money a table total shows unchanged across its age band; the switch changes every number on the page and in the CSV files.
 - Editing a default changes the results, and reset restores it.
 
 **Two-person household (spouse switched on)**

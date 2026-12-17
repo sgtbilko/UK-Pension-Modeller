@@ -1,11 +1,11 @@
 # STATUS — UK Retirement Model build
 
-Updated 16 December 2026. Spec v0.20, build plan v0.7, architecture note v0.4.
+Updated 17 December 2026. Spec v0.21, build plan v0.8, architecture note v0.5.
 
 ## Current stage
-Stage 6 (annuity and equity release): **built and tested** (16 Dec): whole suite 115 tests, 115 pass, 0 fail. Stages 0 to 5 are built. **Stopped: confirm before stage 7.**
+Stage 6 (annuity and equity release): **built and tested** (17 Dec, in the repo): whole suite including `config.test.js` 124 tests, 124 pass, 0 fail. Stages 0 to 5 are built. **Stopped: confirm before stage 7.**
 
-**Run 16 Dec:** the first full run had 3 failures, all wrong test expectations, no engine change. (1) `savings` "equity release on" and (2) `stage6` "full sale automatic": they expected funds exhausted never; with a lifetime mortgage at its limit, or sale proceeds spent (about 32 years), it fires later, so they now check it is late. (3) `stage6` "no sale before 55": the window covered the month age 55 is reached; it now checks to that month, and that the sale happens in it. Not run: `config.test.js` (needs real source URLs and life tables).
+**Run 16 Dec:** the first full run had 3 failures, all wrong test expectations, no engine change. (1) `savings` "equity release on" and (2) `stage6` "full sale automatic": they expected funds exhausted never; with a lifetime mortgage at its limit, or sale proceeds spent (about 32 years), it fires later, so they now check it is late. (3) `stage6` "no sale before 55": the window covered the month age 55 is reached; it now checks to that month, and that the sale happens in it. `config.test.js` was not run then; it now runs in the repo (below).
 **Run method:** all files re-read from the Project and copied into a scratch workspace, comments dropped; `config.js`/`rules.js`/`tables.js`/`defaults.js` there are the scratch versions made earlier (`defaults.js` generated, equal in values; URLs placeholders; `lifeTables` empty). A real checkout would still be a better check.
 
 **Written 15 Dec (now run):**
@@ -14,7 +14,7 @@ Stage 6 (annuity and equity release): **built and tested** (16 Dec): whole suite
 - `engine/events.js` v0.5: annuity purchase (mandatory lump sum unless `lumpSumTaken`), age-triggered sale handler. `phases/income.js` v0.6: `annuityIn`, taxed, counted in `ytd.pensionIncome` so it is not scaled in the first-year estimate.
 - `test/stage6.test.js` (new, 15 tests); in `dc.test.js` the "annuity is refused" test is removed.
 
-**Next:** owner to confirm stage 7 (spouse in the engine). Then fold the stage 6 decisions into the documents (list below).
+**Next:** owner to confirm stage 7 (spouse in the engine). The stage 2 to 6 decisions are folded into the documents (17 Dec).
 
 **Done:** `src/rules/annuity.js`, `src/rules/equityRelease.js` (LTV limit, SDLT, moving costs, downsize, sale), `test/release.test.js`.
 
@@ -43,10 +43,8 @@ Stage 5 (DB and State Pension): **built**, with the owner's two changes (14 Dec)
 - `src/output/annual.js`, `src/cli/run.js`
 - `test/`: `db.test.js` (12), `dc`, `engine`, `tax`, `savings`, `schema`, `core`, `config`; `fixtures/single.json`
 
-## Test result (16 Dec, whole suite except `config.test.js`)
-115 tests: **115 pass, 0 fail.** (14 Dec, before stage 6: 106 tests, 105 pass, 1 skipped.)
-Run against copies of the project files in a scratch workspace: comments dropped; source URLs and default "source" text placeholders; `lifeTables.js` empty. `config.test.js` not run, so the real URLs and life tables are unchecked.
-**To do in a real checkout:** `node --test` (covers `config.test.js`).
+## Test result (17 Dec, whole suite in the repo, `node --test`)
+124 tests, including `config.test.js`: **124 pass, 0 fail.** Run on a real checkout of `main` (Node 22). (16 Dec, scratch copies without `config.test.js`: 115 of 115.)
 
 ## Stage 5 changes to older tests
 The State Pension defaults to the full amount, so it is paid in any run reaching State Pension age. `dc` and `savings` set it to £0 (the default-rates invariant counts it). The `savings` "cash gap" assertion was corrected for stage 4 DC drawing.
@@ -71,7 +69,8 @@ Two-person surplus (and a two-person lump sum or sale) throws until stage 7. A m
 ## For stage 8
 Show "tax-free cash already taken" beside the lump sum choice.
 
-## To fold into documents (not yet done)
+## Folded into documents (done 17 Dec)
+The list below was applied to spec v0.21, architecture note v0.5, build plan v0.8 and `CHANGELOG.md`. Kept for reference:
 Spec 4.2 (pensions in the first-year estimate), 4.7 (DB already in payment); spec 3.0, 3.2, 4.6 (`dc.lumpSumTaken`), 4.5a, 4.16 (months reserve excludes one-offs), 4.14, 5.4, 8, 9 (indexation of all thresholds); architecture 2 and 4 (`household:cash`, tax phase, events phase, State Pension age), 3.2 (`pensions`), 3.4 (growth totals net); CHANGELOG lines for stages 2 to 5. Stage 6 outgoings decisions: spec 3.0, 3.1, 3.1a, 3.1c, 3.2, 4.10, 4.14, 4.16, 5.2, 7.2a, 8, 10; architecture 3.1; build plan stages 6, 10, 11.
 
 ## Other open items

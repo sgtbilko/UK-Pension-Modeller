@@ -1,6 +1,6 @@
-# UK Retirement Model: Architecture Note v0.4
+# UK Retirement Model: Architecture Note v0.5
 
-Companion to `UK-Retirement-Model-Spec.md` (v0.20) and `UK-Retirement-Model-Build-Plan.md` (v0.6). Drafted 10 December 2026 at the owner's request; v0.2 updated 11 December 2026 at the end of stage 1; v0.3 updated 12 December 2026 in the spec fix chat (defaults moved to `config/defaults.js`); v0.4 updated later the same day for the cash reserve (spec 4.16). Changes are recorded in `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v0.21) and `UK-Retirement-Model-Build-Plan.md` (v0.8). Drafted 10 December 2026 at the owner's request; v0.2 updated 11 December 2026 at the end of stage 1; v0.3 updated 12 December 2026 in the spec fix chat (defaults moved to `config/defaults.js`); v0.4 updated later the same day for the cash reserve (spec 4.16); v0.5 updated 17 December 2026 in the spec fix chat with the code and decisions of stages 2 to 6. Changes are recorded in `CHANGELOG.md`.
 
 **Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. **Required reading for stages 1 to 7**; stages 9 to 14 read sections 2, 3 and 8 only. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
 
@@ -31,7 +31,7 @@ src/
                      db.js, dc.js, annuity.js, equityRelease.js
   strategy/      L4  drawdown.js, funding.js, routing.js
   solver/        L4  bisect.js
-  engine/        L5  phases/*.js, step.js, run.js, horizon.js, events.js
+  engine/        L5  phases/*.js, step.js, run.js, horizon.js, events.js, release.js
   analysis/      L6  whatif.js (band, stress, goal-seek), survival.js
   output/        L6  annual.js, monthly.js, csv.js, headline.js, display.js
   cli/           L7  run.js
@@ -47,7 +47,7 @@ build.js         joins src/ (except cli/) into one index.html
 - **Output (L6)** reads results. Today's money is applied here (`display.js`), never in the engine.
 - **The UI (L7)** never imports from `engine/phases`, `rules` or `strategy`. It calls only `engine/run.js`, `analysis/*`, `output/*` and `schema/*`.
 
-**Which stage builds what:** stage 0 builds `config/`; stage 1 builds `core/`, `schema/inputs.js` and `validate.js`, `model/`, the engine skeleton (`step.js`, `run.js`, `horizon.js`, `events.js`, phases `startOfMonth` and `record`), and a minimal `output/annual.js` and `cli/run.js` so every stage has a command-line copy; the spec fix chat of 12 December added `config/defaults.js`; stage 2 the savings phases and `strategy/routing` and `funding`, including the cash reserve (spec 4.16, with its household fields in `schema/inputs.js` and defaults in `config/defaults.js`); stage 3 `rules/incomeTax`, `ni` and `savingsTax`; stage 4 `rules/dc`, `solver/` and `strategy/drawdown`; stage 5 `rules/db` and `statePension`; stage 6 `rules/annuity` and `equityRelease`; stage 7 the household parts of `strategy/`; stages 9 to 14 the rest of `output/`, `analysis/`, `schema/migrate.js` and `ui/`.
+**Which stage builds what:** stage 0 builds `config/`; stage 1 builds `core/`, `schema/inputs.js` and `validate.js`, `model/`, the engine skeleton (`step.js`, `run.js`, `horizon.js`, `events.js`, phases `startOfMonth` and `record`), and a minimal `output/annual.js` and `cli/run.js` so every stage has a command-line copy; the spec fix chat of 12 December added `config/defaults.js`; stage 2 the savings phases and `strategy/routing` and `funding`, including the cash reserve (spec 4.16, with its household fields in `schema/inputs.js` and defaults in `config/defaults.js`); stage 3 `rules/incomeTax`, `ni` and `savingsTax`; stage 4 `rules/dc`, `solver/` and `strategy/drawdown`; stage 5 `rules/db` and `statePension`; stage 6 `rules/annuity` and `equityRelease` and `engine/release.js` (facility room, sale triggers, downsize and sale postings); stage 7 the household parts of `strategy/`; stages 9 to 14 the rest of `output/`, `analysis/`, `schema/migrate.js` and `ui/`.
 
 ## 3. Core data shapes
 
@@ -68,11 +68,11 @@ The engine receives **resolved inputs** (`schema/validate.resolve`): defaults fi
 Inputs {
   household: {
     startMonth /* month index */, endAge, includeSpouse,
-    outgoingsTable: { [decade]: { bills, food, holidays, car, extras, care } },   // decades '20s' … '100+'
+    outgoingsTable: { [band]: { bills, food, holidays, car, extras, care, residential } },   // bands '20s' … '60s', '70-74' … '95-99', '100+'
     datedItems: [ { id, name, type: 'annual'|'oneoff', amount, startMonth, endMonth, inflationLinked } ],
     house: { value },
     equityRelease: { enabled, mode: 'ltm'|'downsize'|'sale', trigger: 'age'|'auto', triggerAge,
-                     downsizePct, movingCosts: { fixed, pct }, residentialCosts },
+                     downsizePct, movingCosts: { fixed, pct } },   // no residential costs field: it is an outgoings table line (spec 3.1a)
     rates: { inflation, salaryGrowth, cash, sharesIsa, pension, house, ltm },
     strategy: { drawdown: 'fillPersonalAllowance'|'savingsFirst' },
     reserve: { mode: 'off'|'amount'|'months', amount /* today's money */, months },   // cash reserve, spec 4.16; added in stage 2
@@ -83,7 +83,7 @@ Inputs {
     id: 'you'|'spouse', dob: { y, m, d }, sex: 'male'|'female',
     savings: { taxable, cashIsa, sharesIsa }, isaUsedThisYear, soFar: { income, taxPaid } /* each may be null */,
     work: { salary, eeContrib, erContrib, bonus, bonusToPension /* share sent to pension, 0 = all to savings */, retireAge },
-    dc: { pot, method: 'drawdown'|'annuity', takeLumpSum, annuityType: 'level'|'linked' },
+    dc: { pot, method: 'drawdown'|'annuity', takeLumpSum, lumpSumTaken /* tax-free cash taken before the start */, annuityType: 'level'|'linked' },
     db: { amount, npa, startAge, earlyReductionPct, revalCap, increaseCap },
     statePension: { amount }, minPensionAge,
     allowances: { isa, cashIsa, lumpSum, annual }
@@ -97,6 +97,8 @@ Required with no default: the start month, and for each included person the date
 Context {
   inputs, horizon: { startMonth, endMonth, months },
   rules(taxYear) → RuleSet,                 // core/ruleSets.js over config/config.js
+  tables,                                   // config.tables: State Pension age, SDLT, annuity rates, LTV
+  pensions: { [id]: { dbStart, spStart, dbFactor, earlier, revaluation, increase } },   // see below
   series: { inflation[], salaryGrowth[], cash[], sharesIsa[], pension[], house[], ltm[] },  // monthly, by offset
   index: { price, earnings },               // { start, end, at(month) }, I(start) = 1
   accounts: AccountRegistry,
@@ -106,26 +108,28 @@ Context {
   mode: 'detail' | 'summary'
 }
 ```
+**`ctx.pensions[id]`** (built by `engine/run.js`, one entry per person) holds the DB start month (the month the start age is reached, or the model start if already past), the State Pension start month (from the date of birth and the State Pension age table), the DB factor (1 for a DB already in payment before the start, else the early-retirement factor), the DB revaluation and increase indices (the price index, or capped), and `earlier`: the annual-equivalent pension income received in the months of the first tax year before the model start (a pension counts only from the month it started). The tax phase and the allowance fill read it (spec 4.2, 4.5a, 4.7).
+
 Series are arrays indexed by months since the start. v1 fills them with constants. Scenarios and stresses are **overlays** applied when the context is built, so the engine never knows which run it is in.
 
 **Rules by tax year.** `ruleSets.makeRules(config, priceIndex)` returns the explicit years from config, and for later years copies the last explicit year and multiplies the indexed fields by I(April of the tax year) / I(April 2031) (no rounding). Index months before the start (only needed for a start after April 2031) extrapolate back at the first month's rate (owner, stage 1).
 
 ### 3.3 Accounts and the pot registry
-Every balance is an **account** with a stable id `owner:type`, for example `you:taxable`, `you:cashIsa`, `you:sharesIsa`, `you:dc`, `spouse:dc`, `household:house`, `household:ltm`. Flows to and from the outside world use **external accounts**: `ext:income`, `ext:tax`, `ext:ni`, `ext:spend`, `ext:growth`, `ext:costs` and `ext:unfunded`.
+Every balance is an **account** with a stable id `owner:type`, for example `you:taxable`, `you:cashIsa`, `you:sharesIsa`, `you:dc`, `spouse:dc`, `household:house`, `household:ltm`. **`household:cash`** (`CASH_ACCOUNT` in `model/accounts.js`) is the household cash pool (spec 4.13 rule 3): not a pot and not in the registry. Income, tax and spending post through it, and it ends every month at zero. The funds exhausted test ignores `household:` accounts. Flows to and from the outside world use **external accounts**: `ext:income`, `ext:tax`, `ext:ni`, `ext:spend`, `ext:growth`, `ext:costs` and `ext:unfunded`.
 
 The registry (`model/accounts.js`) describes each pot type as data:
 ```
 { scope: 'person', wrapper: 'isa', growthSeries: 'cash', fundingTier: 2, routingOrder: 1, taxableInterest: false }
 ```
-Funding tiers in v1: 1 taxable, 2 cash ISA, 3 shares ISA, 4 DC (from access date), 5 lifetime mortgage facility. **With the cash reserve on (spec 4.16)**, `strategy/funding.js` splits tiers 1 and 2 at the reserve: the part of the household's cash above the reserve is drawn first, and the reserve part is drawn after tier 4 and before tier 5. The registry's tier numbers do not change. Routing order: cash ISA, shares ISA, taxable. Eligibility rules (for example DC only from the access date) are added by the stage that needs them. **The lifetime mortgage is a liability account** (`liability: true`): its balance is held as a negative number (drawing posts from `household:ltm` to a pot; interest posts from `household:ltm` to `ext:costs`). **Adding a pot type (for example a general investment account or a Lifetime ISA) means adding a registry entry and, if needed, a rule**, not changing the engine.
+Funding tiers in v1: 1 taxable, 2 cash ISA, 3 shares ISA, 4 DC (from access date), 5 lifetime mortgage facility (`engine/release.js` gives the room left under the loan-to-value limit). **With the cash reserve on (spec 4.16)**, `strategy/funding.js` splits tiers 1 and 2 at the reserve: the part of the household's cash above the reserve is drawn first, and the reserve part is drawn after tier 4 and before tier 5. The registry's tier numbers do not change. Routing order: cash ISA, shares ISA, taxable. Eligibility rules (for example DC only from the access date) are added by the stage that needs them. **The lifetime mortgage is a liability account** (`liability: true`): its balance is held as a negative number (drawing posts from `household:ltm` to a pot; interest posts from `household:ltm` to `ext:costs`). **Adding a pot type (for example a general investment account or a Lifetime ISA) means adding a registry entry and, if needed, a rule**, not changing the engine.
 
 ### 3.4 Postings
 ```
 Posting { month, from, to, amount /* > 0 */, type, owner, ref? }
 ```
-**Posting types** (stable names, extended only by adding; held in `core/ledger.js`): `income.salary`, `income.bonus`, `income.db`, `income.sp`, `income.annuity`, `income.interest`, `contrib.employee`, `contrib.employer`, `contrib.sacrifice`, `tax.income`, `tax.ni`, `tax.trueup`, `spend.outgoings`, `spend.dated`, `spend.residential`, `route.surplus`, `fund.withdraw`, `dc.planned`, `dc.lumpSum`, `dc.annuityPurchase`, `isa.topup`, `growth`, `ltm.draw`, `ltm.interest`, `property.release`, `property.costs`, `unfunded`.
+**Posting types** (stable names, extended only by adding; held in `core/ledger.js`): `income.salary`, `income.bonus`, `income.db`, `income.sp`, `income.annuity`, `income.interest`, `contrib.employee`, `contrib.employer`, `contrib.sacrifice`, `tax.income`, `tax.ni`, `tax.trueup`, `spend.outgoings` (the whole table, including its Residential costs line), `spend.dated`, `spend.residential` (kept so names stay stable; no longer posted since stage 6), `route.surplus`, `fund.withdraw`, `dc.planned`, `dc.lumpSum`, `dc.annuityPurchase`, `isa.topup`, `growth`, `ltm.draw`, `ltm.interest`, `property.release`, `property.costs`, `unfunded`.
 
-The **ledger** (`core/ledger.js`) opens with the input balances (not postings), applies postings, keeps balances, and checks every month: the change in internal balances equals external inflows minus outflows, and no internal account goes below zero except a liability. It rejects malformed postings (amount not above zero, unknown type, no owner). In **detail mode** it keeps every posting; in **summary mode** it keeps only running totals; the `record` phase keeps only year-end (March) and final rows.
+The **ledger** (`core/ledger.js`) opens with the input balances (not postings), applies postings, keeps balances, and checks every month: the change in internal balances equals external inflows minus outflows, and no internal account goes below zero except a liability. It rejects malformed postings (amount not above zero, unknown type, no owner). **Totals are net** (stage 3): a `growth` posting into an external account (a loss) and a `tax.*` posting out of an external account (a refund) subtract from that type's total, so growth and tax totals are net of losses and refunds. The lifetime mortgage no-negative-equity write-off is posted as `growth` into `household:ltm`. In **detail mode** it keeps every posting; in **summary mode** it keeps only running totals; the `record` phase keeps only year-end (March) and final rows.
 
 ### 3.5 State (changes month by month)
 ```
@@ -133,7 +137,10 @@ State {
   month, taxYear, ledger, rows,
   persons: { [id]: {
     ytd: { nonSavingsIncome, savingsIncome, taxableTotal, taxCharged, isaUsed, cashIsaUsed,
-           contributions, sacrificed },        // isaUsed and cashIsaUsed start at the ISA used before the start
+           contributions, sacrificed,
+           regularNonSavings, regularSavings,   // income not from one-off items (first-year estimate, spec 4.2)
+           pensionIncome },                     // DB, State Pension and annuity paid: not scaled in that estimate
+           // isaUsed and cashIsaUsed start at the ISA used before the start
     lifetime: { lumpSumUsed },
     status: { retired, dcAccessed, dbStarted, spStarted, niStopped, annuity: { amount, refMonth } | null },
     refs: { db, sp }                         // reference months for uprating (spec 4.14)
@@ -164,12 +171,12 @@ Result {
 | # | Phase | Does | Spec |
 |---|---|---|---|
 | 1 | `startOfMonth` | Tax year rollover in April (reset ytd and ISA use, set uprating reference months) | 4.14, 4.8 |
-| 2 | `events` | Runs each event handler: retirement, DC access (lump sum, annuity purchase), DB start, State Pension start, NI stop, equity release triggers | 4.5–4.10 |
-| 3 | `income` | Salary, bonus, DB, State Pension, annuity, interest; employee and employer contributions | 4.3, 4.4, 4.12 |
-| 4 | `plannedDrawdown` | Calls the drawdown strategy (allowance fill) | 4.5a |
-| 5 | `tax` | PAYE-style provisional income tax and monthly NI per person | 4.2 |
-| 6 | `cashPool` | Household net cash; surplus to the routing strategy, shortfall to the funding strategy (with the solver); anything unmet to `ext:unfunded`; set markers (and, with the cash reserve on, order the tiers as in spec 4.16 and test the reserve after funding and routing; warning code `reserveBreach`) | 4.1, 4.13 |
-| 7 | `growth` | Growth and interest accrual on every pot, house growth, facility interest; stress overlay if present | 4.8, 4.10 |
+| 2 | `events` | Runs each handler in `engine/events.js` for each person: `retirement`, `dcAccess` (lump sum, annuity purchase; neither if tax-free cash was already taken), `dbStart`, `statePensionStart` (status only: the income phase pays), and `equitySale` (an age-triggered downsize or full sale, once, on the younger person's age, never before 55) | 4.5–4.10 |
+| 3 | `income` | Salary, bonus, DB, State Pension (from the start months in `ctx.pensions`), annuity (taxed, counted in `ytd.pensionIncome`), interest; employee and employer contributions. Exports `pensionsToCome` for the allowance fill | 4.3, 4.4, 4.7, 4.9, 4.12 |
+| 4 | `plannedDrawdown` | Calls the drawdown strategy (allowance fill) each month, passing the income so far, the first-year "so far" figures and the pension income still to come | 4.5a |
+| 5 | `tax` | PAYE-style provisional income tax (with the first-year estimate, which leaves pensions unscaled) and monthly NI per person. NI stops from the month containing the person's State Pension age (`rules/statePension`) | 4.2 |
+| 6 | `cashPool` | Household net cash; surplus to the routing strategy, shortfall to the funding strategy (with the solver); the facility draw (`ltm.draw`); an automatic downsize or sale when a dry run still has an unmet amount, so the reserve is spent first; anything unmet to `ext:unfunded`; set markers (the facility limit counts as release still possible) (and, with the cash reserve on, order the tiers as in spec 4.16 and test the reserve after funding and routing; warning code `reserveBreach`) | 4.1, 4.13 |
+| 7 | `growth` | Growth on every pot except taxable savings (its interest is income, phase 3), house growth, facility interest (`ltm.interest`) and the no-negative-equity write-off; stress overlay if present | 4.8, 4.10 |
 | 8 | `yearEnd` | In March: tax true-up per person (a payment is funded through the funding strategy), then the ISA top-up | 4.2, 4.8 |
 | 9 | `record` | Builds the month's row (and per-person figures) | 7.4 |
 
