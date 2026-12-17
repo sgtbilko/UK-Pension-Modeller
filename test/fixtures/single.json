@@ -1,0 +1,8 @@
+{
+  "household": { "startMonth": { "y": 2027, "m": 1 }, "house": { "value": 400000 } },
+  "people": [
+    { "id": "you", "dob": { "y": 1976, "m": 6, "d": 15 }, "sex": "male", "isaUsedThisYear": 5000,
+      "savings": { "taxable": 30000, "cashIsa": 50000, "sharesIsa": 20000 }, "dc": { "pot": 300000 },
+      "work": { "salary": 60000 } }
+  ]
+}
