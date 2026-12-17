@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Spec v0.23 (17 December 2026):** owner clarification: the outgoings table columns (20s, 30s, 40s and so on) are always age bands of the younger person, never calendar years or decades (3.1a). The two-person outgoings column test (section 10) reworded to give the dates as consequences of the birth dates (Spouse's 50th birthday, 1 March 2030) and a second example (born 15 June 1980: 50s column from June 2030). No code change.
+
 **Spec v0.22 (17 December 2026):** owner decision after stage 7: the zero-spouse equivalence (4.13 rule 11 and the section 10 regression test) holds only within one person's ISA allowance a year of surplus and one person's savings allowances; wording amended, the regression test comment and title say so.
 
 **Stage 7 (17 December 2026, build):** the spouse in the engine, no spec change. `strategy/routing.js` v0.2 adds `routeHousehold` (spec 4.13 rule 4): a surplus, tax-free lump sum or sale proceeds are shared into ISAs in proportion to each person's remaining ISA allowance, each share cash ISA first then shares ISA, any excess to taxable savings split equally; with one person it equals `routeSurplus`. Used by `phases/cashPool.js` v0.7 (surplus) and `engine/events.js` v0.6 (lump sum); the two "built in stage 7" errors are gone. Funding (pro rata by tier, DC gross-up across both people, reserve across both people's cash), tax, NI, allowance fill, March top-up, horizon, outgoings column and equity release were already per person or per younger person. New: `ledger.monthTotalsByOwner`, and monthly rows carry `flowsByOwner` (you, spouse, household) adding up to `flows`. New `test/household.test.js` (20 tests) and `test/fixtures/couple.json`.
