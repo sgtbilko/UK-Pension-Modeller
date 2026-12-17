@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Stage 8 (17 December 2026, design):** household mockups published at https://claude.ai/artifact/JFRLXu4CkXkTujeMMPPqi7 (a new canvas; the approved single-person canvas is kept). Spec v0.24: owner confirmed the proposed items of 7.2a: the extra table columns NI, dated items, unfunded shortfall and lifetime mortgage balance, and the ISAs split into cash and stocks-and-shares; reserve breached shown in orange (diamond marker); total assets at retirement for a couple at the date the last working person retires; goal-seek tiles in the main tile row; You and Spouse labels; each person's age at the end date beside the headline; a warning when the older person is over 105 at the end date; dated items listed individually in the monthly CSV. Mockup approval still to come. No code change.
+
 **Spec v0.23 (17 December 2026):** owner clarification: the outgoings table columns (20s, 30s, 40s and so on) are always age bands of the younger person, never calendar years or decades (3.1a). The two-person outgoings column test (section 10) reworded to give the dates as consequences of the birth dates (Spouse's 50th birthday, 1 March 2030) and a second example (born 15 June 1980: 50s column from June 2030). No code change.
 
 **Spec v0.22 (17 December 2026):** owner decision after stage 7: the zero-spouse equivalence (4.13 rule 11 and the section 10 regression test) holds only within one person's ISA allowance a year of surplus and one person's savings allowances; wording amended, the regression test comment and title say so.
