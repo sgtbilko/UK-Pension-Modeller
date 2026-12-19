@@ -1,10 +1,12 @@
-// src/ui/store.js — the one store (architecture 8). Version 0.1, 18 December 2026 (stage 9).
+// src/ui/store.js — the one store (architecture 8). Version 0.2, 19 December 2026 (stage 10: what-if analysis, chart tab and band switch). Earlier: v0.1 (stage 9).
 // Holds the raw (save-file shaped) inputs, the display basis, the last results and the open cards.
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
 import { buildHeadline } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
+import { chartData } from '../output/chart.js';
+import { runWhatIf } from '../analysis/whatif.js';
 
 /** The illustrative couple of the approved mockup (owner, 18 December 2026). Sex, ISA used and the 5% / 10% split of contributions are my choices. */
 export const EXAMPLE = {
@@ -34,6 +36,7 @@ export function createStore(now = new Date()) {
   const s = {
     raw: blankInputs(now), basis: 'today', open: { household: true, 'you.position': true }, collapsed: false,
     touched: new Set(), errors: [], status: 'blank', results: null, message: null,
+    chartTab: 'assets', showBand: false,
   };
   const listeners = new Set();
   let runId = 0;
@@ -53,7 +56,8 @@ export function createStore(now = new Date()) {
       const inputs = resolve(s.raw);
       const result = await runModel(inputs, { mode: 'detail' });
       if (id !== runId) return; // a newer run started
-      s.results = { inputs, result };
+      const analysis = runWhatIf(inputs, result); // extra summary runs; the main results are not touched
+      s.results = { inputs, result, analysis };
       s.status = 'done'; s.message = null;
     } catch (e) {
       if (id !== runId) return;
@@ -79,6 +83,8 @@ export function createStore(now = new Date()) {
     get: (scope, path) => getPath(scope === 'household' ? s.raw.household : person(scope), path),
     setBasis(b) { s.basis = b; emit(); },
     toggleOpen(key) { s.open[key] = !s.open[key]; emit(); },
+    setChartTab(t) { s.chartTab = t; emit(); },
+    setShowBand(on) { s.showBand = on; emit(); },
     toggleCollapsed() { s.collapsed = !s.collapsed; emit(); },
     loadExample() { s.raw = structuredClone(EXAMPLE); s.touched = new Set(); return run(); },
     reset() { s.raw = blankInputs(now); s.touched = new Set(); runId++; return run(); },
@@ -86,8 +92,11 @@ export function createStore(now = new Date()) {
     /** Headline and table in the chosen basis, or null when there are no results. */
     view() {
       if (!s.results) return null;
-      const { inputs, result } = s.results;
-      return { inputs, result, headline: buildHeadline(inputs, result, s.basis), table: yearTable(result.monthly, s.basis) };
+      const { inputs, result, analysis } = s.results;
+      return {
+        inputs, result, headline: buildHeadline(inputs, result, s.basis, analysis), table: yearTable(result.monthly, s.basis),
+        chart: chartData(inputs, result, s.basis, s.showBand ? analysis : {}),
+      };
     },
   };
 }

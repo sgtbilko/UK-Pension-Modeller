@@ -1,6 +1,6 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
-// Version 0.1, 18 December 2026 (stage 9). Returns plain data and text; the UI only lays it out.
-// Stage 10 adds the scenario range, survival odds and goal-seek tiles.
+// Version 0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
+// Returns plain data and text; the UI only lays it out.
 import { config } from '../config/config.js';
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
 import { statePensionMonth } from '../rules/statePension.js';
@@ -32,8 +32,9 @@ function runEnd(monthly, from) {
  * @param {Object} inputs resolved inputs
  * @param {Object} result engine result (detail mode)
  * @param {'today'|'actual'} basis
+ * @param {Object} [analysis] what-if results (analysis/whatif.js runWhatIf); each part may be missing
  */
-export function buildHeadline(inputs, result, basis) {
+export function buildHeadline(inputs, result, basis, analysis = {}) {
   const { people } = inputs;
   const { monthly, markers, horizon } = result;
   const younger = youngerOf(people);
@@ -131,6 +132,52 @@ export function buildHeadline(inputs, result, basis) {
     notes.push({ kind: 'couple', text: `Both people are assumed alive to the end date (${monthName(endYm)}, when ${LABEL[younger.id]} reaches ${inputs.household.endAge}). The death of one person is not yet modelled.` });
   }
   out.notes = notes;
+
+  // What-if extras (spec 4.15): facts under the notes, and the goal-seek tiles.
+  const youngerAge = (m) => ageWords(agesAt(people, m)[younger.id]);
+  const who = people.length > 1 ? ` (${LABEL[younger.id]}'s age)` : '';
+  const facts = [];
+  if (analysis.band) {
+    const { pessimistic: pe, optimistic: op } = analysis.band;
+    const at = (o) => (o.fundsExhausted === null ? 'the end date (funds last)' : youngerAge(o.fundsExhausted));
+    facts.push({ label: 'Scenario range', text: pe.fundsExhausted === null && op.fundsExhausted === null
+      ? 'Funds last to the end date in both the pessimistic and optimistic scenarios.'
+      : `Funds exhausted between age ${at(pe)} and ${at(op)}${who} across the pessimistic and optimistic scenarios.` });
+  }
+  if (analysis.marketFall) {
+    const mf = analysis.marketFall, pct = `${Math.round(mf.fall * 1000) / 10}%`;
+    facts.push({ label: 'Market fall at retirement', text: mf.fundsExhausted === null
+      ? `After a ${pct} fall in DC pots and stocks-and-shares ISAs at retirement, funds still last to the end date.`
+      : `After a ${pct} fall in DC pots and stocks-and-shares ISAs at retirement, funds are exhausted at age ${youngerAge(mf.fundsExhausted)}${who} (${monthName(ymOf(mf.fundsExhausted))}).` });
+  }
+  if (analysis.survival && markers.fundsExhausted !== null) {
+    const { byPerson, atLeastOne } = analysis.survival, pct = (v) => `${Math.round(v * 100)}%`;
+    if (atLeastOne !== null) {
+      facts.push({ label: 'Survival odds on that date', text: people.length > 1
+        ? `${people.map((p) => `${LABEL[p.id]} ${pct(byPerson[p.id])}`).join(', ')}; at least one of you ${pct(atLeastOne)}. Counted from the model start, people taken as independent.`
+        : `${pct(byPerson[people[0].id])} chance of being alive at that age, counted from the model start.` });
+    }
+  }
+  out.facts = facts;
+  const amountNow = inBasis((first.flows['spend.outgoings'] ?? 0) * 12, first.priceIndex, basis);
+  if (analysis.spending) {
+    const sp = analysis.spending;
+    out.tiles.spending = sp.status === 'ok'
+      ? { label: 'Sustainable spending', value: gbp(amountNow * sp.multiplier), note: `${Math.round(sp.multiplier * 1000) / 10}% of the outgoings table (${basis === 'today' ? "today's money" : 'actual values'}, ${band} column) a year` }
+      : sp.status === 'above'
+        ? { label: 'Sustainable spending', value: `More than ${gbp(amountNow * sp.cap)}`, note: `Funds last even at ${sp.cap * 100}% of the outgoings table` }
+        : { label: 'Sustainable spending', value: 'Not possible', note: 'Dated items alone exhaust funds', alert: true };
+  }
+  if (analysis.retirement) {
+    for (const p of people) {
+      const r = analysis.retirement[p.id];
+      if (!r) continue;
+      const label = `Earliest retirement${people.length > 1 ? `: ${LABEL[p.id]}` : ''}`;
+      out.tiles[`retire_${p.id}`] = r.status === 'none'
+        ? { label, value: 'Not workable', note: 'Funds run out even when retiring at the end date', alert: true }
+        : { label, value: r.now ? 'Now' : ageWords(r.age), note: `${r.now ? 'Funds last if retiring now' : monthName(ymOf(r.month))}, entered age ${p.work.retireAge}` };
+    }
+  }
 
   // Warnings (never blocking).
   const warnings = [];

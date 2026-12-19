@@ -22,7 +22,9 @@ export const isValidDate = (date) => !!date && [date.y, date.m, date.d].every(Nu
  * @returns {{y:number,m:number,d:number}}
  */
 export function dateAtAge(dob, years, months = 0) {
-  const idx = monthIndex(dob.y + years, dob.m) + months;
+  // A fractional number of years (for example 55.25) is taken as whole months, for the retirement search (stage 10).
+  const total = Math.round(years * 12) + months;
+  const idx = monthIndex(dob.y, dob.m) + total;
   const { y, m } = ymOf(idx);
   if (dob.d <= daysInMonth(y, m)) return { y, m, d: dob.d };
   return { ...ymOf(idx + 1), d: 1 };

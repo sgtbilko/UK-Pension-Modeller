@@ -125,3 +125,60 @@ test('bundle: builds one self-contained page', async () => {
   assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href=|https?:\/\/[^"' )]+\.(js|css)/);
   assert.ok(html.length > 50000);
 });
+
+// ---- Stage 10: chart and what-if extras ----
+import { chartData, LAYERS } from '../src/output/chart.js';
+import { runWhatIf } from '../src/analysis/whatif.js';
+
+test('headline (stage 10): scenario range, market fall, survival, goal-seek tiles, only what is switched on', () => {
+  const inputs = couple(), res = run(inputs), an = runWhatIf(inputs, res);
+  const h = buildHeadline(inputs, res, 'today', an);
+  const labels = h.facts.map((f) => f.label);
+  assert.deepEqual(labels, ['Scenario range', 'Market fall at retirement', 'Survival odds on that date']);
+  assert.match(h.facts[0].text, /between age .* across the pessimistic and optimistic/i);
+  assert.match(h.facts[1].text, /25% fall in DC pots and stocks-and-shares ISAs/);
+  assert.match(h.facts[2].text, /You \d+%, Spouse \d+%; at least one of you \d+%/);
+  assert.ok(h.tiles.spending && h.tiles.retire_you && h.tiles.retire_spouse);
+  assert.match(h.tiles.retire_you.label, /Earliest retirement: You/);
+  const off = buildHeadline(inputs, res, 'today', {});
+  assert.deepEqual(off.facts, []); assert.ok(!off.tiles.spending && !off.tiles.retire_you);
+  const s = single(), hs = buildHeadline(s, run(s), 'today', runWhatIf(s, run(s)));
+  assert.equal(hs.tiles.retire_you.label, 'Earliest retirement');
+  assert.match(hs.facts.at(-1).text, /chance of being alive at that age/);
+});
+
+test('chart data: layers add up to the table, markers in order, band only when asked', () => {
+  const inputs = couple(), res = run(inputs), an = runWhatIf(inputs, res);
+  const c = chartData(inputs, res, 'actual', {}), rows = yearTable(res.monthly, 'actual');
+  assert.equal(c.points.length, rows.length); assert.equal(c.band, null);
+  c.points.forEach((p, i) => {
+    near(p.layers.taxable, rows[i].taxable); near(p.layers.dc, rows[i].dc);
+    near(p.layers.house, Math.max(0, rows[i].house - rows[i].ltm), 0.01);
+    near(p.total, LAYERS.reduce((t, l) => t + p.layers[l.id], 0));
+  });
+  assert.ok(c.points.every((p, i) => i === 0 || p.x > c.points[i - 1].x));
+  assert.ok(c.marks.some((m) => m.text === 'You: retires') && c.marks.some((m) => m.text === 'Spouse: State Pension'));
+  assert.ok(c.marks.some((m) => m.kind === 'exhausted'));
+  const withBand = chartData(inputs, res, 'actual', an);
+  assert.equal(withBand.band.pessimistic.length, c.points.length);
+  assert.ok(withBand.band.pessimistic.at(-1).total <= withBand.band.optimistic.at(-1).total);
+});
+
+test('page (stage 10): chart, key, tabs, band tick box, tiles and facts', async () => {
+  const { root, store } = await page();
+  await store.loadExample();
+  assert.ok(root.querySelector('svg.chart path'));
+  assert.ok(root.querySelector('ul.key').textContent.includes('DC pots'));
+  assert.match(root.textContent, /Scenario range/); assert.match(root.textContent, /Sustainable spending/);
+  assert.match(root.textContent, /Earliest retirement: Spouse/);
+  const box = root.querySelector('.check input');
+  assert.equal(box.checked, false);
+  const pathsOff = root.querySelectorAll('svg.chart path').length;
+  box.checked = true; box.dispatchEvent(new window.Event('change'));
+  assert.ok(root.querySelectorAll('svg.chart path').length > pathsOff);
+  assert.match(root.querySelector('ul.key').textContent, /Scenario range/);
+  root.querySelectorAll('[role=tab]')[1].click();
+  assert.equal(root.querySelectorAll('[role=tab]')[1].getAttribute('aria-selected'), 'true');
+  assert.match(root.querySelector('ul.key').textContent, /Net income/);
+  assert.equal(root.querySelector('.check'), null);
+});

@@ -1,0 +1,103 @@
+// src/analysis/whatif.js — what-if extras (spec 4.15): scenario band, market fall, goal-seeks, survival odds.
+// Version 0.1, 19 December 2026 (stage 10). Every extra is another run of the same engine in summary mode;
+// none changes the main results.
+import { run } from '../engine/run.js';
+import { monthIndex, ageInMonth } from '../core/clock.js';
+import { survivalOdds } from './survival.js';
+
+/** Step of the sustainable-spending search (owner: nearest 0.5%) and its cap (owner, 19 Dec 2026: 300%). */
+export const SPEND_STEP = 0.005;
+export const SPEND_CAP = 3;
+
+const annualOf = (m) => Math.pow(1 + m, 12) - 1;
+const monthlyOf = (a) => Math.pow(1 + a, 1 / 12) - 1;
+
+/** Series overlay: growth points on DC pots and shares ISAs, inflation points (cash, house, salary growth unchanged; owner, 19 Dec 2026). */
+export function bandOverlay({ growth, inflation }) {
+  return (series) => {
+    const shift = (name, d) => { series[name] = series[name].map((m) => monthlyOf(annualOf(m) + d)); };
+    shift('pension', growth); shift('sharesIsa', growth); shift('inflation', inflation);
+    return series;
+  };
+}
+
+const quick = (inputs, overlays = {}) => run(inputs, { mode: 'summary', overlays });
+const lasts = (result) => result.markers.fundsExhausted === null;
+
+/** A summary of one run: when funds run out, the year-end rows for the chart band. */
+const outcome = (result) => ({ fundsExhausted: result.markers.fundsExhausted, monthly: result.monthly, horizon: result.horizon });
+
+export const scenarioBand = (inputs) => {
+  const b = inputs.household.whatIf.band;
+  return {
+    pessimistic: outcome(quick(inputs, { series: [bandOverlay(b.pessimistic)] })),
+    optimistic: outcome(quick(inputs, { series: [bandOverlay(b.optimistic)] })),
+  };
+};
+
+export const marketFall = (inputs) => ({
+  fall: inputs.household.whatIf.marketFall.fall,
+  ...outcome(quick(inputs, { marketFall: { fall: inputs.household.whatIf.marketFall.fall } })),
+});
+
+/** Inputs with every cell of the outgoings table multiplied (every line, including Residential costs; not dated items). */
+export function scaleOutgoings(inputs, k) {
+  const copy = structuredClone(inputs);
+  const t = copy.household.outgoingsTable;
+  for (const col of Object.values(t)) for (const line of Object.keys(col)) col[line] *= k;
+  return copy;
+}
+
+/**
+ * Largest multiplier on the outgoings table, in steps of 0.5%, for which there is never an unfunded shortfall.
+ * @returns {{status:'ok', multiplier:number}|{status:'above', cap:number}|{status:'none'}}
+ *   'none': funds fail even with a zero table (dated items alone are too much).
+ */
+export function sustainableSpending(inputs) {
+  const ok = (k) => lasts(quick(scaleOutgoings(inputs, k * SPEND_STEP)));
+  const top = Math.round(SPEND_CAP / SPEND_STEP);
+  if (!ok(0)) return { status: 'none' };
+  if (ok(top)) return { status: 'above', cap: SPEND_CAP };
+  let lo = 0, hi = top; // ok(lo), not ok(hi)
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) lo = mid; else hi = mid; }
+  return { status: 'ok', multiplier: lo * SPEND_STEP };
+}
+
+/**
+ * Earliest retirement age in whole months for one person (others held fixed): searched from the model start month
+ * to the month before the end date. @returns {{status:'ok', months:number, month:number, age:{years,months}, now:boolean}|{status:'none'}}
+ */
+export function earliestRetirement(inputs, personId) {
+  const p = inputs.people.find((q) => q.id === personId);
+  const dobIdx = monthIndex(p.dob.y, p.dob.m);
+  const probe = (k) => { const c = structuredClone(inputs); c.people.find((q) => q.id === personId).work.retireAge = k / 12; return lasts(quick(c)); };
+  const { startMonth, endMonth } = run(inputs, { mode: 'summary' }).horizon;
+  const kMin = Math.max(0, startMonth - dobIdx), kMax = endMonth - 1 - dobIdx;
+  if (!probe(kMax)) return { status: 'none' };
+  let lo = kMin - 1, hi = kMax; // not ok(lo) (virtual), ok(hi)
+  if (probe(kMin)) hi = kMin; else while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (probe(mid)) hi = mid; else lo = mid; }
+  return { status: 'ok', months: hi, month: dobIdx + hi, age: { years: Math.floor(hi / 12), months: hi % 12 }, now: hi === kMin };
+}
+
+/** Survival odds at the funds-exhausted month, each person at their own age on that date. */
+export function survivalAt(inputs, month) {
+  const start = inputs.household.startMonth;
+  const ages = (m) => Object.fromEntries(inputs.people.map((p) => [p.id, ageInMonth(p.dob, m).totalMonths]));
+  return survivalOdds(inputs.people, ages(start), ages(month));
+}
+
+/**
+ * All the extras the settings allow. @param {Object} result the main (detail) result
+ */
+export function runWhatIf(inputs, result) {
+  const on = inputs.household.whatIf.enabled;
+  const out = {};
+  if (on.band) out.band = scenarioBand(inputs);
+  if (on.marketFall) out.marketFall = marketFall(inputs);
+  if (on.goalSeek) {
+    out.spending = sustainableSpending(inputs);
+    out.retirement = Object.fromEntries(inputs.people.map((p) => [p.id, earliestRetirement(inputs, p.id)]));
+  }
+  if (on.survival && result.markers.fundsExhausted !== null) out.survival = survivalAt(inputs, result.markers.fundsExhausted);
+  return out;
+}

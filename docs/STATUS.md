@@ -1,9 +1,23 @@
 # STATUS — UK Retirement Model build
 
-Updated 19 December 2026 (stage 9). Spec v0.24, build plan v0.8, architecture note v0.5.
+Updated 19 December 2026 (stage 10). Spec v0.25, build plan v0.8, architecture note v0.5.
 
 ## Current stage
-Stage 9 (app shell and results): **built, tests pass, waiting for owner confirmation before stage 10.** `node --test`: **151 tests, 151 pass** (7 new in `test/ui.test.js`). Build with `npm install` then `node build.js` (writes `dist/index.html`, one self-contained page, about 140 KB; `dist/` and `node_modules/` are git-ignored). Dev dependencies: esbuild (bundler) and jsdom (page tests).
+Stage 10 (chart and what-if extras): **built, tests pass, waiting for owner confirmation before stage 11.** `node --test`: **164 tests, 164 pass** (10 new in `test/whatif.test.js`, 3 in `test/ui.test.js`). Build with `npm install` then `node build.js`.
+
+## What stage 10 added
+- `src/analysis/whatif.js`: scenario band (series overlay), market fall (`overlays.marketFall`, applied in `growth.js` v0.3), `sustainableSpending` (integer steps of 0.5%, cap 300%), `earliestRetirement` (whole months, per person), `survivalAt`; `survival.js` (life tables, conditional on alive at start). About 0.5 to 1.3 s for the full set. The main results are untouched.
+- `output/chart.js` and `ui/render/chart.js`: SVG stacked assets, Income and outgoings tab, per-person markers, cash gap, reserve breached (orange diamond), funds exhausted, shortfall shading, scenario range tick box (off by default), colour key. `headline.js` v0.2: scenario range, market-fall note, survival odds, sustainable spending and earliest retirement tiles.
+- Owner decisions 19 Dec are in CHANGELOG and spec 4.15.
+
+## Readings I chose in stage 10 (please confirm or correct)
+1. Salary growth is not moved by the band (it is a separate input); only inflation, DC and shares ISA growth move. My question wording said inflation also moves salary growth; that was wrong.
+2. Market fall: applied to the balance at the start of the growth phase in the retirement month, with that month's growth on the reduced balance.
+3. Survival odds appear only when funds are exhausted (none when they last); people under 30 at the start get no odds (table starts at 30).
+4. Net income line = salary, bonus, DB, State Pension, annuity, DC and savings withdrawals less tax and NI; outgoings = outgoings table plus dated items.
+5. Sustainable spending tile = first month's outgoings x 12 x multiplier; the equity release marker is the first month with a property release or lifetime mortgage draw.
+6. "Earliest retirement now" is shown as "Now" when funds last even if retiring in the start month.
+7. Scenario range wording uses the younger person's age; a scenario where funds last is shown as "the end date (funds last)".
 
 ## What stage 9 added
 - `build.js` v0.1: bundles `src/ui/main.js` with esbuild into one `<script type="module">` inside `src/ui/page.html`, with `src/ui/styles.css` inlined.
@@ -33,14 +47,13 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
-Only if the owner has confirmed: do stage 10 from the build plan (chart and what-if extras).
+Only if the owner has confirmed: do stage 11 (remaining inputs) from the build plan.
 
 ## Other open items
 - Revisit the outgoings table defaults at the end of the build (owner, 14 Dec).
-- Stage 10: life tables after 2074 (the owner attaches the ONS cohort workbook); survival by birth year only.
 - Annuity rates (23 Nov 2026) not re-checked.
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 - Stage 8 or 11: show "tax-free cash already taken" beside the lump sum choice.
 
-Stopped: waiting for owner confirmation to start stage 10.
+Stopped: waiting for owner confirmation to start stage 11.

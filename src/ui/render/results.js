@@ -1,8 +1,9 @@
 // src/ui/render/results.js — headline, tiles, notes, unfunded total and the year-by-year table (spec 7.2a, 4.11).
-// Version 0.1, 18 December 2026 (stage 9). Reads only the store's view.
+// Version 0.2, 19 December 2026 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
 import { h } from '../dom.js';
 import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
+import { renderChart } from './chart.js';
 
 const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : ''}` },
   h('span', { class: 'tile-label' }, t.label), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note));
@@ -39,12 +40,14 @@ export function renderResults(store) {
   const { headline: hd, table: rows } = v;
   const ex = hd.exhausted;
   root.append(h('section', { class: `banner ${ex ? 'red' : 'ok'}` }, h('h2', {}, ex ? ex.title : hd.lasts.title), h('p', {}, ex ? ex.text : hd.lasts.text)));
+  root.append(renderChart(store, v));
   root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
   if (hd.warnings.length || hd.notes.length) {
     root.append(h('div', { class: 'notes' }, [...hd.warnings.map((t) => ({ kind: 'warn', text: t })), ...hd.notes]
       .map((n) => h('div', { class: `note ${n.kind}` }, n.text))));
   }
-  root.append(h('section', { class: 'facts' }, h('div', {}, h('span', { class: 'tile-label' }, 'Total unfunded shortfall'), h('span', { class: 'fact' }, hd.unfunded.text))));
+  root.append(h('section', { class: 'facts' }, [...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }]
+    .map((f) => h('div', {}, h('span', { class: 'tile-label' }, f.label), h('span', { class: 'fact' }, f.text)))));
   root.append(h('section', { class: 'box' }, h('details', {},
     h('summary', {}, h('span', { class: 'sum-title' }, 'Year by year'),
       h('span', { class: 'tile-note' }, `Household totals in ${hd.basisName}, both ages in the age column. Select to show.`)),
