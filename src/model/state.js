@@ -1,5 +1,5 @@
 // src/model/state.js — initial state from resolved inputs (architecture 3.5).
-// Version 0.6, 17 December 2026 (stage 7: pending flows by owner). Earlier: pension income to date (stage 5).
+// Version 0.7, 18 December 2026 (stage 9: pending withdrawals by pot). Earlier: v0.6 (stage 7: pending flows by owner). Earlier: pension income to date (stage 5).
 import { accountId, CASH_ACCOUNT } from './accounts.js';
 import { taxYearLabel } from '../core/clock.js';
 
@@ -71,6 +71,7 @@ export function initialState(inputs) {
     rows: [],
     pendingFlows: {},
     pendingByOwner: {},
+    pendingWithdrawn: {},
   };
   return { state, opening };
 }

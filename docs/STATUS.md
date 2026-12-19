@@ -1,9 +1,23 @@
 # STATUS — UK Retirement Model build
 
-Updated 17 December 2026 (stage 8). Spec v0.24, build plan v0.8, architecture note v0.5.
+Updated 19 December 2026 (stage 9). Spec v0.24, build plan v0.8, architecture note v0.5.
 
 ## Current stage
-Stage 8 (update mockups, design only): **done: mockups approved by the owner on 18 Dec 2026**. Stages 0 to 7 are built; `node --test` still **144 tests, 144 pass** (no code changed). Mockups: https://claude.ai/artifact/JFRLXu4CkXkTujeMMPPqi7 (five screens: results, results with panel collapsed, all inputs, outgoings and dated items, assumptions and loading). The approved single-person canvas (DuSnvV9aULV2Yj1wmvzS5M) is kept unchanged. **Approval recorded: 18 December 2026.**
+Stage 9 (app shell and results): **built, tests pass, waiting for owner confirmation before stage 10.** `node --test`: **151 tests, 151 pass** (7 new in `test/ui.test.js`). Build with `npm install` then `node build.js` (writes `dist/index.html`, one self-contained page, about 140 KB; `dist/` and `node_modules/` are git-ignored). Dev dependencies: esbuild (bundler) and jsdom (page tests).
+
+## What stage 9 added
+- `build.js` v0.1: bundles `src/ui/main.js` with esbuild into one `<script type="module">` inside `src/ui/page.html`, with `src/ui/styles.css` inlined.
+- `src/ui/`: `dom.js` (element builder), `store.js` (raw inputs, basis, results; input change, validate, run, render), `main.js`, `render/panel.js` (Household, You, Spouse cards, edited in place), `render/results.js` (banner, tiles, notes, unfunded total, collapsed year-by-year table), `styles.css`, `page.html`.
+- `src/output/`: `display.js` (basis, money and age formats), `table.js` (22 columns, household totals), `headline.js` (headline, tiles, notes, warnings).
+- Engine, additive only: `ledger.js` v0.5 `monthWithdrawnByPot`, `record.js` v0.4 and `state.js` v0.7: monthly rows carry `withdrawnByPot` (the `fund.withdraw` flow split by taxable, cashIsa, sharesIsa, dc).
+- Owner decisions (18 Dec): editable inputs are core fields only (household start, house, end age, spouse switch; per person date of birth, sex, balances, ISA used, salary, employee and employer contributions, retirement age); everything else on defaults until stage 11. Stage 10 items are left out of the headline until stage 10. The page opens as one person with required fields blank, with a Load example button (the mockup's couple). Table has all 22 approved columns.
+- Not in stage 9 (by design): chart and colour key (stage 10), what-if tiles (stage 10), CSV downloads (stage 14), Load and Save settings (stage 13); these appear as disabled buttons where the mockup has them.
+
+## Readings I chose in stage 9 (please confirm or correct)
+1. Example inputs: sex (You male, Spouse female), ISA used this year (£0) and the split of the mockup's contributions (employee 5%, employer 10% of salary) are not in the mockup; I chose them.
+2. Table: DC withdrawal = planned withdrawals plus shortfall drawn from DC pots; Savings drawn = shortfall drawn from taxable, cash ISA and shares ISA; Outgoings includes Residential costs; Surplus / shortfall = surplus routed to savings minus shortfall met from pots, lifetime mortgage and unfunded (negative in a year that draws on savings); Lifetime mortgage shown as a positive balance owed. Flows are summed month by month in today's money (each month divided by its own price index); balances are year-end.
+3. Headline wording and tiles: funds-exhausted sentence quotes guaranteed income (DB, State Pension, annuity) and outgoings in the month funds run out; Annual outgoings now is the first month's outgoings table times 12; Total assets at retirement is balances (including house, net of any lifetime mortgage) in the month before the last working person retires.
+4. The page re-runs automatically when a valid input changes, as well as with the Run button.
 
 ## Stage 8 owner decisions (17 Dec)
 Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and split ISAs; reserve breached is orange; couple assets tile uses the last working person's retirement date; goal-seek tiles in the main row; You/Spouse labels, ages at end date, over-105 warning and per-item dated items in the monthly CSV all confirmed. Folded into spec v0.24 (7.2a). Review changes (18 Dec, in the approved mockups): dark header banner with a clearer display switch; results order is headline, chart, colour key, tiles, notes (cash gap, reserve, both alive), then scenario range, survival odds and unfunded total; the year-by-year table is collapsible and collapsed by default; the inputs panel summary lists taxable, cash ISA and shares ISA separately. Not drawn in the mockups: the Income and outgoings chart tab.
@@ -19,7 +33,7 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
-Only if the owner has confirmed: do stage 9 from the build plan (app shell and results, matching the approved mockups).
+Only if the owner has confirmed: do stage 10 from the build plan (chart and what-if extras).
 
 ## Other open items
 - Revisit the outgoings table defaults at the end of the build (owner, 14 Dec).
@@ -29,4 +43,4 @@ Only if the owner has confirmed: do stage 9 from the build plan (app shell and r
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 - Stage 8 or 11: show "tax-free cash already taken" beside the lump sum choice.
 
-Stopped: waiting for owner confirmation to start stage 9.
+Stopped: waiting for owner confirmation to start stage 10.
