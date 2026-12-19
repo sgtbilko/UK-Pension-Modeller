@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Build plan v0.11 (19 December 2026):** owner asked that each stage rebuilds `dist/index.html` before committing, and that `dist/` is removed from `.gitignore` (built app tracked in the repo).
+
 **Stage 12 (19 December 2026, build) and spec v0.27:** Assumptions screen. New `ui/render/assumptions.js`; `ui/main.js` v0.3 (third screen on the header switch), `panel.js` note updated, styles. No engine or schema change. Owner decisions (19 December): third screen with You and Spouse columns; lists only the seven rates and the four statutory allowances per person (nothing duplicated); a value set by the user is Overridden even if equal to the default, until Reset; a DB start age below the minimum pension age stays an error (spec 3.2 amended). New `test/stage12.test.js` (3 tests); 172 of 172 pass.
 
 **Stage 11 (19 December 2026, build) and spec v0.26:** remaining inputs. New `ui/render/outgoings.js`, `output/bands.js`; `ui/render/panel.js` v0.2, `ui/store.js` v0.3, `ui/main.js` v0.2 (Results and Outgoings screens). No engine change. Owner decisions (19 December): bonus and its pension share, the State Pension amount and the drawdown strategy are editable now (rates and statutory allowances wait for the Assumptions panel in stage 12); the outgoings table and dated items are on a separate Outgoings screen; Reset restores the whole table and Copy copies a column into every visible column to its right; the spouse prompt shows each time the Include spouse switch goes on, until dismissed. New `test/stage11.test.js` (5 tests); 169 of 169 pass.

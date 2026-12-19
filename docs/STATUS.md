@@ -1,6 +1,6 @@
 # STATUS — UK Retirement Model build
 
-Updated 19 December 2026 (stage 12). Spec v0.27, build plan v0.10, architecture note v0.5.
+Updated 19 December 2026 (stage 12). Spec v0.27, build plan v0.11, architecture note v0.5.
 
 ## Current stage
 Stage 12 (Assumptions panel): **built, tests pass, waiting for owner confirmation before stage 13.** `node --test`: **172 tests, 172 pass** (3 new in `test/stage12.test.js`). Build with `npm install` then `node build.js`.
