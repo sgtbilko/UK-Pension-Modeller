@@ -1,4 +1,4 @@
-// src/ui/store.js — the one store (architecture 8). Version 0.2, 19 December 2026 (stage 10: what-if analysis, chart tab and band switch). Earlier: v0.1 (stage 9).
+// src/ui/store.js — the one store (architecture 8). Version 0.3, 19 December 2026 (stage 11: screens, outgoings table and dated items, spouse prompt). Earlier: v0.2 (stage 10), v0.1 (stage 9).
 // Holds the raw (save-file shaped) inputs, the display basis, the last results and the open cards.
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
@@ -7,6 +7,8 @@ import { buildHeadline } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
 import { chartData } from '../output/chart.js';
 import { runWhatIf } from '../analysis/whatif.js';
+import { config } from '../config/config.js';
+import { relevantBands } from '../output/bands.js';
 
 /** The illustrative couple of the approved mockup (owner, 18 December 2026). Sex, ISA used and the 5% / 10% split of contributions are my choices. */
 export const EXAMPLE = {
@@ -37,6 +39,8 @@ export function createStore(now = new Date()) {
     raw: blankInputs(now), basis: 'today', open: { household: true, 'you.position': true }, collapsed: false,
     touched: new Set(), errors: [], status: 'blank', results: null, message: null,
     chartTab: 'assets', showBand: false,
+    screen: 'results',      // 'results' or 'outgoings' (spec 7.2a)
+    spousePrompt: false,    // banner shown each time the spouse switch goes on, until dismissed (owner, 19 Dec 2026)
   };
   const listeners = new Set();
   let runId = 0;
@@ -71,6 +75,8 @@ export function createStore(now = new Date()) {
     subscribe(f) { listeners.add(f); return () => listeners.delete(f); },
     /** Sets one raw value (undefined clears it) and runs again if the inputs are complete. */
     set(scope, path, value) {
+      if (scope === 'household' && path === 'includeSpouse' && value === true && s.raw.household.includeSpouse !== true) s.spousePrompt = true;
+      if (scope === 'household' && path === 'includeSpouse' && value !== true) s.spousePrompt = false;
       const target = scope === 'household' ? s.raw.household : person(scope);
       if (value === undefined) {
         const keys = path.split('.'); const last = keys.pop();
@@ -86,8 +92,40 @@ export function createStore(now = new Date()) {
     setChartTab(t) { s.chartTab = t; emit(); },
     setShowBand(on) { s.showBand = on; emit(); },
     toggleCollapsed() { s.collapsed = !s.collapsed; emit(); },
-    loadExample() { s.raw = structuredClone(EXAMPLE); s.touched = new Set(); return run(); },
-    reset() { s.raw = blankInputs(now); s.touched = new Set(); runId++; return run(); },
+    setScreen(name) { s.screen = name; emit(); },
+    dismissSpousePrompt() { s.spousePrompt = false; emit(); },
+    /** Visible outgoings columns: the ones the younger person reaches (spec 3.1a). */
+    visibleBands() { return relevantBands(s.raw, config.defaults.household.endAge.value); },
+    /** Outgoings cell as shown: the override if set, else the default. */
+    cell(dec, cat) { return getPath(s.raw.household, `outgoingsTable.${dec}.${cat}`) ?? config.defaults.household[`outgoingsTable.${dec}.${cat}`].value; },
+    isCellOverridden(dec, cat) { return getPath(s.raw.household, `outgoingsTable.${dec}.${cat}`) !== undefined; },
+    /** Puts the default back in every cell of the table (hidden columns too). */
+    resetOutgoings() { delete s.raw.household.outgoingsTable; return run(); },
+    /** Copies one column's values (as shown) into every visible column to its right. */
+    copyColumnRight(dec, cats) {
+      const vis = this.visibleBands(); const from = vis.indexOf(dec);
+      if (from < 0) return undefined;
+      for (const to of vis.slice(from + 1)) for (const c of cats) setPath(s.raw.household, `outgoingsTable.${to}.${c}`, this.cell(dec, c));
+      return run();
+    },
+    /** Dated spending items (spec 3.1c): the list lives in the raw household inputs. */
+    addDatedItem() {
+      const list = s.raw.household.datedItems ?? [];
+      let n = list.length + 1; while (list.some((it) => it.id === `item-${n}`)) n += 1;
+      s.raw.household.datedItems = [...list, { id: `item-${n}`, name: `Item ${n}`, type: 'oneoff', amount: 0, startMonth: { ...s.raw.household.startMonth } }];
+      return run();
+    },
+    removeDatedItem(id) { s.raw.household.datedItems = (s.raw.household.datedItems ?? []).filter((it) => it.id !== id); return run(); },
+    /** Sets one field of one dated item (undefined removes an optional field, which then takes its default). */
+    setDatedItem(id, key, value) {
+      const it = (s.raw.household.datedItems ?? []).find((x) => x.id === id);
+      if (!it) return undefined;
+      if (value === undefined) delete it[key]; else it[key] = value;
+      s.touched.add(`household.datedItems.${id}.${key}`);
+      return run();
+    },
+    loadExample() { s.raw = structuredClone(EXAMPLE); s.touched = new Set(); s.spousePrompt = false; return run(); },
+    reset() { s.raw = blankInputs(now); s.touched = new Set(); s.spousePrompt = false; runId++; return run(); },
     run,
     /** Headline and table in the chosen basis, or null when there are no results. */
     view() {

@@ -66,3 +66,20 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .t tr.short td{background:#FFF6F5}.t td.bad{color:#B42318;font-weight:600}
 @media (max-width:720px){.side{flex-basis:100%}.top{padding:12px 16px}.layout{padding:16px}}
 @media (prefers-reduced-motion:reduce){.switch::after{transition:none}}
+/* stage 11: outgoings screen, dated items, prompt, warnings */
+.screen-title{font-size:20px;font-weight:700}
+.prompt{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.warn-text{font-size:12px;color:#7A4E00;background:#FFF4D6;border-radius:6px;padding:6px 8px}.warn-text:empty{display:none}
+.field.end{justify-content:flex-end}
+.out{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
+.out th,.out td{padding:6px 8px;border-bottom:1px solid #EEF0F4;white-space:nowrap}
+.out thead th{background:#F8F9FB;font-size:12px;font-weight:600;color:#5B6577;border-bottom:1px solid #DDE1E8}
+.out tbody th{font-size:13px;font-weight:600;text-align:left}
+.out input{width:96px;height:34px;border:1px solid #B8C0CC;border-radius:6px;padding:0 8px;text-align:right;background:#fff}
+.out input.overridden{border-color:#0B6E6E;box-shadow:0 0 0 1px #0B6E6E}
+.out input[aria-invalid]{border-color:#B42318}
+.out tr.total th,.out tr.total td{font-weight:700;background:#F8F9FB}.out tr.monthly td,.out tr.monthly th{color:#5B6577}
+.colhead{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.link.small{font-size:11px;padding:2px}
+.items{display:flex;flex-direction:column;gap:12px}
+.item{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:12px;border:1px solid #DDE1E8;border-radius:10px;background:#FAFBFC}
+.item .field input,.item .field select{width:100%}

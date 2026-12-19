@@ -1,21 +1,26 @@
-// src/ui/main.js — wires the store to the page. Version 0.1, 18 December 2026 (stage 9).
+// src/ui/main.js — wires the store to the page. Version 0.2, 19 December 2026 (stage 11: Results / Outgoings screens, spouse prompt). Earlier: v0.1 (stage 9).
 import { h, setChildren } from './dom.js';
 import { createStore } from './store.js';
 import { buildPanel } from './render/panel.js';
 import { renderResults } from './render/results.js';
+import { buildOutgoings } from './render/outgoings.js';
 
 export function mount(root, now = new Date()) {
   root.replaceChildren();
   const store = createStore(now);
   const panel = buildPanel(store);
+  const outgoings = buildOutgoings(store);
   const spouseOn = () => !!store.get('household', 'includeSpouse');
 
   const basisBtn = (value, label) => h('button', { type: 'button', 'data-basis': value, onclick: () => store.setBasis(value) }, label);
   const todayBtn = basisBtn('today', "Today's money"), actualBtn = basisBtn('actual', 'Actual values');
+  const screenBtn = (value, label) => h('button', { type: 'button', 'data-screen': value, onclick: () => store.setScreen(value) }, label);
+  const resultsBtn = screenBtn('results', 'Results'), outgoingsBtn = screenBtn('outgoings', 'Outgoings');
   const sub = h('span', { class: 'sub' });
   const header = h('header', { class: 'top' },
     h('div', { class: 'brand' }, h('h1', {}, 'UK Retirement Model'), sub),
     h('div', { class: 'row' },
+      h('div', { role: 'group', 'aria-label': 'Screen', class: 'seg' }, resultsBtn, outgoingsBtn),
       h('div', { role: 'group', 'aria-label': 'Display basis', class: 'seg' }, todayBtn, actualBtn),
       h('button', { class: 'btn dark', type: 'button', disabled: true, title: 'Built in stage 13' }, 'Load settings'),
       h('button', { class: 'btn dark', type: 'button', disabled: true, title: 'Built in stage 13' }, 'Save settings')));
@@ -23,6 +28,12 @@ export function mount(root, now = new Date()) {
   const collapseBtn = h('button', { class: 'btn small', type: 'button', onclick: () => store.toggleCollapsed() });
   const side = h('aside', { class: 'side' }, h('h2', {}, 'Inputs'), h('div', { class: 'row end' }, collapseBtn), panel.el);
   const main = h('div', { class: 'main' });
+  const prompt = h('div', { class: 'note couple prompt', role: 'status' },
+    h('span', {}, 'You have included a spouse. The outgoings table is one table for the whole household and its defaults do not change with household size, so please review it.'),
+    h('span', { class: 'row' },
+      h('button', { class: 'btn small', type: 'button', onclick: () => { store.setScreen('outgoings'); store.dismissSpousePrompt(); } }, 'Review outgoings'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => store.dismissSpousePrompt() }, 'Dismiss')));
+  const screens = h('div', { class: 'screens' });
   root.append(header, h('main', { class: 'layout' }, side, main));
 
   function render(st) {
@@ -35,7 +46,15 @@ export function mount(root, now = new Date()) {
     collapseBtn.setAttribute('aria-label', st.collapsed ? 'Expand inputs panel' : 'Collapse inputs panel');
     panel.el.hidden = st.collapsed;
     panel.update(st);
-    setChildren(main, renderResults(store));
+    for (const [btn, v] of [[resultsBtn, 'results'], [outgoingsBtn, 'outgoings']]) {
+      btn.setAttribute('aria-pressed', String(st.screen === v)); btn.textContent = `${st.screen === v ? '✓ ' : ''}${v === 'results' ? 'Results' : 'Outgoings'}`;
+    }
+    prompt.hidden = !st.spousePrompt;
+    outgoings.update(st);
+    outgoings.el.hidden = st.screen !== 'outgoings';
+    if (st.screen === 'results') setChildren(screens, renderResults(store));
+    else if (screens.firstChild !== outgoings.el) setChildren(screens, outgoings.el); // keep the node (and focus) while typing
+    setChildren(main, prompt, screens);
   }
   store.subscribe(render);
   render(store.state);

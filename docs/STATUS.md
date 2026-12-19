@@ -1,9 +1,27 @@
 # STATUS — UK Retirement Model build
 
-Updated 19 December 2026 (stage 10). Spec v0.25, build plan v0.8, architecture note v0.5.
+Updated 19 December 2026 (stage 11). Spec v0.26, build plan v0.9, architecture note v0.5.
 
 ## Current stage
-Stage 10 (chart and what-if extras): **built, tests pass, waiting for owner confirmation before stage 11.** `node --test`: **164 tests, 164 pass** (10 new in `test/whatif.test.js`, 3 in `test/ui.test.js`). Build with `npm install` then `node build.js`.
+Stage 11 (remaining inputs): **built, tests pass, waiting for owner confirmation before stage 12.** `node --test`: **169 tests, 169 pass** (5 new in `test/stage11.test.js`). Build with `npm install` then `node build.js`.
+
+## What stage 11 added
+- `src/ui/render/panel.js` v0.2: every remaining per-person and household input. Per person: bonus and share sent to pension, retirement choices (minimum pension age, State Pension amount, drawdown or annuity, tax-free cash already taken, lump sum, annuity type), a Defined benefit card (amount, normal pension age, start age, early reduction, revaluation and increase caps) and an optional This tax year so far card (taxable income and tax paid). Household: drawdown strategy, cash reserve (off, fixed amount, months of outgoings), equity release (switch, method, trigger, trigger age, downsize %, moving costs) and the what-if settings (four switches, band changes, market fall size). Fields that do not apply are hidden or locked, with a note.
+- `src/ui/render/outgoings.js` and `output/bands.js`: the Outgoings screen (header switch Results / Outgoings). Age-band table with only the bands the younger person reaches, total row, monthly equivalent row, per-cell default shown as the placeholder, changed cells outlined, Reset table, and a Copy button on each column. The dated spending items list (add, edit, delete).
+- `ui/store.js` v0.3: screen, spouse prompt, outgoings and dated item operations. `ui/main.js` v0.2: screen switch and the spouse prompt banner (shown each time the spouse switch goes on, until dismissed or reviewed).
+- The couple caveat and the headline warnings (annual allowance naming the person, over 105) were already built in stage 9; the new warnings beside fields are the DB early start and the bonus salary sacrifice treatment.
+- No engine change. Owner decisions (19 Dec) are in CHANGELOG and spec 3.1a, 7.2a.
+
+## Readings I chose in stage 11 (please confirm or correct)
+1. Copy: each column header (except the last visible one) has a Copy → button that copies that column's values into every visible column to its right; hidden columns are untouched. Reset table clears every override, hidden columns included. Clearing one cell goes back to its default.
+2. Add item creates a one-off of £0 starting in the model start month, so the results keep running. Changing it to annual shows "end month is required" and hides results until an end month is entered (I did not choose an end month for it).
+3. Rates (inflation, growth, salary growth, lifetime mortgage) and the statutory allowances are not editable yet; they come with the Assumptions panel in stage 12.
+4. Percent fields are typed as percentages (band changes as percentage points). A blank number field means the default; selects and yes/no fields store the chosen value once changed.
+5. With an annuity the lump sum is shown as Yes and locked; with tax-free cash already taken it is shown as No and locked (the stored lump sum value is not changed). The annuity type is greyed out with drawdown.
+6. State Pension left blank uses the full new State Pension (£12,547.60 in 2026/27); the field says to enter the gov.uk forecast.
+7. Moving costs fields show only for a downsize or full sale; trigger age only when the trigger is "at an age"; downsize % only for a downsize.
+8. With a date of birth or start month missing, the outgoings table shows every column.
+9. **Please decide:** spec 3.2 says a DB start age below the minimum pension age is a warning, but validation (from stage 1) treats it as an error that stops the run. I left it as built and it shows beside the field.
 
 ## What stage 10 added
 - `src/analysis/whatif.js`: scenario band (series overlay), market fall (`overlays.marketFall`, applied in `growth.js` v0.3), `sustainableSpending` (integer steps of 0.5%, cap 300%), `earliestRetirement` (whole months, per person), `survivalAt`; `survival.js` (life tables, conditional on alive at start). About 0.5 to 1.3 s for the full set. The main results are untouched.
@@ -47,13 +65,12 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
-Only if the owner has confirmed: do stage 11 (remaining inputs) from the build plan.
+Only if the owner has confirmed: do stage 12 (Assumptions panel) from the build plan.
 
 ## Other open items
 - Revisit the outgoings table defaults at the end of the build (owner, 14 Dec).
 - Annuity rates (23 Nov 2026) not re-checked.
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
-- Stage 8 or 11: show "tax-free cash already taken" beside the lump sum choice.
 
-Stopped: waiting for owner confirmation to start stage 11.
+Stopped: waiting for owner confirmation to start stage 12.

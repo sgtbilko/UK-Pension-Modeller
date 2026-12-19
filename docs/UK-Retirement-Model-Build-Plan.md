@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.8
+# UK Retirement Model: Staged Build Plan v0.9
 
-Companion to `UK-Retirement-Model-Spec.md` (v0.24) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v0.26) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.9 (19 December 2026):** stage 11 also covers the bonus inputs, the State Pension amount and the drawdown strategy; the outgoings table and dated items are on a separate Outgoings screen. Rates and statutory allowances stay for stage 12.
 
 **Changes in v0.8 (17 December 2026):** files live in the GitHub repo, not the Project docs (section 2 and section 4 step 4); the stage 2 to 6 decisions folded in (spec v0.21). Stage 6 now has no separate residential costs setting: Residential costs is a line in the outgoings table, a full sale changes no outgoings, and the SDLT treatment is settled. Stage 10's sustainable-spending goal-seek scales the whole outgoings table, including that line. Stage 11's outgoings table has five-year bands from 70 and the extra line, and the equity release inputs lose the residential costs field. Stage 11 also shows the tax-free cash already taken input beside the lump sum choice.
 
@@ -102,7 +104,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 **Stage 10: Chart and what-if extras.** Hand-built SVG chart as in the mockup: stacked areas, legend, per-person markers, cash gap, reserve breached and funds exhausted markers, shortfall shading, and the Income and outgoings tab. Then the what-if extras from spec 4.15, run in summary mode: scenario band (headline range and optional chart band), market-fall run, goal-seek for sustainable spending (a multiplier on the whole outgoings table, including Residential costs) and earliest retirement, and survival odds from the life tables. Confirm the proposed scenario-band scope and goal-seek mechanics with the owner first.
 *Tests:* spec 10 "What-if extras"; the extras do not change the main results.
 
-**Stage 11: Remaining inputs.** The outgoings table (seven lines; decades to 69, five-year bands from 70, then 100+; relevant columns by the younger person, total row, monthly equivalent, reset, copy-across) and the **dated items list**; the **cash reserve setting** (fixed amount, off, or months of outgoings); retirement choices (with tax-free cash already taken beside the lump sum choice), DB inputs and the optional first-year inputs for each person; the equity release inputs (moving costs, downsize percentage, trigger; no residential costs field); the what-if settings; warnings naming the person; the **couple caveat and the one-time outgoings prompt**.
+**Stage 11: Remaining inputs.** The outgoings table (seven lines; decades to 69, five-year bands from 70, then 100+; relevant columns by the younger person, total row, monthly equivalent, reset table, a Copy button on each column) and the **dated items list**; the **cash reserve setting** (fixed amount, off, or months of outgoings); retirement choices (with tax-free cash already taken beside the lump sum choice), DB inputs and the optional first-year inputs for each person; the equity release inputs (moving costs, downsize percentage, trigger; no residential costs field); the what-if settings; warnings naming the person; the **couple caveat and the one-time outgoings prompt**.
 
 **Stage 12: Assumptions panel.** Generated from the schema: every default with value (one per person where per person), basis, status badge and reset; edits change the results.
 

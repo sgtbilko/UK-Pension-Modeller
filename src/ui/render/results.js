@@ -29,7 +29,7 @@ function placeholder(st) {
   return h('section', { class: 'box' },
     h('h2', {}, st.status === 'blank' ? 'Fill in the required inputs to see results' : 'Some inputs need attention'),
     h('p', {}, 'Or choose Load example in the inputs panel to see a worked household.'),
-    h('ul', {}, items.map((e) => h('li', {}, `${e.path.replace(/^(you|spouse)\./, (m) => `${m[0].toUpperCase()}${m.slice(1, -1)}: `)} ${e.message}`))));
+    h('ul', {}, items.map((e) => h('li', {}, `${e.path.replace(/^(you|spouse)\./, (m) => `${m[0].toUpperCase()}${m.slice(1, -1)}: `).replace(/^household\.datedItems\.(\d+)\./, (_, i) => `Dated item ${+i + 1}: `)} ${e.message}`))));
 }
 
 /** @returns {HTMLElement} */
