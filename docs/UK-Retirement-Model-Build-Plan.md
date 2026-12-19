@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.9
+# UK Retirement Model: Staged Build Plan v0.10
 
-Companion to `UK-Retirement-Model-Spec.md` (v0.26) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v0.27) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.10 (19 December 2026):** stage 12 lists only the rates and the four statutory allowances (the other assumptions stay in the inputs panel and on the Outgoings screen), on a third screen; Default and Overridden badges only, "Newer default available" moves to stage 13.
 
 **Changes in v0.9 (19 December 2026):** stage 11 also covers the bonus inputs, the State Pension amount and the drawdown strategy; the outgoings table and dated items are on a separate Outgoings screen. Rates and statutory allowances stay for stage 12.
 
@@ -106,7 +108,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 
 **Stage 11: Remaining inputs.** The outgoings table (seven lines; decades to 69, five-year bands from 70, then 100+; relevant columns by the younger person, total row, monthly equivalent, reset table, a Copy button on each column) and the **dated items list**; the **cash reserve setting** (fixed amount, off, or months of outgoings); retirement choices (with tax-free cash already taken beside the lump sum choice), DB inputs and the optional first-year inputs for each person; the equity release inputs (moving costs, downsize percentage, trigger; no residential costs field); the what-if settings; warnings naming the person; the **couple caveat and the one-time outgoings prompt**.
 
-**Stage 12: Assumptions panel.** Generated from the schema: every default with value (one per person where per person), basis, status badge and reset; edits change the results.
+**Stage 12: Assumptions panel.** A third screen, generated from the schema: the seven rates (household) and the four statutory allowances (per person, You and Spouse columns) with value, source or basis, Default / Overridden badge and reset; edits change the results. Items with a field elsewhere are not repeated.
 
 **Stage 13: Save and load.** Save and load from the schema, with format version and migrations (including a single-person file from before v0.15 becoming one person with the spouse off), missing, unknown and invalid fields handled as in the spec, the saved-values-kept banner, "Newer default available" badges by default version id, per-item and update-all with preview. Keep a sample file as a fixture for later format versions.
 

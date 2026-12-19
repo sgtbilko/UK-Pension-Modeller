@@ -1,9 +1,20 @@
 # STATUS — UK Retirement Model build
 
-Updated 19 December 2026 (stage 11). Spec v0.26, build plan v0.9, architecture note v0.5.
+Updated 19 December 2026 (stage 12). Spec v0.27, build plan v0.10, architecture note v0.5.
 
 ## Current stage
-Stage 11 (remaining inputs): **built, tests pass, waiting for owner confirmation before stage 12.** `node --test`: **169 tests, 169 pass** (5 new in `test/stage11.test.js`). Build with `npm install` then `node build.js`.
+Stage 12 (Assumptions panel): **built, tests pass, waiting for owner confirmation before stage 13.** `node --test`: **172 tests, 172 pass** (3 new in `test/stage12.test.js`). Build with `npm install` then `node build.js`.
+
+## What stage 12 added
+- `src/ui/render/assumptions.js` v0.1: the Assumptions screen (header switch Results / Outgoings / Assumptions). Household table: inflation, salary growth, cash, stocks and shares ISA, pension, house, lifetime mortgage rates. Each person table: ISA allowance, cash ISA limit, lump sum allowance, annual allowance, with You and Spouse columns (Spouse only while the spouse switch is on). Each cell: value, Default / Overridden badge, Reset; each row: source or basis and as-of date read from the schema. Rows are the listed paths only; default, source, as-of and dv come from the schema fields.
+- `ui/main.js` v0.3, `panel.js` note, `styles.css`. No engine, schema or store change.
+- Owner decisions (19 Dec): third screen; only items with no field elsewhere; a user-set value is Overridden even if equal to the default until Reset (clearing the box also resets); DB start age below minimum pension age stays an error (spec 3.2 amended).
+
+## Readings I chose in stage 12 (please confirm or correct)
+1. Rates and allowances are typed as in the inputs panel: rates as percentages, allowances in pounds. The input shows the value in use (default or override) rather than a blank placeholder.
+2. Validation messages appear under the cell (rate must be above −100%, money 0 or more); an ISA allowance below the ISA used this year is reported on the ISA used field.
+3. No "Reset all" button (spec asks for per-row reset only).
+4. "Newer default available" and "Update all" are not built (stage 13, need a saved file).
 
 ## What stage 11 added
 - `src/ui/render/panel.js` v0.2: every remaining per-person and household input. Per person: bonus and share sent to pension, retirement choices (minimum pension age, State Pension amount, drawdown or annuity, tax-free cash already taken, lump sum, annuity type), a Defined benefit card (amount, normal pension age, start age, early reduction, revaluation and increase caps) and an optional This tax year so far card (taxable income and tax paid). Household: drawdown strategy, cash reserve (off, fixed amount, months of outgoings), equity release (switch, method, trigger, trigger age, downsize %, moving costs) and the what-if settings (four switches, band changes, market fall size). Fields that do not apply are hidden or locked, with a note.
@@ -15,13 +26,13 @@ Stage 11 (remaining inputs): **built, tests pass, waiting for owner confirmation
 ## Readings I chose in stage 11 (please confirm or correct)
 1. Copy: each column header (except the last visible one) has a Copy → button that copies that column's values into every visible column to its right; hidden columns are untouched. Reset table clears every override, hidden columns included. Clearing one cell goes back to its default.
 2. Add item creates a one-off of £0 starting in the model start month, so the results keep running. Changing it to annual shows "end month is required" and hides results until an end month is entered (I did not choose an end month for it).
-3. Rates (inflation, growth, salary growth, lifetime mortgage) and the statutory allowances are not editable yet; they come with the Assumptions panel in stage 12.
+3. Rates and statutory allowances are now on the Assumptions screen (stage 12).
 4. Percent fields are typed as percentages (band changes as percentage points). A blank number field means the default; selects and yes/no fields store the chosen value once changed.
 5. With an annuity the lump sum is shown as Yes and locked; with tax-free cash already taken it is shown as No and locked (the stored lump sum value is not changed). The annuity type is greyed out with drawdown.
 6. State Pension left blank uses the full new State Pension (£12,547.60 in 2026/27); the field says to enter the gov.uk forecast.
 7. Moving costs fields show only for a downsize or full sale; trigger age only when the trigger is "at an age"; downsize % only for a downsize.
 8. With a date of birth or start month missing, the outgoings table shows every column.
-9. **Please decide:** spec 3.2 says a DB start age below the minimum pension age is a warning, but validation (from stage 1) treats it as an error that stops the run. I left it as built and it shows beside the field.
+9. Decided 19 Dec: stays an error; spec amended.
 
 ## What stage 10 added
 - `src/analysis/whatif.js`: scenario band (series overlay), market fall (`overlays.marketFall`, applied in `growth.js` v0.3), `sustainableSpending` (integer steps of 0.5%, cap 300%), `earliestRetirement` (whole months, per person), `survivalAt`; `survival.js` (life tables, conditional on alive at start). About 0.5 to 1.3 s for the full set. The main results are untouched.
@@ -65,7 +76,7 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
-Only if the owner has confirmed: do stage 12 (Assumptions panel) from the build plan.
+Only if the owner has confirmed: do stage 13 (save and load) from the build plan.
 
 ## Other open items
 - Revisit the outgoings table defaults at the end of the build (owner, 14 Dec).
@@ -73,4 +84,4 @@ Only if the owner has confirmed: do stage 12 (Assumptions panel) from the build 
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 
-Stopped: waiting for owner confirmation to start stage 12.
+Stopped: waiting for owner confirmation to start stage 13.

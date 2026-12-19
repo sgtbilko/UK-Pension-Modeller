@@ -1,7 +1,7 @@
 // src/ui/render/panel.js — the inputs panel: Household, You, Spouse (spec 7.2, 7.2a).
 // Version 0.2, 19 December 2026 (stage 11: remaining inputs). Earlier: v0.1 (stage 9, core fields only).
 // The panel is built once; later changes update values, hidden state and messages in place so that typing is never
-// interrupted. Rates, statutory allowances and other assumptions stay on defaults until the Assumptions panel (stage 12).
+// interrupted. Rates and statutory allowances are on the Assumptions screen (stage 12).
 // The outgoings table and dated items are on their own screen (render/outgoings.js).
 import { h } from '../dom.js';
 import { gbp, monthName } from '../../output/display.js';
@@ -252,7 +252,7 @@ export function buildPanel(store) {
         s.textContent = `Age-band table (follows the younger person) · ${n} dated item${n === 1 ? '' : 's'}`;
       }); return s; })()), outBtn));
 
-  const note = h('p', { class: 'note-small' }, 'Growth and inflation rates, the statutory allowances and other assumptions stay on their defaults until the Assumptions panel is built (stage 12).');
+  const note = h('p', { class: 'note-small' }, 'Growth and inflation rates and the statutory allowances are on the Assumptions screen (header switch).');
   const actions = h('div', { class: 'row' },
     h('button', { class: 'btn primary', type: 'button', onclick: () => store.run() }, 'Run'),
     h('button', { class: 'btn', type: 'button', onclick: () => store.loadExample() }, 'Load example'),

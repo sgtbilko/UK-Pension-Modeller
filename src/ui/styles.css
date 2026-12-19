@@ -83,3 +83,9 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .items{display:flex;flex-direction:column;gap:12px}
 .item{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:12px;border:1px solid #DDE1E8;border-radius:10px;background:#FAFBFC}
 .item .field input,.item .field select{width:100%}
+/* stage 12: assumptions screen */
+.assump td{vertical-align:top}.assump .src{white-space:normal;min-width:220px;font-size:13px}
+.acell{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.acell input{width:110px}
+.badge{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.badge.def{background:#EEF0F4;color:#5B6577}.badge.over{background:#E3F1F0;color:#0B5555}
+.acell .err{flex-basis:100%}

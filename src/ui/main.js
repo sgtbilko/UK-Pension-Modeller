@@ -1,26 +1,28 @@
-// src/ui/main.js — wires the store to the page. Version 0.2, 19 December 2026 (stage 11: Results / Outgoings screens, spouse prompt). Earlier: v0.1 (stage 9).
+// src/ui/main.js — wires the store to the page. Version 0.3, 19 December 2026 (stage 12: Assumptions screen). Earlier: v0.2 (stage 11). Earlier: v0.1 (stage 9).
 import { h, setChildren } from './dom.js';
 import { createStore } from './store.js';
 import { buildPanel } from './render/panel.js';
 import { renderResults } from './render/results.js';
 import { buildOutgoings } from './render/outgoings.js';
+import { buildAssumptions } from './render/assumptions.js';
 
 export function mount(root, now = new Date()) {
   root.replaceChildren();
   const store = createStore(now);
   const panel = buildPanel(store);
   const outgoings = buildOutgoings(store);
+  const assumptions = buildAssumptions(store);
   const spouseOn = () => !!store.get('household', 'includeSpouse');
 
   const basisBtn = (value, label) => h('button', { type: 'button', 'data-basis': value, onclick: () => store.setBasis(value) }, label);
   const todayBtn = basisBtn('today', "Today's money"), actualBtn = basisBtn('actual', 'Actual values');
   const screenBtn = (value, label) => h('button', { type: 'button', 'data-screen': value, onclick: () => store.setScreen(value) }, label);
-  const resultsBtn = screenBtn('results', 'Results'), outgoingsBtn = screenBtn('outgoings', 'Outgoings');
+  const resultsBtn = screenBtn('results', 'Results'), outgoingsBtn = screenBtn('outgoings', 'Outgoings'), assumptionsBtn = screenBtn('assumptions', 'Assumptions');
   const sub = h('span', { class: 'sub' });
   const header = h('header', { class: 'top' },
     h('div', { class: 'brand' }, h('h1', {}, 'UK Retirement Model'), sub),
     h('div', { class: 'row' },
-      h('div', { role: 'group', 'aria-label': 'Screen', class: 'seg' }, resultsBtn, outgoingsBtn),
+      h('div', { role: 'group', 'aria-label': 'Screen', class: 'seg' }, resultsBtn, outgoingsBtn, assumptionsBtn),
       h('div', { role: 'group', 'aria-label': 'Display basis', class: 'seg' }, todayBtn, actualBtn),
       h('button', { class: 'btn dark', type: 'button', disabled: true, title: 'Built in stage 13' }, 'Load settings'),
       h('button', { class: 'btn dark', type: 'button', disabled: true, title: 'Built in stage 13' }, 'Save settings')));
@@ -46,14 +48,16 @@ export function mount(root, now = new Date()) {
     collapseBtn.setAttribute('aria-label', st.collapsed ? 'Expand inputs panel' : 'Collapse inputs panel');
     panel.el.hidden = st.collapsed;
     panel.update(st);
-    for (const [btn, v] of [[resultsBtn, 'results'], [outgoingsBtn, 'outgoings']]) {
-      btn.setAttribute('aria-pressed', String(st.screen === v)); btn.textContent = `${st.screen === v ? '✓ ' : ''}${v === 'results' ? 'Results' : 'Outgoings'}`;
+    for (const [btn, v] of [[resultsBtn, 'results'], [outgoingsBtn, 'outgoings'], [assumptionsBtn, 'assumptions']]) {
+      btn.setAttribute('aria-pressed', String(st.screen === v)); btn.textContent = `${st.screen === v ? '✓ ' : ''}${{ results: 'Results', outgoings: 'Outgoings', assumptions: 'Assumptions' }[v]}`;
     }
     prompt.hidden = !st.spousePrompt;
     outgoings.update(st);
+    assumptions.update(st);
     outgoings.el.hidden = st.screen !== 'outgoings';
+    assumptions.el.hidden = st.screen !== 'assumptions';
     if (st.screen === 'results') setChildren(screens, renderResults(store));
-    else if (screens.firstChild !== outgoings.el) setChildren(screens, outgoings.el); // keep the node (and focus) while typing
+    else { const el = st.screen === 'outgoings' ? outgoings.el : assumptions.el; if (screens.firstChild !== el) setChildren(screens, el); } // keep the node (and focus) while typing
     setChildren(main, prompt, screens);
   }
   store.subscribe(render);
