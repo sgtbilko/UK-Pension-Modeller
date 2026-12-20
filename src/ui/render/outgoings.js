@@ -1,5 +1,5 @@
 // src/ui/render/outgoings.js — the Outgoings screen: age-band table and dated spending items (spec 3.1a, 3.1c, 7.2a item 3).
-// Version 0.1, 19 December 2026 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
+// Version 0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
 // dated list only when items are added or removed, so typing is never interrupted.
 import { h } from '../dom.js';
 import { gbp } from '../../output/display.js';
@@ -38,7 +38,10 @@ export function buildOutgoings(store) {
       for (const { input, dec, cat } of cells) {
         if (document.activeElement !== input) input.value = store.isCellOverridden(dec, cat) ? String(store.cell(dec, cat)) : '';
         input.placeholder = String(store.cell(dec, cat)); // the default shows until a value is entered
-        input.classList.toggle('overridden', store.isCellOverridden(dec, cat));
+        const pinned = store.isPinned('household', `outgoingsTable.${dec}.${cat}`);
+        input.classList.toggle('overridden', store.isCellOverridden(dec, cat) && !pinned);
+        input.classList.toggle('newer', pinned);
+        if (pinned) input.title = 'The saved value is kept. A newer default is available (see the Assumptions screen).'; else input.removeAttribute('title');
         const bad = st.errors.some((e) => e.path === `household.outgoingsTable.${dec}.${cat}`);
         input.toggleAttribute('aria-invalid', bad);
       }
@@ -52,10 +55,12 @@ export function buildOutgoings(store) {
 
   const resetBtn = h('button', { class: 'btn', type: 'button', onclick: () => store.resetOutgoings() }, 'Reset table to defaults');
   const tableHolder = h('div', {});
+  const pinNote = h('p', { class: 'note-small newer-note', hidden: true }, 'Cells outlined in amber keep a value saved with an older default; a newer default is available for them. See the Assumptions screen.');
   tableBox.append(
     h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Outgoings by age band'),
       h('p', { class: 'tile-note' }, 'Annual £ in today\'s money. A cell you change is outlined; clear it to go back to its default.')), resetBtn),
     tableHolder,
+    pinNote,
     h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. A full sale changes nothing in this table: Residential costs, a line like any other, stands for renting or residential care. A care home is Residential costs plus Care costs. Dated items below are added on top. One table serves the whole household.'));
 
   // ---- Dated spending items ----
@@ -118,6 +123,7 @@ export function buildOutgoings(store) {
       const bands = store.visibleBands();
       if (bands.join() !== bandsKey) { bandsKey = bands.join(); tableHolder.replaceChildren(buildTable(bands)); }
       tableUpdate(st);
+      pinNote.hidden = ![...st.pins.keys()].some((k) => k.startsWith('household.outgoingsTable.'));
       const items = st.raw.household.datedItems ?? [];
       const key = items.map((it) => it.id).join();
       if (key !== itemsKey) { itemsKey = key; listHolder.replaceChildren(...buildItems(items)); }

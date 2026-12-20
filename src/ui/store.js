@@ -1,4 +1,4 @@
-// src/ui/store.js — the one store (architecture 8). Version 0.3, 19 December 2026 (stage 11: screens, outgoings table and dated items, spouse prompt). Earlier: v0.2 (stage 10), v0.1 (stage 9).
+// src/ui/store.js — the one store (architecture 8). Version 0.4, 19 December 2026 (stage 13: save, load, pinned older defaults, update to current defaults). Earlier: v0.3 (stage 11), v0.2 (stage 10), v0.1 (stage 9).
 // Holds the raw (save-file shaped) inputs, the display basis, the last results and the open cards.
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
@@ -9,6 +9,7 @@ import { chartData } from '../output/chart.js';
 import { runWhatIf } from '../analysis/whatif.js';
 import { config } from '../config/config.js';
 import { relevantBands } from '../output/bands.js';
+import { buildSettingsFile, loadSettings, settingsFileName, trackedFor } from '../schema/settingsFile.js';
 
 /** The illustrative couple of the approved mockup (owner, 18 December 2026). Sex, ISA used and the 5% / 10% split of contributions are my choices. */
 export const EXAMPLE = {
@@ -41,9 +42,48 @@ export function createStore(now = new Date()) {
     chartTab: 'assets', showBand: false,
     screen: 'results',      // 'results' or 'outgoings' (spec 7.2a)
     spousePrompt: false,    // banner shown each time the spouse switch goes on, until dismissed (owner, 19 Dec 2026)
+    pins: new Map(),        // key → { dv }: fields kept at an older saved default after a load (spec 7.6); the value is in raw
+    loadReport: null,       // summary of the last load, shown as a banner until dismissed
+    loadError: null,        // why the last load changed nothing
+    saveNote: null,         // { fileName } after a save
+    lastUpdate: null,       // { count, before, after } after newer defaults were applied
+    updatePreview: null,    // { rows, before, after } while "Update all" waits for confirmation
   };
   const listeners = new Set();
   let runId = 0;
+  function clearLoadState(keepPins = false) {
+    s.touched = new Set(); s.spousePrompt = false; s.loadReport = null; s.loadError = null; s.saveNote = null; s.lastUpdate = null; s.updatePreview = null;
+    if (!keepPins) s.pins = new Map();
+  }
+  const targetOf = (raw, scope) => (scope === 'household' ? raw.household : raw.people.find((p) => p.id === scope));
+  function removeKey(raw, key) {
+    const t = trackedFor(key); const target = targetOf(raw, t.scope);
+    const keys = t.path.split('.'); const last = keys.pop();
+    const parent = keys.length ? getPath(target, keys.join('.')) : target;
+    if (parent) delete parent[last];
+  }
+  /** One row for each pinned key: the saved value kept, and the current default with its source and date. */
+  function pinRows(pins) {
+    return [...pins.keys()].map((key) => {
+      const t = trackedFor(key); const f = t.field;
+      return { key, scope: t.scope, path: t.path, field: f, saved: getPath(targetOf(s.raw, t.scope), t.path), current: f.default, source: f.source, asOf: f.asOf, savedDv: pins.get(key).dv, currentDv: f.dv };
+    });
+  }
+  /** The headline sentence of a results object, or null when there are no results. */
+  function headlineOf(res) {
+    if (!res) return null;
+    const hd = buildHeadline(res.inputs, res.result, s.basis);
+    return hd.exhausted ? hd.exhausted.title : hd.lasts.title;
+  }
+  /** The headline if the given rows' newer defaults were applied (one extra run of the main model; no what-if runs). */
+  async function headlineAfter(rows) {
+    const copy = structuredClone(s.raw);
+    for (const r of rows) removeKey(copy, r.key);
+    if (!validate(copy).ok) return null;
+    const inputs = resolve(copy);
+    const result = await runModel(inputs, { mode: 'detail' });
+    return headlineOf({ inputs, result });
+  }
   const emit = () => listeners.forEach((f) => f(s));
   const person = (id) => s.raw.people.find((p) => p.id === id);
 
@@ -84,6 +124,7 @@ export function createStore(now = new Date()) {
         if (parent) delete parent[last];
       } else setPath(target, path, value);
       s.touched.add(`${scope}.${path}`);
+      s.pins.delete(`${scope}.${path}`); // an edit or a reset takes over from the kept older default
       return run();
     },
     get: (scope, path) => getPath(scope === 'household' ? s.raw.household : person(scope), path),
@@ -100,12 +141,16 @@ export function createStore(now = new Date()) {
     cell(dec, cat) { return getPath(s.raw.household, `outgoingsTable.${dec}.${cat}`) ?? config.defaults.household[`outgoingsTable.${dec}.${cat}`].value; },
     isCellOverridden(dec, cat) { return getPath(s.raw.household, `outgoingsTable.${dec}.${cat}`) !== undefined; },
     /** Puts the default back in every cell of the table (hidden columns too). */
-    resetOutgoings() { delete s.raw.household.outgoingsTable; return run(); },
+    resetOutgoings() {
+      delete s.raw.household.outgoingsTable;
+      for (const k of [...s.pins.keys()]) if (k.startsWith('household.outgoingsTable.')) s.pins.delete(k);
+      return run();
+    },
     /** Copies one column's values (as shown) into every visible column to its right. */
     copyColumnRight(dec, cats) {
       const vis = this.visibleBands(); const from = vis.indexOf(dec);
       if (from < 0) return undefined;
-      for (const to of vis.slice(from + 1)) for (const c of cats) setPath(s.raw.household, `outgoingsTable.${to}.${c}`, this.cell(dec, c));
+      for (const to of vis.slice(from + 1)) for (const c of cats) { setPath(s.raw.household, `outgoingsTable.${to}.${c}`, this.cell(dec, c)); s.pins.delete(`household.outgoingsTable.${to}.${c}`); }
       return run();
     },
     /** Dated spending items (spec 3.1c): the list lives in the raw household inputs. */
@@ -124,8 +169,47 @@ export function createStore(now = new Date()) {
       s.touched.add(`household.datedItems.${id}.${key}`);
       return run();
     },
-    loadExample() { s.raw = structuredClone(EXAMPLE); s.touched = new Set(); s.spousePrompt = false; return run(); },
-    reset() { s.raw = blankInputs(now); s.touched = new Set(); s.spousePrompt = false; runId++; return run(); },
+    loadExample() { s.raw = structuredClone(EXAMPLE); clearLoadState(); return run(); },
+    reset() { s.raw = blankInputs(now); clearLoadState(); runId++; return run(); },
+    /** True when the field holds a kept older default and a newer one is available (spec 7.6). */
+    isPinned: (scope, path) => s.pins.has(`${scope}.${path}`),
+    /** Closes one notice: 'loadReport', 'loadError', 'saveNote' or 'lastUpdate'. */
+    dismiss(name) { s[name] = null; emit(); },
+    /** The settings file as text (spec 7.6). */
+    settingsText(at = new Date()) { return JSON.stringify(buildSettingsFile({ raw: s.raw, pins: s.pins, basis: s.basis }, at), null, 2) + '\n'; },
+    settingsFileName,
+    /** Called after the file has been handed to the browser to download. */
+    noteSaved(fileName) { s.saveNote = { fileName }; emit(); },
+    /** Loads a settings file's text. A file that cannot be used changes nothing. */
+    loadSettingsText(text, fileName = 'the file') {
+      const r = loadSettings(text, { now, defaultStartMonth: defaultStart(now) });
+      if (!r.ok) { s.loadError = r.error; s.loadReport = null; emit(); return Promise.resolve(); }
+      s.raw = r.raw; s.pins = r.pins; s.basis = r.basis;
+      clearLoadState(true);
+      s.loadReport = { ...r.report, fileName };
+      return run();
+    },
+    /** The pinned fields, in schema order, with the saved and the current default for each. */
+    newerDefaults() { return pinRows(s.pins); },
+    /** Rows, and the headline before and after, for applying newer defaults to `keys` (default: all). Nothing is changed. */
+    async previewUpdate(keys = [...s.pins.keys()]) {
+      const rows = pinRows(new Map(keys.filter((k) => s.pins.has(k)).map((k) => [k, s.pins.get(k)])));
+      const before = headlineOf(s.results);
+      const after = await headlineAfter(rows);
+      s.updatePreview = { rows, before, after }; emit();
+    },
+    cancelPreview() { s.updatePreview = null; emit(); },
+    /** Puts the current default back for each key (default: all pinned fields) and reports the headline before and after. */
+    async applyNewerDefaults(keys = [...s.pins.keys()]) {
+      const rows = pinRows(new Map(keys.filter((k) => s.pins.has(k)).map((k) => [k, s.pins.get(k)])));
+      if (!rows.length) return;
+      const before = headlineOf(s.results);
+      for (const r of rows) { removeKey(s.raw, r.key); s.pins.delete(r.key); }
+      s.updatePreview = null;
+      await run();
+      s.lastUpdate = { count: rows.length, before, after: headlineOf(s.results) };
+      emit();
+    },
     run,
     /** Headline and table in the chosen basis, or null when there are no results. */
     view() {

@@ -89,3 +89,15 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .badge{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
 .badge.def{background:#EEF0F4;color:#5B6577}.badge.over{background:#E3F1F0;color:#0B5555}
 .acell .err{flex-basis:100%}
+
+/* Stage 13: save, load and newer defaults */
+.lab{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.badge.newer{background:#FFF4D6;color:#7A4E00;border:1px solid #EBCB78}
+.out input.newer{border-color:#C98A00;box-shadow:0 0 0 1px #C98A00}
+.newer-box{border-color:#EBCB78;background:#FFFCF2}.newer-box h3{font-size:15px}
+.preview{border-top:1px solid #EBCB78;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.notices{display:flex;flex-direction:column;gap:8px}.notices:empty{display:none}
+.note.bad{background:#FDECEA;border:1px solid #F0B8B2;color:#8A1C12}
+.load-note p{margin:6px 0}.load-warning{font-weight:600}
+.what summary{cursor:pointer;font-size:13px;margin-top:6px}.what ul{max-height:200px;overflow:auto;margin:6px 0 0;padding-left:20px;font-size:12px;line-height:1.5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

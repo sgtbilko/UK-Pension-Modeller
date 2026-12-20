@@ -1,9 +1,26 @@
 # STATUS — UK Retirement Model build
 
-Updated 19 December 2026 (stage 12). Spec v0.27, build plan v0.11, architecture note v0.5.
+Updated 19 December 2026 (stage 13). Spec v0.28, build plan v0.12, architecture note v0.6.
 
 ## Current stage
-Stage 12 (Assumptions panel): **built, tests pass, waiting for owner confirmation before stage 13.** `node --test`: **172 tests, 172 pass** (3 new in `test/stage12.test.js`). Build with `npm install` then `node build.js`.
+Stage 13 (save and load): **built, tests pass, waiting for owner confirmation before stage 14.** `node --test`: **193 tests, 193 pass** (21 new in `test/stage13.test.js`). Build with `npm install` then `node build.js` (the UI tests need the dev dependencies jsdom and esbuild).
+
+## What stage 13 added
+- `src/schema/migrate.js` v0.1: format version 1, an empty migration table, `migrate()` upgrading one step at a time (a note for each change; an error if a step is missing; a newer format is returned for a best-effort load).
+- `src/schema/settingsFile.js` v0.1 (pure functions): `buildSettingsFile` and `loadSettings`. File layout: `format`, `formatVersion`, `app`, `specVersion`, `savedAt`, `defaultsAsOf`, `display`, `household` (start month, dated items), `people` (required fields), `values` (every other field with a default, as `{ value, overridden, dv }` under its key). Loading keeps saved values; a field not overridden and saved with an older default version id is kept as saved and "pinned" (Newer default available).
+- `ui/store.js` v0.4: pins, `settingsText`, `loadSettingsText`, `newerDefaults`, `previewUpdate`, `applyNewerDefaults`, notices. `ui/main.js` v0.4: Save settings (browser download) and Load settings (file picker) are live. `ui/render/notices.js`: load banner with counts and lists, load error, save note, applied-update note. `ui/labels.js`: names and value formats. `assumptions.js` v0.2: Newer defaults box (per-item button, Update all with preview and confirm). `panel.js` v0.3 badge beside a field; `outgoings.js` v0.2 amber outline and note.
+- No engine change. Fixtures: `test/fixtures/settings-v1.json` and `settings-v1-older-defaults.json` (four fields saved at older default versions). Spec 7.6, 7.2a item 4 and section 10, the build plan and the architecture note were amended (CHANGELOG).
+- Owner decisions (19 Dec): an "assumption" is every optional field with a default (badge wherever the field lives); format 1 is the first format, no version 0 migration (mechanism tested with a constructed older file); a start date is in the past when earlier than the current calendar month.
+
+## Readings I chose in stage 13 (please confirm or correct)
+1. File name `uk-retirement-model-settings-YYYY-MM-DD.json`; the layout above. The personal-details note appears after saving (as a dismissible banner), not in a dialog before it.
+2. Not tracked for default versions: the dated items' optional "inflation-linked" field (saved inside the item as the user's own entry), the display basis (saved as the display setting) and the page state (chart tab, scenario range tick box, open cards, current screen).
+3. A non-overridden entry with the current default version id but a different value: the current default is used and the entry is listed under Ignored. A non-overridden entry with an older version id is badged even if its value equals the current default.
+4. Rejected values (listed with the reason): the field takes its default, a required field is left blank. A fifth count, Rejected, is shown beside the four in the spec; required fields missing from the file are listed separately.
+5. A missing start month takes the page's default (first of next month). A dated item with a missing or repeated id gets a new id, listed as defaulted. A file in a newer format loads with a warning.
+6. Editing or resetting a pinned field takes it out of "Newer default available" (the Reset button on an Assumptions row then means "use the newer default"). Load example and Reset clear pins and notices. Loading replaces all inputs (nothing is merged) and clears the spouse prompt.
+7. Update all's "headline after" is one extra run of the main model (no what-if runs); the preview shows the headline sentence only. Saving is never blocked by invalid inputs.
+8. A saved file keeps the older version id of a pinned field, so the update stays available after saving again.
 
 ## What stage 12 added
 - `src/ui/render/assumptions.js` v0.1: the Assumptions screen (header switch Results / Outgoings / Assumptions). Household table: inflation, salary growth, cash, stocks and shares ISA, pension, house, lifetime mortgage rates. Each person table: ISA allowance, cash ISA limit, lump sum allowance, annual allowance, with You and Spouse columns (Spouse only while the spouse switch is on). Each cell: value, Default / Overridden badge, Reset; each row: source or basis and as-of date read from the schema. Rows are the listed paths only; default, source, as-of and dv come from the schema fields.
@@ -14,7 +31,7 @@ Stage 12 (Assumptions panel): **built, tests pass, waiting for owner confirmatio
 1. Rates and allowances are typed as in the inputs panel: rates as percentages, allowances in pounds. The input shows the value in use (default or override) rather than a blank placeholder.
 2. Validation messages appear under the cell (rate must be above −100%, money 0 or more); an ISA allowance below the ISA used this year is reported on the ISA used field.
 3. No "Reset all" button (spec asks for per-row reset only).
-4. "Newer default available" and "Update all" are not built (stage 13, need a saved file).
+4. "Newer default available" and "Update all" were built in stage 13.
 
 ## What stage 11 added
 - `src/ui/render/panel.js` v0.2: every remaining per-person and household input. Per person: bonus and share sent to pension, retirement choices (minimum pension age, State Pension amount, drawdown or annuity, tax-free cash already taken, lump sum, annuity type), a Defined benefit card (amount, normal pension age, start age, early reduction, revaluation and increase caps) and an optional This tax year so far card (taxable income and tax paid). Household: drawdown strategy, cash reserve (off, fixed amount, months of outgoings), equity release (switch, method, trigger, trigger age, downsize %, moving costs) and the what-if settings (four switches, band changes, market fall size). Fields that do not apply are hidden or locked, with a note.
@@ -54,7 +71,7 @@ Stage 12 (Assumptions panel): **built, tests pass, waiting for owner confirmatio
 - `src/output/`: `display.js` (basis, money and age formats), `table.js` (22 columns, household totals), `headline.js` (headline, tiles, notes, warnings).
 - Engine, additive only: `ledger.js` v0.5 `monthWithdrawnByPot`, `record.js` v0.4 and `state.js` v0.7: monthly rows carry `withdrawnByPot` (the `fund.withdraw` flow split by taxable, cashIsa, sharesIsa, dc).
 - Owner decisions (18 Dec): editable inputs are core fields only (household start, house, end age, spouse switch; per person date of birth, sex, balances, ISA used, salary, employee and employer contributions, retirement age); everything else on defaults until stage 11. Stage 10 items are left out of the headline until stage 10. The page opens as one person with required fields blank, with a Load example button (the mockup's couple). Table has all 22 approved columns.
-- Not in stage 9 (by design): chart and colour key (stage 10), what-if tiles (stage 10), CSV downloads (stage 14), Load and Save settings (stage 13); these appear as disabled buttons where the mockup has them.
+- Not in stage 9 (by design): chart and colour key (stage 10), what-if tiles (stage 10), CSV downloads (stage 14), Load and Save settings (stage 13, now built); these appeared as disabled buttons where the mockup has them.
 
 ## Readings I chose in stage 9 (please confirm or correct)
 1. Example inputs: sex (You male, Spouse female), ISA used this year (£0) and the split of the mockup's contributions (employee 5%, employer 10% of salary) are not in the mockup; I chose them.
@@ -76,7 +93,7 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
-Only if the owner has confirmed: do stage 13 (save and load) from the build plan.
+Only if the owner has confirmed: do stage 14 (finish) from the build plan: annual and monthly CSV from the ledger, accessibility pass, the whole acceptance list in spec section 10, final publish, and mark the spec as built.
 
 ## Other open items
 - Revisit the outgoings table defaults at the end of the build (owner, 14 Dec).
@@ -84,4 +101,4 @@ Only if the owner has confirmed: do stage 13 (save and load) from the build plan
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 
-Stopped: waiting for owner confirmation to start stage 13.
+Stopped: waiting for owner confirmation to start stage 14.

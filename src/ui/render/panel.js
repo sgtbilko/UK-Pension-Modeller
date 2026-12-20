@@ -1,5 +1,5 @@
 // src/ui/render/panel.js — the inputs panel: Household, You, Spouse (spec 7.2, 7.2a).
-// Version 0.2, 19 December 2026 (stage 11: remaining inputs). Earlier: v0.1 (stage 9, core fields only).
+// Version 0.3, 19 December 2026 (stage 13: "Newer default available" badge). Earlier: v0.2 (stage 11, remaining inputs), v0.1 (stage 9, core fields only).
 // The panel is built once; later changes update values, hidden state and messages in place so that typing is never
 // interrupted. Rates and statutory allowances are on the Assumptions screen (stage 12).
 // The outgoings table and dated items are on their own screen (render/outgoings.js).
@@ -15,7 +15,7 @@ const defaultOf = (scope, path) => (scope === 'household' ? HOUSEHOLD_FIELDS : P
 /** The value the model will use: what was entered, else the default. */
 const effective = (store, scope) => (path) => store.get(scope, path) ?? defaultOf(scope, path);
 
-const PERSON_CARDS = [
+export const PERSON_CARDS = [
   { id: 'position', title: 'Position', fields: [
     ['dob', 'Date of birth', 'date', 'Required.'],
     ['sex', 'Sex', 'sex', 'Required. Used only for survival odds.'],
@@ -69,7 +69,7 @@ const PERSON_CARDS = [
 
 const gbpPct = (f) => `${Number((f * 100).toFixed(4))}%`;
 
-const HOUSEHOLD_CARDS = [
+export const HOUSEHOLD_CARDS = [
   { id: 'strategy', title: 'Drawdown strategy', fields: [
     ['strategy.drawdown', 'Planned DC withdrawals', SELECT, 'Fill personal allowance takes the tax-free amount from DC each tax year. Savings first makes no planned withdrawals.', {
       options: [['fillPersonalAllowance', 'Fill personal allowance'], ['savingsFirst', 'Savings first']] }],
@@ -177,7 +177,8 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
   const lockNote = h('span', { class: 'hint', id: `${id}-lock` });
   const warn = h('span', { class: 'warn-text', id: `${id}-warn` });
   input.setAttribute('aria-describedby', `${id}-err ${id}-warn${hint ? ` ${id}-hint` : ''}`);
-  const wrap = h('div', { class: 'field' }, h('label', { for: id }, label), input,
+  const newer = h('span', { class: 'badge newer', hidden: true }, 'Newer default available');
+  const wrap = h('div', { class: 'field' }, h('div', { class: 'lab' }, h('label', { for: id }, label), newer), input,
     hint ? h('span', { class: 'hint', id: `${id}-hint` }, hint) : null, lockNote, warn, err);
 
   const show = () => {
@@ -194,6 +195,9 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
     wrap.hidden = opts.show ? !opts.show(eff) : false;
     if (lock) { input.value = String(lock.value); input.disabled = true; lockNote.textContent = lock.note; }
     else { if (document.activeElement !== input) input.value = show(); input.disabled = false; lockNote.textContent = ''; }
+    const pinned = store.isPinned(scope, path);
+    newer.hidden = !pinned;
+    newer.title = pinned ? `A newer default is available (${def === null || def === undefined ? 'none' : String(def)}); the saved value is kept. See the Assumptions screen.` : '';
     const text = errorFor(st, scope, path);
     err.textContent = text; input.toggleAttribute('aria-invalid', !!text);
     warn.textContent = !wrap.hidden && opts.warn && !text ? opts.warn(eff, st, scope) : '';

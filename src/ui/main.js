@@ -1,10 +1,11 @@
-// src/ui/main.js — wires the store to the page. Version 0.3, 19 December 2026 (stage 12: Assumptions screen). Earlier: v0.2 (stage 11). Earlier: v0.1 (stage 9).
+// src/ui/main.js — wires the store to the page. Version 0.4, 19 December 2026 (stage 13: Save and Load settings, notices). Earlier: v0.3 (stage 12), v0.2 (stage 11), v0.1 (stage 9).
 import { h, setChildren } from './dom.js';
 import { createStore } from './store.js';
 import { buildPanel } from './render/panel.js';
 import { renderResults } from './render/results.js';
 import { buildOutgoings } from './render/outgoings.js';
 import { buildAssumptions } from './render/assumptions.js';
+import { buildNotices } from './render/notices.js';
 
 export function mount(root, now = new Date()) {
   root.replaceChildren();
@@ -13,6 +14,25 @@ export function mount(root, now = new Date()) {
   const outgoings = buildOutgoings(store);
   const assumptions = buildAssumptions(store);
   const spouseOn = () => !!store.get('household', 'includeSpouse');
+
+  const loadInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'Choose a settings file to load', 'data-load-input': '',
+    onchange: async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const text = await f.text(); e.target.value = '';
+      await store.loadSettingsText(text, f.name);
+    } });
+  /** Hands the settings file to the browser as a download. Nothing is sent anywhere. */
+  function save() {
+    const name = store.settingsFileName(new Date()), text = store.settingsText(new Date());
+    if (typeof URL.createObjectURL === 'function') {
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    store.noteSaved(name);
+  }
+  const notices = buildNotices(store), noticeHolder = h('div', { class: 'notices' });
+  let noticeKey = null;
 
   const basisBtn = (value, label) => h('button', { type: 'button', 'data-basis': value, onclick: () => store.setBasis(value) }, label);
   const todayBtn = basisBtn('today', "Today's money"), actualBtn = basisBtn('actual', 'Actual values');
@@ -24,8 +44,9 @@ export function mount(root, now = new Date()) {
     h('div', { class: 'row' },
       h('div', { role: 'group', 'aria-label': 'Screen', class: 'seg' }, resultsBtn, outgoingsBtn, assumptionsBtn),
       h('div', { role: 'group', 'aria-label': 'Display basis', class: 'seg' }, todayBtn, actualBtn),
-      h('button', { class: 'btn dark', type: 'button', disabled: true, title: 'Built in stage 13' }, 'Load settings'),
-      h('button', { class: 'btn dark', type: 'button', disabled: true, title: 'Built in stage 13' }, 'Save settings')));
+      h('button', { class: 'btn dark', type: 'button', 'data-action': 'load', title: 'Load a settings file saved earlier', onclick: () => loadInput.click() }, 'Load settings'),
+      h('button', { class: 'btn dark', type: 'button', 'data-action': 'save', title: 'Save every setting to a file on your computer', onclick: () => save() }, 'Save settings'),
+      loadInput));
 
   const collapseBtn = h('button', { class: 'btn small', type: 'button', onclick: () => store.toggleCollapsed() });
   const side = h('aside', { class: 'side' }, h('h2', {}, 'Inputs'), h('div', { class: 'row end' }, collapseBtn), panel.el);
@@ -58,7 +79,9 @@ export function mount(root, now = new Date()) {
     assumptions.el.hidden = st.screen !== 'assumptions';
     if (st.screen === 'results') setChildren(screens, renderResults(store));
     else { const el = st.screen === 'outgoings' ? outgoings.el : assumptions.el; if (screens.firstChild !== el) setChildren(screens, el); } // keep the node (and focus) while typing
-    setChildren(main, prompt, screens);
+    const nk = notices.key(st);
+    if (nk !== noticeKey) { noticeKey = nk; setChildren(noticeHolder, notices.build(st)); }
+    setChildren(main, noticeHolder, prompt, screens);
   }
   store.subscribe(render);
   render(store.state);

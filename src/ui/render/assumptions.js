@@ -1,13 +1,15 @@
 // src/ui/render/assumptions.js — the Assumptions screen (spec 3.2, 5.2, 7.2a item 4).
-// Version 0.1, 19 December 2026 (stage 12). Built once; later changes update values, badges and messages in place
+// Version 0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
 // so that typing is never interrupted. Rows come from the input schema: the default, its source, as-of date and
 // default version id are read from the field, never copied here.
 // Owner decisions (19 Dec 2026): lists only the assumptions with no field elsewhere (the seven rates and the four
 // statutory allowances per person); a value the user has set counts as Overridden even when equal to the default,
-// until Reset. The status "Newer default available" needs a saved file and comes in stage 13.
+// until Reset. "Newer default available" (stage 13) is the status of a field kept at an older default after loading a file;
+// the box at the top lists every such field, from any screen, with Update all (preview, then confirm).
 import { h } from '../dom.js';
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
 import { gbp } from '../../output/display.js';
+import { labelFor, formatValue } from '../labels.js';
 
 const fromPct = (t) => Number((Number(t) / 100).toFixed(10));
 const toPct = (v) => String(Number((v * 100).toFixed(8)));
@@ -50,21 +52,66 @@ function cell(store, updaters, scope, [path, label, kind]) {
   input.setAttribute('aria-describedby', `${id}-err`); err.id = `${id}-err`;
   updaters.push((st) => {
     const over = store.get(scope, path) !== undefined;
+    const pinned = store.isPinned(scope, path);
     if (document.activeElement !== input) input.value = kind === 'pct' ? toPct(store.get(scope, path) ?? f.default) : String(store.get(scope, path) ?? f.default);
-    badge.textContent = over ? 'Overridden' : 'Default';
-    badge.className = `badge ${over ? 'over' : 'def'}`;
+    badge.textContent = pinned ? 'Newer default available' : over ? 'Overridden' : 'Default';
+    badge.className = `badge ${pinned ? 'newer' : over ? 'over' : 'def'}`;
     reset.disabled = !over;
-    reset.title = over ? `Default is ${shown(kind, f.default)}` : 'Already the default';
+    reset.title = pinned ? `Use the newer default, ${shown(kind, f.default)}` : over ? `Default is ${shown(kind, f.default)}` : 'Already the default';
     const e = st.errors.find((x) => x.path === `${scope}.${path}`);
     err.textContent = e ? e.message : ''; input.toggleAttribute('aria-invalid', !!e);
   });
   return h('div', { class: 'acell' }, input, badge, reset, err);
 }
 
+const monthYearShort = (iso) => (iso ? monthYear(iso) : '');
+
+/** The table of fields kept at an older default: item, saved value, newer default and source, with an optional per-row button. */
+function newerTable(store, rows, withButtons) {
+  return h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Fields with a newer default available' },
+    h('table', { class: 'out assump' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'left' }, 'Item'), h('th', { scope: 'col', class: 'left' }, 'Your saved value'), h('th', { scope: 'col', class: 'left' }, 'Newer default'), h('th', { scope: 'col', class: 'left' }, 'Source or basis'), withButtons ? h('th', { scope: 'col', class: 'left' }, h('span', { class: 'sr' }, 'Action')) : null)),
+      h('tbody', {}, rows.map((r) => h('tr', {},
+        h('th', { scope: 'row', class: 'left' }, labelFor(r.key)),
+        h('td', {}, formatValue(r.field, r.saved)), h('td', {}, formatValue(r.field, r.current)),
+        h('td', { class: 'src' }, h('div', {}, r.source), h('div', { class: 'tile-note' }, `As of ${monthYearShort(r.asOf)}`)),
+        withButtons ? h('td', {}, h('button', { class: 'btn small', type: 'button', 'aria-label': `Use the newer default for ${labelFor(r.key)}`, onclick: () => store.applyNewerDefaults([r.key]) }, 'Use newer default')) : null)))));
+}
+
+/** The box listing every field with a newer default available, from any screen (spec 7.6). Rebuilt only when its content changes. */
+function buildNewerBox(store) {
+  const box = h('section', { class: 'box newer-box', hidden: true });
+  let sig = null;
+  return {
+    el: box,
+    update(st) {
+      const rows = store.newerDefaults(), pv = st.updatePreview;
+      box.hidden = rows.length === 0;
+      const next = `${rows.map((r) => `${r.key}=${JSON.stringify(r.saved)}`).join('|')}#${pv ? JSON.stringify([pv.before, pv.after]) : ''}`;
+      if (next === sig) return; sig = next;
+      if (!rows.length) { box.replaceChildren(); return; }
+      const head = h('div', { class: 'row between' },
+        h('div', {}, h('h2', {}, `Newer defaults available (${rows.length})`),
+          h('p', { class: 'tile-note' }, 'These were not overridden when the file was saved, and their default has since changed. Your saved values are kept until you choose to update. A value you have overridden is never touched.')),
+        pv ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => store.previewUpdate() }, 'Update all to current defaults…'));
+      const text = (t) => t ?? 'no results (some inputs need attention)';
+      const preview = pv ? h('div', { class: 'preview', role: 'region', 'aria-label': 'Preview of updating all newer defaults' },
+        h('h3', {}, 'Preview: update all'),
+        h('p', {}, h('strong', {}, 'Headline now: '), text(pv.before)),
+        h('p', {}, h('strong', {}, 'Headline after updating: '), text(pv.after)),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn primary', type: 'button', onclick: () => store.applyNewerDefaults() }, `Apply all ${rows.length} changes`),
+          h('button', { class: 'btn', type: 'button', onclick: () => store.cancelPreview() }, 'Cancel'))) : null;
+      box.replaceChildren(head, newerTable(store, rows, !pv), preview ?? '');
+    },
+  };
+}
+
 /** @returns {{el: HTMLElement, update: (state:Object)=>void}} */
 export function buildAssumptions(store) {
   const updaters = [];
   const root = h('div', { class: 'results' });
+  const newerBox = buildNewerBox(store);
 
   const srcCell = (f, note) => h('td', { class: 'src' }, h('div', {}, f.source), h('div', { class: 'tile-note' }, `As of ${monthYear(f.asOf)}${note ? ` · ${note}` : ''}`));
 
@@ -93,6 +140,7 @@ export function buildAssumptions(store) {
   });
 
   root.append(
+    newerBox.el,
     h('section', { class: 'box' },
       h('h2', {}, 'Assumptions'),
       h('p', { class: 'tile-note' }, 'These values start on their defaults. Change one and the results update; Reset puts the default back. A value you set counts as Overridden until you reset it, even if it matches the default. Clearing a box also puts the default back. The inputs panel holds the other assumptions (State Pension, retirement ages, DB pension, drawdown strategy, cash reserve, equity release and what-if settings), and the Outgoings screen holds the outgoings table.')),
@@ -100,5 +148,5 @@ export function buildAssumptions(store) {
     h('section', { class: 'box' }, h('h2', {}, 'Each person'),
       h('p', { class: 'tile-note' }, 'The allowances are one value for each person, held flat in cash terms to April 2031 and then rising with inflation. Spouse values are kept while the spouse switch is off.'),
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Per-person assumptions' }, personTable)));
-  return { el: root, update: (st) => updaters.forEach((u) => u(st)) };
+  return { el: root, update: (st) => { updaters.forEach((u) => u(st)); newerBox.update(st); } };
 }
