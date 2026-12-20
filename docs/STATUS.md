@@ -3,7 +3,7 @@
 Updated 20 December 2026 (stage 15 specified, docs only). Spec v1.1 (v1.0 built; stage 15 specified, not built), build plan v0.14, architecture note v0.8.
 
 ## Current stage
-**Stage 15 (pre-retirement scope and input screens): specified in the docs only, not built, waiting for owner confirmation to start.** The code is unchanged from stage 14 (222 tests pass). The owner's decisions of 20 December 2026 are in spec 3.0a, 7.2, 7.2a and section 8, and the seven proposed readings to confirm at the start of the stage are in spec section 9. Summary: a pre-retirement planner (no pension, retirement or tax-free cash already in payment at the start; "tax-free cash already taken" removed; errors for a retirement, DB start or State Pension month not later than the start month), and six input screens on a tab bar (About you, Income, Outgoings, Savings, Assumptions, Results) replacing the side panel. Death of one party (spec 11a) is now stage 16.
+**Stage 15 (pre-retirement scope and input screens): specified in the docs only, not built, waiting for owner confirmation to start.** The code is unchanged from stage 14 (222 tests pass). The owner's decisions of 20 December 2026 are in spec 3.0a, 7.2, 7.2a and section 8, and the seven points that were proposed were settled the same day (none open). Summary: a pre-retirement planner (no pension, retirement or tax-free cash already in payment at the start; "tax-free cash already taken" removed; errors for a retirement, DB start or State Pension month not later than the start month), and six input screens on a tab bar (About you, Income, Outgoings, Savings, Assumptions, Results) replacing the side panel. Death of one party (spec 11a) is now stage 16.
 
 Stage 14 (finish): **built, tests pass, done (20 December 2026).** `node --test`: **222 tests, 222 pass** (23 new in `test/stage14.test.js`, 6 in `test/acceptance.test.js`). Build with `npm install` then `node build.js` (the UI tests need the dev dependencies jsdom and esbuild). The first build is complete. Stage 15 changes it as above; the planned change in spec 11a (death of one party) is stage 16 and begins with grouped design questions.
 
@@ -114,7 +114,7 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
-Only if the owner has confirmed: stage 15 (pre-retirement scope and input screens, build plan stage 15). Begin with the seven proposed items in spec section 9. After stage 15, and only if the owner has confirmed: stage 16 (death of one party, spec 11a), beginning with its grouped design questions.
+Only if the owner has confirmed: stage 15 (pre-retirement scope and input screens, build plan stage 15). There are no open design points. After stage 15, and only if the owner has confirmed: stage 16 (death of one party, spec 11a), beginning with its grouped design questions.
 
 ## Other open items
 - Revisit the outgoings table defaults at the end of the build (owner, 14 Dec). **The build is now finished, so this is due.**
