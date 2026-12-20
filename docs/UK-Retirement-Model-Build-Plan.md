@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.12
+# UK Retirement Model: Staged Build Plan v0.13
 
-Companion to `UK-Retirement-Model-Spec.md` (v0.28) and `UK-Retirement-Model-Architecture.md` (v0.5). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.0) and `UK-Retirement-Model-Architecture.md` (v0.7). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.13 (20 December 2026):** stage 14 done: the CSV layouts, precision, accessibility standard (WCAG 2.2 AA) and the meaning of final publish (the rebuilt `dist/index.html` on main) are owner decisions recorded in spec 7.4 and 7.4a; the first build is complete.
 
 **Changes in v0.12 (19 December 2026):** stage 13 notes: format 1 is the first settings format (no version 0 migration); every optional field with a default carries the override flag and default version id; the "newer default" badges show on every screen.
 
@@ -116,7 +118,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 
 **Stage 13: Save and load.** Save and load from the schema, with format version and migrations (format 1 is the first format, so no version 0 migration; the mechanism is tested with a constructed older file), missing, unknown and invalid fields handled as in the spec, the saved-values-kept banner, "Newer default available" badges by default version id, per-item and update-all with preview. Keep a sample file as a fixture for later format versions.
 
-**Stage 14: Finish.** Annual and monthly CSV from the ledger (the monthly CSV with per-person columns that add up to the household totals), accessibility pass (labels, focus, contrast), the whole acceptance list in spec section 10, final publish, and mark the spec as built.
+**Stage 14: Finish (done 20 December 2026).** Annual and monthly CSV from the ledger (the monthly CSV with per-person columns that add up to the household totals), accessibility pass (labels, focus, contrast), the whole acceptance list in spec section 10, final publish, and mark the spec as built.
 
 **Stage 15+: Planned change, death of one party.** Only after stage 14. Begin with the grouped design questions in spec 11a, record the answers, then build in small stages (engine first with tests, then screens).
 

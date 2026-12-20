@@ -1,5 +1,5 @@
 // src/engine/phases/cashPool.js — phase 6 (spec 7.5 step 6; 3.1a, 3.1c, 4.1, 4.10, 4.16).
-// Version 0.7, 17 December 2026 (stage 7: surplus routed across both people, spec 4.13 rule 4).
+// Version 0.8, 20 December 2026 (stage 14: outgoings posted per category for the monthly CSV). Earlier: v0.7 (stage 7: surplus routed across both people, spec 4.13 rule 4).
 import { CASH_ACCOUNT } from '../../model/accounts.js';
 import { addIncome } from '../../model/state.js';
 import { dcAccessMonth, splitWithdrawal, taxFreeLeft } from '../../rules/dc.js';
@@ -26,6 +26,7 @@ export function monthOutgoings(state, ctx) {
   const m = state.month;
   const price = ctx.index.price.at(m);
   const column = h.outgoingsTable[decadeKey(youngestYears(people, m))];
+  const byCategory = Object.fromEntries(Object.entries(column).map(([k, v]) => [k, v / 12 * price]));
   const table = Object.values(column).reduce((a, b) => a + b, 0) / 12 * price;
   const dated = [];
   for (const it of h.datedItems) {
@@ -37,7 +38,7 @@ export function monthOutgoings(state, ctx) {
   const total = dated.reduce((s, d) => s + d.amount, table);
   // Regular spending: what a months-of-outgoings reserve is measured on. One-off items are left out (owner).
   const regular = dated.reduce((s, d) => (d.type === 'oneoff' ? s - d.amount : s), total);
-  return { table, dated, total, regular };
+  return { table, byCategory, dated, total, regular };
 }
 
 /** Cash gap and funds exhausted (spec 4.1), tested in a month with an unmet amount. */
@@ -72,7 +73,7 @@ export function cashPool(state, ctx) {
   };
 
   let net = (balances[CASH_ACCOUNT] ?? 0) - out.total;
-  post(CASH_ACCOUNT, 'ext:spend', out.table, 'spend.outgoings', 'household');
+  for (const [cat, amount] of Object.entries(out.byCategory)) post(CASH_ACCOUNT, 'ext:spend', amount, 'spend.outgoings', 'household', cat);
   for (const d of out.dated) post(CASH_ACCOUNT, 'ext:spend', d.amount, 'spend.dated', 'household', d.id);
 
   const reserve = reserveAmount(ctx.inputs.household.reserve, out.regular, price);

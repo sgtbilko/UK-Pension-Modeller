@@ -1,4 +1,4 @@
-// src/ui/main.js — wires the store to the page. Version 0.4, 19 December 2026 (stage 13: Save and Load settings, notices). Earlier: v0.3 (stage 12), v0.2 (stage 11), v0.1 (stage 9).
+// src/ui/main.js — wires the store to the page. Version 0.5, 20 December 2026 (stage 14: skip link, headline announcement, focus kept when results redraw, CSV downloads). Earlier: v0.4 (stage 13: Save and Load settings, notices). Earlier: v0.3 (stage 12), v0.2 (stage 11), v0.1 (stage 9).
 import { h, setChildren } from './dom.js';
 import { createStore } from './store.js';
 import { buildPanel } from './render/panel.js';
@@ -6,6 +6,7 @@ import { renderResults } from './render/results.js';
 import { buildOutgoings } from './render/outgoings.js';
 import { buildAssumptions } from './render/assumptions.js';
 import { buildNotices } from './render/notices.js';
+import { downloadText } from './download.js';
 
 export function mount(root, now = new Date()) {
   root.replaceChildren();
@@ -24,15 +25,11 @@ export function mount(root, now = new Date()) {
   /** Hands the settings file to the browser as a download. Nothing is sent anywhere. */
   function save() {
     const name = store.settingsFileName(new Date()), text = store.settingsText(new Date());
-    if (typeof URL.createObjectURL === 'function') {
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
+    downloadText(name, text, 'application/json');
     store.noteSaved(name);
   }
   const notices = buildNotices(store), noticeHolder = h('div', { class: 'notices' });
-  let noticeKey = null;
+  let noticeKey = null, lastHeadline = '';
 
   const basisBtn = (value, label) => h('button', { type: 'button', 'data-basis': value, onclick: () => store.setBasis(value) }, label);
   const todayBtn = basisBtn('today', "Today's money"), actualBtn = basisBtn('actual', 'Actual values');
@@ -57,7 +54,11 @@ export function mount(root, now = new Date()) {
       h('button', { class: 'btn small', type: 'button', onclick: () => { store.setScreen('outgoings'); store.dismissSpousePrompt(); } }, 'Review outgoings'),
       h('button', { class: 'btn small', type: 'button', onclick: () => store.dismissSpousePrompt() }, 'Dismiss')));
   const screens = h('div', { class: 'screens' });
-  root.append(header, h('main', { class: 'layout' }, side, main));
+  const skip = h('a', { class: 'skip', href: '#results-main', onclick: (e) => { e.preventDefault(); screens.focus(); } }, 'Skip to results');
+  screens.id = 'results-main'; screens.setAttribute('tabindex', '-1');
+  // One polite announcement per change of headline; the results themselves are redrawn silently.
+  const status = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
+  root.append(skip, header, status, h('main', { class: 'layout' }, side, main));
 
   function render(st) {
     sub.textContent = `${spouseOn() ? 'Household of two (You and Spouse)' : 'One person'} · England, Wales and NI · Not financial advice`;
@@ -77,11 +78,16 @@ export function mount(root, now = new Date()) {
     assumptions.update(st);
     outgoings.el.hidden = st.screen !== 'outgoings';
     assumptions.el.hidden = st.screen !== 'assumptions';
+    // The results are rebuilt on every change: put keyboard focus back on the same control (data-fk) afterwards.
+    const fk = document.activeElement?.getAttribute?.('data-fk');
     if (st.screen === 'results') setChildren(screens, renderResults(store));
     else { const el = st.screen === 'outgoings' ? outgoings.el : assumptions.el; if (screens.firstChild !== el) setChildren(screens, el); } // keep the node (and focus) while typing
     const nk = notices.key(st);
     if (nk !== noticeKey) { noticeKey = nk; setChildren(noticeHolder, notices.build(st)); }
     setChildren(main, noticeHolder, prompt, screens);
+    if (fk && document.activeElement?.getAttribute?.('data-fk') !== fk) screens.querySelector(`[data-fk="${fk}"]`)?.focus();
+    const headline = st.screen === 'results' ? screens.querySelector('.banner h2')?.textContent ?? '' : null;
+    if (headline !== null && headline !== lastHeadline) { lastHeadline = headline; status.textContent = headline; }
   }
   store.subscribe(render);
   render(store.state);

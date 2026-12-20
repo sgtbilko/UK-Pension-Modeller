@@ -1,9 +1,28 @@
 # STATUS — UK Retirement Model build
 
-Updated 19 December 2026 (stage 13). Spec v0.28, build plan v0.12, architecture note v0.6.
+Updated 20 December 2026 (stage 14). Spec v1.0 (built), build plan v0.13, architecture note v0.7.
 
 ## Current stage
-Stage 13 (save and load): **built, tests pass, waiting for owner confirmation before stage 14.** `node --test`: **193 tests, 193 pass** (21 new in `test/stage13.test.js`). Build with `npm install` then `node build.js` (the UI tests need the dev dependencies jsdom and esbuild).
+Stage 14 (finish): **built, tests pass, waiting for owner confirmation before stage 15.** `node --test`: **222 tests, 222 pass** (23 new in `test/stage14.test.js`, 6 in `test/acceptance.test.js`). Build with `npm install` then `node build.js` (the UI tests need the dev dependencies jsdom and esbuild). The first build is complete; stage 15 onwards is the planned change in spec 11a (death of one party), which begins with grouped design questions.
+
+## What stage 14 added
+- **CSV files.** `src/output/csv.js` v0.1 (pure functions: `annualCsv`, `monthlyCsv`, `csvField`, `PERSON_MEASURES`), `src/ui/download.js` (browser download, also used by Save settings), `store.csvText` and `store.csvFileName`, live buttons in `render/results.js` v0.3. Layouts are in spec 7.4 (owner decisions 20 Dec: monthly wide, monthly to the penny, annual whole pounds).
+- **Engine, additive only.** `ledger.js` v0.6 totals by posting ref and withdrawals by source account; `cashPool.js` v0.8 posts the outgoings table per category (ref = category id; the total is unchanged); `record.js` v0.5 and `state.js` v0.8 put `refs` and `withdrawnByAccount` on each monthly row. All 193 earlier tests passed unchanged.
+- **Accessibility pass (WCAG 2.2 AA), spec 7.4a.** Fixed: input and select borders (1.83:1 to 3.57:1), focus ring inside the dark header (1.88:1; now white), newer-default outline (2.95:1 to 4.14:1), pale chart layers (taxable, cash ISA, house were 1.6 to 2.6:1 against white; every layer now has a dark outline, 15:1), small controls (24 px minimum), no skip link (added), chart tabs without panel, roving tab stop or arrow keys (added), keyboard focus lost when the chart or scenario tick box redrew (now restored by `data-fk`), and a results-wide live region that was recreated on every redraw and so announced nothing (replaced by one polite status line carrying the headline, announced once per change).
+- **Acceptance list (spec section 10) run.** Checked by reading the test titles against each bullet: every item maps to a test. Six items no earlier test covered are in `test/acceptance.test.js`: real equals nominal at 0% inflation and growth (table), today's-money outgoings unchanged across an age band, the default outgoings step from £3,333 to £7,083 at the 80th birthday, a lifetime mortgage can only delay funds exhausted, nothing recorded before the start date (one month of growth in month one), and hidden outgoings columns surviving save and load. No acceptance test failed. Section by section: Tax and NI, First tax year and Invariants (`tax`, `config`, `core`, `dc`, `acceptance`); Dates, ISAs and savings, Shortfalls and markers, Cash reserve (`core`, `savings`, `tax`, `ui`, `acceptance`); Drawdown strategy and Pensions (`dc`, `db`, `stage6`); Equity release (`release`, `stage6`, `acceptance`); Outgoings and dated items (`savings`, `stage11`, `schema`, `acceptance`); What-if extras (`whatif`); Save, load and display (`stage13`, `stage12`, `ui`, `stage14`, `acceptance`); Two-person household (`household`, `stage14` for exports).
+
+## Readings I chose in stage 14 (please confirm or correct)
+1. Annual CSV age column is text such as `56/52` (as on screen); negatives use a plain minus sign; headers are the on-screen labels.
+2. File names `uk-retirement-model-{annual|monthly}-{todays-money|actual-values}-YYYY-MM-DD.csv`; a UTF-8 byte order mark is added to the download so spreadsheets read accented names correctly (the text from `csvText` has none).
+3. The household column in the monthly CSV is the sum of the rounded You and Spouse figures, and the outgoings and dated item totals are the sums of the rounded columns beside them, so groups add up exactly; each figure is therefore within 1p per person of the engine's total (tested).
+4. Monthly columns I added beyond the spec's list: DC tax-free lump sum, taxable, cash ISA and S&S ISA drawn, ISA top-up, savings interest, growth, surplus routed, sale proceeds and moving costs, lifetime mortgage drawn and interest, house value, and house and mortgage growth. Price index is shown as the actual index in both bases; every other money column follows the display switch month by month.
+5. "Outgoings by category" is the seven lines of the outgoings table (Residential costs included); the CSV has one column per dated item, headed `Dated item: name`.
+6. Accessibility: tables are not named individually because each sits in a named, keyboard-reachable scroll region (checked by test). Dark chart outlines were chosen over changing the five layer colours, so the look is the same apart from thin lines. No autocomplete attributes were added to the date of birth fields.
+7. Not tested here (no browser or screen reader available): a real screen reader, 400% zoom and reflow, a phone's touch targets. The owner should try these.
+
+## Observations not changed in stage 14
+- The collapsed Year by year section closes again whenever results redraw (for example when an input in the panel changes). It is not a WCAG failure; remembering the open state is a small change if wanted.
+- Adjacent dark layers (stocks-and-shares ISAs and DC pots) are told apart by the outline and by the table and key, not by colour contrast alone.
 
 ## What stage 13 added
 - `src/schema/migrate.js` v0.1: format version 1, an empty migration table, `migrate()` upgrading one step at a time (a note for each change; an error if a step is missing; a newer format is returned for a best-effort load).
@@ -93,12 +112,12 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Next
-Only if the owner has confirmed: do stage 14 (finish) from the build plan: annual and monthly CSV from the ledger, accessibility pass, the whole acceptance list in spec section 10, final publish, and mark the spec as built.
+Only if the owner has confirmed: stage 15 (planned change, death of one party, spec 11a). Begin with the grouped design questions in 11a, record the answers, then build in small stages (engine first with tests, then screens).
 
 ## Other open items
-- Revisit the outgoings table defaults at the end of the build (owner, 14 Dec).
+- Revisit the outgoings table defaults at the end of the build (owner, 14 Dec). **The build is now finished, so this is due.**
 - Annuity rates (23 Nov 2026) not re-checked.
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 
-Stopped: waiting for owner confirmation to start stage 14.
+Stopped: waiting for owner confirmation to start stage 15.

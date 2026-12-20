@@ -1,5 +1,5 @@
 // src/ui/render/chart.js — the hand-built SVG chart, tabs, band tick box and colour key (spec 7.2a, 7.3).
-// Version 0.1, 19 December 2026 (stage 10). Draws what output/chart.js gives it.
+// Version 0.2, 20 December 2026 (stage 14: tab pattern with panel and arrow keys, outlined areas). Earlier: v0.1 (stage 10). Draws what output/chart.js gives it.
 import { h } from '../dom.js';
 import { LAYERS } from '../../output/chart.js';
 import { gbpShort, monthName } from '../../output/display.js';
@@ -71,7 +71,7 @@ function assetsSvg(data) {
     base = upper;
     const d = `M${X(x0)} ${Y(lower[0] ?? 0)} ` + pts.map((p, i) => `L${X(p.x)} ${Y(upper[i])}`).join(' ')
       + ' ' + [...pts].reverse().map((p, i) => `L${X(p.x)} ${Y(lower[pts.length - 1 - i])}`).join(' ') + ' Z';
-    return s('path', { d: d.replace(/^M[\d.]+ [\d.]+ L/, 'M'), fill: l.colour, opacity: 0.92 }, s('title', {}, l.label));
+    return s('path', { d: d.replace(/^M[\d.]+ [\d.]+ L/, 'M'), fill: l.colour, opacity: 0.92, stroke: '#1B2333', 'stroke-width': 1, 'stroke-linejoin': 'round' }, s('title', {}, l.label));
   });
   const { back, front } = overlays(data, X, Y);
   const bandEls = [];
@@ -97,7 +97,15 @@ function incomeSvg(data) {
 /** @returns {HTMLElement} the chart box: tabs, band tick box, SVG, colour key */
 export function renderChart(store, v) {
   const st = store.state, data = v.chart, tab = st.chartTab;
-  const tabBtn = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === id), class: 'tab', onclick: () => store.setChartTab(id) }, label);
+  const TABS = ['assets', 'income'];
+  // ARIA tabs pattern: one tab stop (the selected tab), arrow keys, Home and End move between tabs.
+  const onKey = (e) => {
+    const i = TABS.indexOf(tab);
+    const to = { ArrowRight: TABS[(i + 1) % TABS.length], ArrowLeft: TABS[(i + TABS.length - 1) % TABS.length], Home: TABS[0], End: TABS.at(-1) }[e.key];
+    if (to) { e.preventDefault(); store.setChartTab(to); document.getElementById(`chart-tab-${to}`)?.focus(); }
+  };
+  const tabBtn = (id, label) => h('button', { type: 'button', role: 'tab', id: `chart-tab-${id}`, 'data-fk': `chart-tab-${id}`, 'aria-selected': String(tab === id),
+    'aria-controls': 'chart-panel', tabindex: tab === id ? '0' : '-1', class: 'tab', onkeydown: onKey, onclick: () => store.setChartTab(id) }, label);
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'chart', 'aria-label': tab === 'assets'
     ? `Chart of household assets by year, ${v.headline.basisName}. ${v.headline.exhausted ? v.headline.exhausted.title : v.headline.lasts.title}.`
     : `Chart of net income against outgoings by year, ${v.headline.basisName}.` });
@@ -113,7 +121,8 @@ export function renderChart(store, v) {
   return h('section', { class: 'box chart-box' },
     h('div', { class: 'row between' },
       h('div', { role: 'tablist', 'aria-label': 'Chart view', class: 'tabs' }, tabBtn('assets', 'Assets'), tabBtn('income', 'Income and outgoings')),
-      tab === 'assets' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: st.showBand, disabled: !canBand, onchange: (e) => store.setShowBand(e.target.checked) }), 'Show scenario range') : null),
-    svg,
-    h('ul', { class: 'key', 'aria-label': 'Colour key' }, items, extras, marks));
+      tab === 'assets' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', 'data-fk': 'show-band', checked: st.showBand, disabled: !canBand, onchange: (e) => store.setShowBand(e.target.checked) }), 'Show scenario range') : null),
+    h('div', { role: 'tabpanel', id: 'chart-panel', 'aria-labelledby': `chart-tab-${tab}` },
+      svg,
+      h('ul', { class: 'key', 'aria-label': 'Colour key' }, items, extras, marks)));
 }

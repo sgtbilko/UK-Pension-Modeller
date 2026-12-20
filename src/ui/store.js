@@ -5,6 +5,7 @@ import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
 import { buildHeadline } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
+import { annualCsv, monthlyCsv } from '../output/csv.js';
 import { chartData } from '../output/chart.js';
 import { runWhatIf } from '../analysis/whatif.js';
 import { config } from '../config/config.js';
@@ -178,6 +179,16 @@ export function createStore(now = new Date()) {
     /** The settings file as text (spec 7.6). */
     settingsText(at = new Date()) { return JSON.stringify(buildSettingsFile({ raw: s.raw, pins: s.pins, basis: s.basis }, at), null, 2) + '\n'; },
     settingsFileName,
+    /** The annual or monthly CSV as text, in the chosen display basis, or null when there are no results (spec 7.4). */
+    csvText(kind) {
+      if (!s.results) return null;
+      const { inputs, result } = s.results;
+      return kind === 'monthly' ? monthlyCsv(inputs, result.monthly, s.basis) : annualCsv(result.monthly, s.basis);
+    },
+    csvFileName(kind, at = new Date()) {
+      const p = (n) => String(n).padStart(2, '0');
+      return `uk-retirement-model-${kind}-${s.basis === 'today' ? 'todays-money' : 'actual-values'}-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}.csv`;
+    },
     /** Called after the file has been handed to the browser to download. */
     noteSaved(fileName) { s.saveNote = { fileName }; emit(); },
     /** Loads a settings file's text. A file that cannot be used changes nothing. */

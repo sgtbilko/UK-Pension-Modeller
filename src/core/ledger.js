@@ -1,5 +1,5 @@
 // src/core/ledger.js — posting ledger (spec 6; architecture 3.4).
-// Version 0.5, 18 December 2026 (stage 9: month withdrawals by pot type). Earlier: v0.4 (stage 7: month totals by owner). Earlier: 'growth' and tax totals are net (stage 3).
+// Version 0.6, 20 December 2026 (stage 14: month totals by posting ref, withdrawals by account). Earlier: v0.5 (stage 9: month withdrawals by pot type). Earlier: v0.4 (stage 7: month totals by owner). Earlier: 'growth' and tax totals are net (stage 3).
 // The only code that changes balances. Balances are derived from postings.
 
 /** Stable posting types: extend only by adding. */
@@ -25,7 +25,7 @@ export function createLedger({ mode = 'detail', liabilities = [] } = {}) {
   const liab = new Set(liabilities);
   const postings = [];
   const totals = {};
-  let month = null, monthTotals = {}, ownerTotals = {}, withdrawn = {}, openTotal = 0, inflow = 0, outflow = 0;
+  let month = null, monthTotals = {}, ownerTotals = {}, withdrawn = {}, refTotals = {}, withdrawnByAccount = {}, openTotal = 0, inflow = 0, outflow = 0;
 
   const internalTotal = () => { let s = 0; for (const v of bal.values()) s += v; return s; };
   const add = (map, id, v) => map.set(id, (map.get(id) ?? 0) + v);
@@ -51,7 +51,7 @@ export function createLedger({ mode = 'detail', liabilities = [] } = {}) {
     balance: (id) => (isExternal(id) ? ext.get(id) ?? 0 : bal.get(id) ?? 0),
     balances: () => Object.fromEntries(bal),
     externals: () => Object.fromEntries(ext),
-    beginMonth(m) { month = m; monthTotals = {}; ownerTotals = {}; withdrawn = {}; openTotal = internalTotal(); inflow = outflow = 0; },
+    beginMonth(m) { month = m; monthTotals = {}; ownerTotals = {}; withdrawn = {}; refTotals = {}; withdrawnByAccount = {}; openTotal = internalTotal(); inflow = outflow = 0; },
     /** @param {Array<{month:number, from:string, to:string, amount:number, type:string, owner:string, ref?:string}>} list */
     apply(list) {
       for (const p of list) {
@@ -65,6 +65,8 @@ export function createLedger({ mode = 'detail', liabilities = [] } = {}) {
         totals[p.type] = (totals[p.type] ?? 0) + signed;
         monthTotals[p.type] = (monthTotals[p.type] ?? 0) + signed;
         if (p.type === 'fund.withdraw') { const pot = p.from.split(':')[1]; withdrawn[pot] = (withdrawn[pot] ?? 0) + p.amount; }
+        if (p.ref) { const r = (refTotals[p.type] ??= {}); r[p.ref] = (r[p.ref] ?? 0) + signed; }
+        if (p.type === 'fund.withdraw') withdrawnByAccount[p.from] = (withdrawnByAccount[p.from] ?? 0) + p.amount;
         const by = (ownerTotals[p.owner] ??= {});
         by[p.type] = (by[p.type] ?? 0) + signed;
         if (mode === 'detail') postings.push({ ...p, month });
@@ -85,6 +87,10 @@ export function createLedger({ mode = 'detail', liabilities = [] } = {}) {
     monthTotalsByOwner: () => structuredClone(ownerTotals),
     /** This month's 'fund.withdraw' totals by pot type (taxable, cashIsa, sharesIsa, dc): a split of that one flow, not extra money. */
     monthWithdrawnByPot: () => ({ ...withdrawn }),
+    /** This month's totals by posting type and ref (outgoings category, dated item id): a split of those flows, not extra money. */
+    monthRefTotals: () => structuredClone(refTotals),
+    /** This month's 'fund.withdraw' totals by source account (for example you:dc). */
+    monthWithdrawnByAccount: () => ({ ...withdrawnByAccount }),
     totals: () => ({ ...totals }),
     postings: () => (mode === 'detail' ? postings : null),
   };

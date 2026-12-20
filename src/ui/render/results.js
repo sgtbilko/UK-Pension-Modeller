@@ -1,9 +1,10 @@
 // src/ui/render/results.js — headline, tiles, notes, unfunded total and the year-by-year table (spec 7.2a, 4.11).
-// Version 0.2, 19 December 2026 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
+// Version 0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
 import { h } from '../dom.js';
 import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
 import { renderChart } from './chart.js';
+import { downloadText } from '../download.js';
 
 const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : ''}` },
   h('span', { class: 'tile-label' }, t.label), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note));
@@ -32,10 +33,16 @@ function placeholder(st) {
     h('ul', {}, items.map((e) => h('li', {}, `${e.path.replace(/^(you|spouse)\./, (m) => `${m[0].toUpperCase()}${m.slice(1, -1)}: `).replace(/^household\.datedItems\.(\d+)\./, (_, i) => `Dated item ${+i + 1}: `)} ${e.message}`))));
 }
 
+/** A download button: the file is made when it is pressed, in the display basis showing then. */
+function csvButton(store, kind, label) {
+  return h('button', { class: 'btn', type: 'button', 'data-csv': kind,
+    onclick: () => downloadText(store.csvFileName(kind), `\uFEFF${store.csvText(kind)}`, 'text/csv;charset=utf-8') }, label);
+}
+
 /** @returns {HTMLElement} */
 export function renderResults(store) {
   const st = store.state, v = store.view();
-  const root = h('div', { class: 'results', 'aria-live': 'polite' });
+  const root = h('div', { class: 'results' });
   if (!v) { root.append(placeholder(st)); return root; }
   const { headline: hd, table: rows } = v;
   const ex = hd.exhausted;
@@ -52,8 +59,8 @@ export function renderResults(store) {
     h('summary', {}, h('span', { class: 'sum-title' }, 'Year by year'),
       h('span', { class: 'tile-note' }, `Household totals in ${hd.basisName}, both ages in the age column. Select to show.`)),
     h('div', { class: 'row end' },
-      h('button', { class: 'btn', type: 'button', disabled: true, title: 'Built in stage 14' }, 'Download annual CSV'),
-      h('button', { class: 'btn', type: 'button', disabled: true, title: 'Built in stage 14' }, 'Download monthly CSV')),
+      csvButton(store, 'annual', 'Download annual CSV'),
+      csvButton(store, 'monthly', 'Download monthly CSV')),
     table(rows))));
   return root;
 }
