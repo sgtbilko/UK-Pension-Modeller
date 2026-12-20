@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.13
+# UK Retirement Model: Staged Build Plan v0.14
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.0) and `UK-Retirement-Model-Architecture.md` (v0.7). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.1) and `UK-Retirement-Model-Architecture.md` (v0.8). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.14 (20 December 2026):** a new **stage 15, pre-retirement scope and input screens**, inserted after the first build at the owner's request (spec 3.0a, 7.2, 7.2a). The planned change for the death of one party (spec 11a) is renumbered **stage 16**.
 
 **Changes in v0.13 (20 December 2026):** stage 14 done: the CSV layouts, precision, accessibility standard (WCAG 2.2 AA) and the meaning of final publish (the rebuilt `dist/index.html` on main) are owner decisions recorded in spec 7.4 and 7.4a; the first build is complete.
 
@@ -70,7 +72,8 @@ Sizes are estimates: **code** is new lines of code, **tests** is the number of h
 | 12 | Assumptions panel | Editable defaults from the schema, overridden flags per person, reset | 3.2, 5.2, 7.2 | ~250 | few |
 | 13 | Save and load | JSON save and load from the schema, migrations, newer-default banner (by default version id) and update-all | 7.6, 7.2a (screen 4) | ~450 | ~14 |
 | 14 | Finish | CSV exports from the ledger (monthly with per-person columns), accessibility pass, full acceptance run, final publish | 7.4, 10 | ~170 | all |
-| 15+ | **Planned change: death of one party** | Survivor benefits and inheritance, after the first build. Starts with a grouped questions round (spec 11a) | 11a | to be sized | to be set |
+| 15 | Pre-retirement scope and input screens | Remove "already in payment" and "tax-free cash already taken"; errors for a retirement, DB start or State Pension month not later than the model start month; replace the inputs panel with six screens (About you, Income, Outgoings, Savings, Assumptions, Results) on a tab bar, You and Spouse side by side, Load example and Reset in the header, no Run button | 3.0a, 4.2 to 4.7, 4.15, 7.2, 7.2a, 7.4a, 7.6, 10 | ~500 changed, engine net smaller | ~20 |
+| 16+ | **Planned change: death of one party** | Survivor benefits and inheritance, after stage 15. Starts with a grouped questions round (spec 11a) | 11a | to be sized | to be set |
 
 Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB and State Pension) are **proposed** as separate stages to keep each within one session. If calibration shows room, merge them.
 
@@ -120,7 +123,12 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 
 **Stage 14: Finish (done 20 December 2026).** Annual and monthly CSV from the ledger (the monthly CSV with per-person columns that add up to the household totals), accessibility pass (labels, focus, contrast), the whole acceptance list in spec section 10, final publish, and mark the spec as built.
 
-**Stage 15+: Planned change, death of one party.** Only after stage 14. Begin with the grouped design questions in spec 11a, record the answers, then build in small stages (engine first with tests, then screens).
+**Stage 15: Pre-retirement scope and input screens (owner, 20 December 2026).** Start by putting the seven proposed items in spec section 9 to the owner (grouped, most impactful first), then build in two steps with the tests green between them, and one commit at the end.
+*Step A, model and schema (spec 3.0a):* remove `dc.lumpSumTaken` from the schema, defaults, labels, settings file, UI and engine (DC access, annuity purchase, allowance fill, first-year estimate); remove the DB "already in payment" factor and the pre-start pension income (`earlier`) in the first-year estimate; add the three errors (retirement month, DB start month and State Pension month later than the model start month, each naming the person and field); the market-fall run falls only in a retirement month. Find every use with a search, delete or rewrite the tests that assert the removed behaviour (list them in `STATUS.md`), and add the stage 15 tests of spec 10. *Regression:* for inputs that satisfy the new rules every earlier result is unchanged. Check that the example couple satisfies the new rules.
+*Step B, screens (spec 7.2, 7.2a):* one module per screen under `src/ui/render/` (About you, Income, Savings, and Assumptions widened to the sections in 7.2); take the field and two-column builders out of `panel.js` into a shared module (ids, labels, hints and warnings unchanged), then delete `panel.js` and the collapse state; `main.js`: the tab bar (one tab stop, arrow keys), the header controls (Load example and Reset join Load and Save settings), the page opens on About you, no Run button; styles; update the UI tests that use the panel, `data-screen` or the card Edit and Close buttons; repeat the stage 14 accessibility checks for the new structure.
+*Done when:* the spec 10 stage 15 tests pass with every earlier test (rewritten where they asserted removed behaviour), `dist/index.html` is rebuilt, the spec is marked v1.1 built, and `STATUS.md` and `CHANGELOG.md` are updated.
+
+**Stage 16+: Planned change, death of one party.** Only after stage 15. Begin with the grouped design questions in spec 11a, record the answers, then build in small stages (engine first with tests, then screens).
 
 ## 4. Each stage, step by step
 

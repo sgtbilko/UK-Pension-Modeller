@@ -1,6 +1,6 @@
-# UK Retirement Model: Architecture Note v0.7
+# UK Retirement Model: Architecture Note v0.8
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.0) and `UK-Retirement-Model-Build-Plan.md` (v0.8). Drafted 10 December 2026 at the owner's request; v0.2 updated 11 December 2026 at the end of stage 1; v0.3 updated 12 December 2026 in the spec fix chat (defaults moved to `config/defaults.js`); v0.4 updated later the same day for the cash reserve (spec 4.16); v0.5 updated 17 December 2026 in the spec fix chat with the code and decisions of stages 2 to 6. v0.7 updated 20 December 2026 at the end of stage 14: the ledger also totals by posting ref and withdrawals by source account (`monthRefTotals`, `monthWithdrawnByAccount`), outgoings are posted per category (ref = category id) and dated items per item id, and monthly rows carry `refs` and `withdrawnByAccount`; `output/csv.js` makes both CSV files from the rows. Changes are recorded in `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v1.1) and `UK-Retirement-Model-Build-Plan.md` (v0.14). Drafted 10 December 2026 at the owner's request; v0.2 updated 11 December 2026 at the end of stage 1; v0.3 updated 12 December 2026 in the spec fix chat (defaults moved to `config/defaults.js`); v0.4 updated later the same day for the cash reserve (spec 4.16); v0.5 updated 17 December 2026 in the spec fix chat with the code and decisions of stages 2 to 6. v0.7 updated 20 December 2026 at the end of stage 14: the ledger also totals by posting ref and withdrawals by source account (`monthRefTotals`, `monthWithdrawnByAccount`), outgoings are posted per category (ref = category id) and dated items per item id, and monthly rows carry `refs` and `withdrawnByAccount`; `output/csv.js` makes both CSV files from the rows. v0.8 updated 20 December 2026 for the stage 15 specification (pre-retirement scope and input screens): the notes marked "stage 15" below describe the target; the code follows v0.7 until stage 15 is built. Changes are recorded in `CHANGELOG.md`.
 
 **Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. **Required reading for stages 1 to 7**; stages 9 to 14 read sections 2, 3 and 8 only. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
 
@@ -35,7 +35,7 @@ src/
   analysis/      L6  whatif.js (band, stress, goal-seek), survival.js
   output/        L6  annual.js, monthly.js, csv.js, headline.js, display.js
   cli/           L7  run.js
-  ui/            L7  store.js, main.js, render/*.js   (from stage 9)
+  ui/            L7  store.js, main.js, render/*.js   (from stage 9; from stage 15 one module per screen plus a shared field builder, spec 7.2)
 test/            one test file per module (or per layer for core), plus fixtures/ (JSON scenarios)
 build.js         joins src/ (except cli/) into one index.html
 ```
@@ -108,7 +108,7 @@ Context {
   mode: 'detail' | 'summary'
 }
 ```
-**`ctx.pensions[id]`** (built by `engine/run.js`, one entry per person) holds the DB start month (the month the start age is reached, or the model start if already past), the State Pension start month (from the date of birth and the State Pension age table), the DB factor (1 for a DB already in payment before the start, else the early-retirement factor), the DB revaluation and increase indices (the price index, or capped), and `earlier`: the annual-equivalent pension income received in the months of the first tax year before the model start (a pension counts only from the month it started). The tax phase and the allowance fill read it (spec 4.2, 4.5a, 4.7).
+**`ctx.pensions[id]`** (built by `engine/run.js`, one entry per person) holds the DB start month (the month the start age is reached; from stage 15 always later than the model start, spec 3.0a), the State Pension start month (from the date of birth and the State Pension age table; also later than the start from stage 15), the DB factor (the early-retirement factor; stage 15 removes the factor of 1 for a DB already in payment before the start), the DB revaluation and increase indices (the price index, or capped), and `earlier`: the annual-equivalent pension income received in the months of the first tax year before the model start (stage 15 removes it, because no pension starts before the model start, spec 4.2). The tax phase and the allowance fill read it (spec 4.2, 4.5a, 4.7).
 
 Series are arrays indexed by months since the start. v1 fills them with constants. Scenarios and stresses are **overlays** applied when the context is built, so the engine never knows which run it is in.
 
@@ -171,7 +171,7 @@ Result {
 | # | Phase | Does | Spec |
 |---|---|---|---|
 | 1 | `startOfMonth` | Tax year rollover in April (reset ytd and ISA use, set uprating reference months) | 4.14, 4.8 |
-| 2 | `events` | Runs each handler in `engine/events.js` for each person: `retirement`, `dcAccess` (lump sum, annuity purchase; neither if tax-free cash was already taken), `dbStart`, `statePensionStart` (status only: the income phase pays), and `equitySale` (an age-triggered downsize or full sale, once, on the younger person's age, never before 55) | 4.5–4.10 |
+| 2 | `events` | Runs each handler in `engine/events.js` for each person: `retirement`, `dcAccess` (lump sum, annuity purchase; until stage 15 neither if tax-free cash was already taken, a case stage 15 removes), `dbStart`, `statePensionStart` (status only: the income phase pays), and `equitySale` (an age-triggered downsize or full sale, once, on the younger person's age, never before 55) | 4.5–4.10 |
 | 3 | `income` | Salary, bonus, DB, State Pension (from the start months in `ctx.pensions`), annuity (taxed, counted in `ytd.pensionIncome`), interest; employee and employer contributions. Exports `pensionsToCome` for the allowance fill | 4.3, 4.4, 4.7, 4.9, 4.12 |
 | 4 | `plannedDrawdown` | Calls the drawdown strategy (allowance fill) each month, passing the income so far, the first-year "so far" figures and the pension income still to come | 4.5a |
 | 5 | `tax` | PAYE-style provisional income tax (with the first-year estimate, which leaves pensions unscaled) and monthly NI per person. NI stops from the month containing the person's State Pension age (`rules/statePension`) | 4.2 |
@@ -224,6 +224,7 @@ A future need that does not fit one of these points should be raised with the ow
 
 - One **store** holds the current inputs (schema-shaped, with override flags), the display basis and the last results.
 - Flow: input change → `schema/validate` → `runModel(inputs)` → `analysis/*` → render. Render functions read only the store.
+- **Screens (stage 15, spec 7.2):** the store holds the current `screen` (one of About you, Income, Outgoings, Savings, Assumptions, Results; the page opens on About you). Each input screen is built once by its own module under `ui/render/`, using one shared field builder (so ids, labels, hints, warnings, the "Newer default available" badge and the keep-focus-while-typing rule are written once) and a two-column You and Spouse layout. Every edit calls the same run as before; there is no Run button. The field placement table in spec 7.2 is the single source for which field is on which screen (**proposed:** held as data beside the schema so a test can check each field appears on exactly one screen).
 - `runModel` (in `engine/run.js`) is an async call, so it can move to a Web Worker later with no change to the UI.
 - Today's money and actual values are applied by `output/display.js` for every number shown or exported.
 
