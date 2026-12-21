@@ -33,7 +33,7 @@ It describes how to build the app in small stages. Each stage ends with a **work
 3. **Engine as small ES modules, tested in Node.** Plain JavaScript modules with no screen code, each with its own test file. Tests come from spec section 10. A stage is not finished until its tests pass.
 4. **Write each file once, then edit.** Use targeted edits, never regenerate a whole file to change a few lines.
 5. **No research outside stage 0.** All rates, tables and allowances live in `config.js`, with a source and "as of" date, keyed by tax year where they change over time.
-6. **Every stage ends with something runnable.** Stages 1 to 7 end with a command-line copy that prints the annual table as CSV. From stage 9 each stage ends with the single-page app, published as a private artifact.
+6. **Every stage ends with something runnable.** Stages 1 to 7 end with a command-line copy that prints the annual table as CSV. From stage 9 each stage ends with the single-page app, published to GitHub Pages.
 7. **Short replies.** Each stage reports what was built, the test result and the next step, in a few lines.
 8. **People list from day one.** Every pot and income stream carries an owner id, and tax functions take one person's income.
 9. **Stop and confirm after every stage (owner's rule).** When a stage is finished, Claude stops. It does not begin the next stage, even if allowance remains. It reports: what was built, the test result, anything that changed from the spec or plan, any open question, and the proposed next stage. It then **asks the owner to confirm before proceeding** (AskUserQuestion where available: "Proceed to stage N", "Make changes first", "Pause here"). If a stage has to stop part-way, `STATUS.md` records the exact point, and the next chat resumes only when asked.
@@ -47,7 +47,7 @@ It describes how to build the app in small stages. Each stage ends with a **work
 | `UK-Retirement-Model-Architecture.md` | Module map, data shapes, monthly phases and extension points. Code follows its layout. |
 | `src/*.js`, `test/*.js` | The code and tests, laid out as in the architecture note (held in the GitHub repo https://github.com/sgtbilko/UK-Pension-Modeller, one file per module, each with a version and date header). |
 | `build.js` | Joins the modules into one `index.html` (from stage 9). |
-| Artifact link | The latest working copy, private to you. |
+| GitHub Pages link | The latest published copy, public: https://sgtbilko.github.io/UK-Pension-Modeller/ |
 
 Rule: if a decision is made in a stage that changes the spec or the architecture note, record it in `STATUS.md`, apply it to that document at the end of the stage, and add a line to `CHANGELOG.md`, so the documents stay the single source of truth.
 
@@ -136,7 +136,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 2. Claude reads `STATUS.md` and the listed spec sections only. If anything the stage depends on is unclear, undecided or marked (proposed), it asks before building.
 3. Claude writes the code and tests, runs them, and fixes failures.
 4. Claude works in a clone of the GitHub repo (https://github.com/sgtbilko/UK-Pension-Modeller, branch `main`), not the Project docs. At the end of the stage, once the tests pass, it updates `STATUS.md` and `CHANGELOG.md` (including the prompt for stage N+1), **rebuilds the app with `node build.js` so `dist/index.html` matches the code (from stage 9; `dist/` is tracked in git)**, commits straight to `main` with a message naming the stage, and pushes. The push also publishes the app to GitHub Pages (https://sgtbilko.github.io/UK-Pension-Modeller/) through `.github/workflows/pages.yml`: publishing is to both `dist/index.html` on `main` and Pages (owner, 21 December 2026), so check that the workflow run succeeds.
-5. From stage 9, Claude publishes the working copy as a private artifact and gives you the link.
+5. Claude gives you the GitHub Pages link (https://sgtbilko.github.io/UK-Pension-Modeller/). No private artifact of the app is published: Pages replaces it (owner, 21 December 2026).
 6. **Claude stops and asks you to confirm before going on (principle 9).**
 7. You review. Changes go into the next stage's notes, or into a small "fix" chat that names the file and the change. A fix chat also stops and waits for your confirmation.
 

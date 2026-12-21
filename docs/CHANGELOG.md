@@ -4,7 +4,7 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
-**Publishing (21 December 2026, no code change):** owner rule: publish to both `dist/index.html` on `main` and GitHub Pages. The owner added `.github/workflows/pages.yml`; spec 7.1, the build plan end-of-stage step and `STATUS.md` now record the rule.
+**Publishing (21 December 2026, no code change):** owner rule: publish to both `dist/index.html` on `main` and GitHub Pages. The owner added `.github/workflows/pages.yml`; spec 7.1, the build plan end-of-stage step and `STATUS.md` now record the rule. GitHub Pages replaces the private app artifact (owner, 21 December 2026).
 
 **Stage 15 (21 December 2026, build), spec v1.1 (built), build plan v0.14, architecture note v0.8:** pre-retirement scope and input screens, built as specified. Engine and schema: `dc.lumpSumTaken` removed everywhere, `rules/dc.js` v0.3, `rules/db.js` v0.3 (no in-payment factor), `engine/phases/tax.js` v0.5 and `run.js` (no pre-start pension income), market fall only in the retirement month, three start-month errors in `schema/validate.js`. Screens: new `ui/placement.js`, `render/fields.js`, `about.js`, `income.js`, `savings.js`; `assumptions.js` v0.3, `main.js` v0.6, `store.js` v0.5; `panel.js` removed. Owner answers during the build: the DB error applies only with a DB amount above £0; the State Pension error is placed on date of birth. 235 tests.
 

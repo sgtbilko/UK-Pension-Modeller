@@ -453,7 +453,7 @@ The concrete layout (modules, data shapes, monthly phases and extension points) 
 ## 7. Technical specification
 
 ### 7.1 Format
-A single self-contained HTML page (vanilla JavaScript, modules inlined by `build.js`), published as an artifact. Charts via hand-built SVG or a CDN library (cdnjs or jsdelivr). All calculation runs in the browser, and nothing is sent anywhere.
+A single self-contained HTML page (vanilla JavaScript, modules inlined by `build.js`), published to GitHub Pages (see Publishing below). Charts via hand-built SVG or a CDN library (cdnjs or jsdelivr). All calculation runs in the browser, and nothing is sent anywhere.
 
 **Publishing (owner, 21 December 2026):** the app is published to both `dist/index.html` on `main` and GitHub Pages (https://sgtbilko.github.io/UK-Pension-Modeller/). `.github/workflows/pages.yml` runs on every push to `main`: it runs the tests, builds from `src/` and deploys only if they pass.
 
