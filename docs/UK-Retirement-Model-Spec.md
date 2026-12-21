@@ -455,6 +455,8 @@ The concrete layout (modules, data shapes, monthly phases and extension points) 
 ### 7.1 Format
 A single self-contained HTML page (vanilla JavaScript, modules inlined by `build.js`), published as an artifact. Charts via hand-built SVG or a CDN library (cdnjs or jsdelivr). All calculation runs in the browser, and nothing is sent anywhere.
 
+**Publishing (owner, 21 December 2026):** the app is published to both `dist/index.html` on `main` and GitHub Pages (https://sgtbilko.github.io/UK-Pension-Modeller/). `.github/workflows/pages.yml` runs on every push to `main`: it runs the tests, builds from `src/` and deploys only if they pass.
+
 ### 7.2 Layout
 - **Screens (owner, 20 December 2026; built in stage 15):** the side inputs panel is replaced by **six full-width screens**, chosen from a **tab bar under the header**, in this order: **About you, Income, Outgoings, Savings, Assumptions, Results**. The page opens on **About you**. There is no side panel, no collapsed rail and no results strip on the input screens: to see the effect of a change the user opens Results (owner, 20 December 2026). **All fields are shown open** (no collapsible cards). **Every edit re-runs the model**, so there is no Run button.
 - **Which screen holds which field (owner, 20 December 2026).** Each field is on exactly one screen:
