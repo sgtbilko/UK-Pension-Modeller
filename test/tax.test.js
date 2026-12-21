@@ -21,10 +21,10 @@ const due = (nonSavings, savings = 0, rules = R26) => incomeTax({ nonSavings, sa
 const ZERO = { inflation: 0, salaryGrowth: 0, cash: 0, sharesIsa: 0, pension: 0, house: 0, ltm: 0 };
 const nothing = Object.fromEntries(DECADES.map((d) => [d, Object.fromEntries(CATEGORIES.map((c) => [c.id, 0]))]));
 
-function inputs({ start = { y: 2027, m: 4 }, dob = { y: 1976, m: 6, d: 15 }, savings, soFar, outgoingsTable = nothing, rates = ZERO } = {}) {
+function inputs({ start = { y: 2027, m: 4 }, dob = { y: 1976, m: 6, d: 15 }, savings, soFar, outgoingsTable = nothing, rates = ZERO, work } = {}) {
   return resolve({
     household: { startMonth: start, rates, reserve: { mode: 'off' }, outgoingsTable },
-    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, savings, soFar }],
+    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, savings, soFar, work }],
   });
 }
 
@@ -102,7 +102,7 @@ test('true-up: lumpy income is charged exactly, with refunds netted off', () => 
 });
 
 test('no NI from the month containing State Pension age', () => {
-  const res = run(inputs({ start: { y: 2027, m: 1 }, dob: { y: 1960, m: 9, d: 10 } }), { phases: paid(() => 4000) });
+  const res = run(inputs({ start: { y: 2027, m: 1 }, dob: { y: 1960, m: 9, d: 10 }, work: { retireAge: 70 } }), { phases: paid(() => 4000) });
   assert.ok(flow(res, M(2027, 2), 'tax.ni') > 0);
   assert.equal(flow(res, M(2027, 3), 'tax.ni'), 0);
   assert.ok(flow(res, M(2027, 3), 'tax.income') > 0);

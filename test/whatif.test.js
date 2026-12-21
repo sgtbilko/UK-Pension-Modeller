@@ -47,11 +47,10 @@ test('market fall: only DC pot and shares ISA fall, by the stated fraction, in t
   assert.ok(marketFall(inputs).fundsExhausted === null || marketFall(inputs).fundsExhausted <= (run(inputs).markers.fundsExhausted ?? Infinity));
 });
 
-test('market fall: a person already retired at the start is hit in the start month', () => {
+test('market fall: nothing falls in the start month, because everyone retires after it (stage 15)', () => {
   const inputs = load('single');
-  inputs.people[0].work.retireAge = 40; // already retired at the model start
   const a = run(inputs).monthly[0].balances, b = run(inputs, { overlays: { marketFall: { fall: 0.25 } } }).monthly[0].balances;
-  assert.ok(b['you:dc'] < a['you:dc'] * 0.8);
+  assert.equal(b['you:dc'], a['you:dc']);
 });
 
 test('sustainable spending: lasts at the multiplier, fails 0.5% more; scaling covers every table cell', () => {

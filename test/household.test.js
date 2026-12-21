@@ -89,8 +89,9 @@ test('separate tax: £12,570 and £60,000 pay £0 and £11,432; NI is per person
 
 test('personal allowance fill per person: each draws about £16,760 gross a year and pays no tax', () => {
   const dc = { pot: 300000 };
-  const old = (d) => ({ dob: d, dc, work: { retireAge: 55 } });
-  const res = run(house({ you: old({ y: 1965, m: 1, d: 10 }), spouse: old({ y: 1966, m: 1, d: 10 }),
+  // Both retire in January 2028 (stage 15: nobody is retired at the start), so 2028-29 is the first full drawdown year.
+  const old = (d, retireAge) => ({ dob: d, dc, work: { retireAge } });
+  const res = run(house({ you: old({ y: 1965, m: 1, d: 10 }, 63), spouse: old({ y: 1966, m: 1, d: 10 }, 62),
     start: { y: 2027, m: 4 }, endAge: 63, outgoingsTable: table(0) }));
   for (const id of ['you', 'spouse']) {
     near(yearOf(res, id, 'dc.planned'), 12570 / 0.75, 2);
@@ -135,9 +136,9 @@ test('lump sum routing: Spouse\'s lump sum can enter You\'s ISAs, and no ISA get
   const taken = run(resolve({
     household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(0), includeSpouse: true,
       strategy: { drawdown: 'savingsFirst' } },
-    people: [person('you', YOU_DOB), person('spouse', { y: 1965, m: 5, d: 10 }, { dc: { pot: 400000, takeLumpSum: true } })],
+    people: [person('you', YOU_DOB), person('spouse', { y: 1965, m: 5, d: 10 }, { dc: { pot: 400000, takeLumpSum: true }, work: { retireAge: 62 } })],
   }));
-  const r = row(taken, START);
+  const r = row(taken, M(2027, 5)); // Spouse retires and the lump sum is paid in May 2027
   assert.equal(bal(r, 'you', 'cashIsa'), 20000);
   assert.equal(bal(r, 'spouse', 'cashIsa'), 20000);
   assert.equal(bal(r, 'you', 'taxable'), 30000);
@@ -180,9 +181,9 @@ test('shortfall in the engine: the first month takes £3,000 and £1,000 from th
 });
 
 test('shortfall, DC tier: only a person past their access date draws; both draw in proportion to the pots, net meets the need', () => {
-  const dcOnly = (you, spouse) => house({ you: { dc: { pot: you }, work: { retireAge: 55 } }, spouse: { dc: { pot: spouse }, work: { retireAge: 55 } },
-    strategy: { drawdown: 'savingsFirst' }, outgoingsTable: table(36000), start: { y: 2037, m: 4 }, endAge: 60 });
-  // Minimum pension age is 57: You (1976) from 2033, Spouse (1980) from March 2037, so both can draw in April 2037.
+  // Both retire in April 2037 (You, born April 1976, at 61; Spouse, born April 1980, at 57), after the January 2037 start, so both can draw then.
+  const dcOnly = (you, spouse) => house({ you: { dob: { y: 1976, m: 4, d: 15 }, dc: { pot: you }, work: { retireAge: 61 } }, spouse: { dob: { y: 1980, m: 4, d: 1 }, dc: { pot: spouse }, work: { retireAge: 57 } },
+    strategy: { drawdown: 'savingsFirst' }, outgoingsTable: table(36000), start: { y: 2037, m: 1 }, endAge: 60 });
   const both = run(dcOnly(300000, 100000));
   const m = both.postings.filter((p) => p.month === M(2037, 4));
   const gross = (id) => sum(m.filter((p) => p.type === 'fund.withdraw' && p.owner === id).map((p) => p.amount));
@@ -194,10 +195,10 @@ test('shortfall, DC tier: only a person past their access date draws; both draw 
   const early = resolve({
     household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(36000), includeSpouse: true,
       strategy: { drawdown: 'savingsFirst' } },
-    people: [person('you', { y: 1966, m: 1, d: 5 }, { dc: { pot: 200000 } }), person('spouse', { y: 1985, m: 1, d: 5 }, { dc: { pot: 200000 } })],
+    people: [person('you', { y: 1966, m: 1, d: 5 }, { dc: { pot: 200000 }, work: { retireAge: 62 } }), person('spouse', { y: 1985, m: 1, d: 5 }, { dc: { pot: 200000 } })],
   });
   const res = run(early);
-  const first = res.postings.filter((p) => p.month === START && p.type === 'fund.withdraw');
+  const first = res.postings.filter((p) => p.month === M(2028, 1) && p.type === 'fund.withdraw'); // You retires in January 2028
   assert.deepEqual(first.map((p) => p.owner), ['you']);
 });
 
@@ -241,12 +242,12 @@ test('horizon: with end age 100 the projection ends when the younger person reac
 });
 
 test('equity release uses the younger person: age trigger, and nothing before 55', () => {
-  const sale = (extra) => run(house({ you: { dob: { y: 1960, m: 1, d: 10 } }, spouse: { dob: { y: 1970, m: 1, d: 10 } }, endAge: 64,
+  const sale = (extra) => run(house({ you: { dob: { y: 1962, m: 1, d: 10 }, work: { retireAge: 66 } }, spouse: { dob: { y: 1970, m: 1, d: 10 }, work: { retireAge: 58 } }, endAge: 64,
     house: { value: 500000 }, equityRelease: { enabled: true, mode: 'sale', trigger: 'age', ...extra } }));
-  const res = sale({ triggerAge: 60 }); // You is 67 already; Spouse reaches 60 in January 2030
+  const res = sale({ triggerAge: 60 }); // You is 65 already; Spouse reaches 60 in January 2030
   const sold = res.monthly.find((r) => r.balances['household:house'] < 1);
   assert.equal(sold.month, monthAtAge({ y: 1970, m: 1, d: 10 }, 60));
-  const auto = run(house({ you: { dob: { y: 1960, m: 1, d: 10 } }, spouse: { dob: { y: 1975, m: 1, d: 10 } }, endAge: 60,
+  const auto = run(house({ you: { dob: { y: 1962, m: 1, d: 10 }, work: { retireAge: 66 } }, spouse: { dob: { y: 1975, m: 1, d: 10 } }, endAge: 60,
     house: { value: 500000 }, outgoingsTable: table(60000), equityRelease: { enabled: true, mode: 'sale', trigger: 'auto' } }));
   const first = auto.monthly.find((r) => r.balances['household:house'] < 1);
   assert.ok(first.month >= monthAtAge({ y: 1975, m: 1, d: 10 }, 55));

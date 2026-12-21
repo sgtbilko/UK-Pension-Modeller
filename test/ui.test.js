@@ -70,8 +70,10 @@ async function page() {
 test('page: blank start lists what is missing; example shows results; spouse switch; basis switch', async () => {
   const { root, store, doc } = await page();
   assert.equal(store.state.raw.household.startMonth.y, 2027); assert.equal(store.state.raw.household.startMonth.m, 1);
+  assert.equal(store.state.screen, 'about'); // the page opens on About you (stage 15)
+  store.setScreen('results');
   assert.match(root.textContent, /Fill in the required inputs/);
-  assert.match(root.textContent, /You: dob is required/);
+  assert.match(root.textContent, /You: dob is required \(About you\)/);
   assert.doesNotMatch(root.textContent, /Spouse: dob/);
   assert.equal(store.state.status, 'blank');
 
@@ -81,17 +83,19 @@ test('page: blank start lists what is missing; example shows results; spouse swi
   assert.equal(root.querySelectorAll('tbody tr').length > 40, true);
   assert.equal(root.querySelectorAll('thead th').length, 22);
   assert.match(root.textContent, /Both people are assumed alive/);
-  assert.equal(root.querySelector('.switch').getAttribute('aria-checked'), 'true');
-  assert.equal(doc.getElementById('f-you-dob').value, '1976-06-15');
-  assert.equal(doc.getElementById('f-you-sex').value, 'male');
-  assert.equal(doc.getElementById('f-you-work-salary').value, '66000');
-  assert.equal(doc.getElementById('body-you.work').hidden, true);
   const todayText = root.querySelector('.tile-value').textContent;
 
   store.setBasis('actual');
   assert.match(root.textContent, /actual values/);
   assert.equal(root.querySelector('[data-basis=actual]').getAttribute('aria-pressed'), 'true');
 
+  store.setScreen('about');
+  assert.equal(root.querySelector('.switch').getAttribute('aria-checked'), 'true');
+  assert.equal(doc.getElementById('f-you-dob').value, '1976-06-15');
+  assert.equal(doc.getElementById('f-you-sex').value, 'male');
+  store.setScreen('income');
+  assert.equal(doc.getElementById('f-you-work-salary').value, '66000');
+  store.setScreen('results');
   await store.set('household', 'includeSpouse', false);
   assert.equal(store.state.status, 'done');
   assert.doesNotMatch(root.textContent, /Both people are assumed alive/);
@@ -102,12 +106,16 @@ test('page: blank start lists what is missing; example shows results; spouse swi
 test('page: typing a value reruns; invalid value shows an error; reset clears', async () => {
   const { root, store, doc } = await page();
   await store.loadExample();
+  store.setScreen('results');
   const before = root.querySelector('.banner h2').textContent;
+  store.setScreen('income');
   const input = doc.getElementById('f-you-work-salary');
   input.value = '30000'; input.dispatchEvent(new doc.defaultView.Event('change'));
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(store.state.raw.people[0].work.salary, 30000);
+  store.setScreen('results');
   assert.notEqual(root.querySelector('.banner h2').textContent, before);
+  store.setScreen('about');
   const age = doc.getElementById('f-you-work-retireAge');
   age.value = '200'; age.dispatchEvent(new doc.defaultView.Event('change'));
   await new Promise((r) => setTimeout(r, 5));
@@ -167,6 +175,7 @@ test('chart data: layers add up to the table, markers in order, band only when a
 test('page (stage 10): chart, key, tabs, band tick box, tiles and facts', async () => {
   const { root, store } = await page();
   await store.loadExample();
+  store.setScreen('results');
   assert.ok(root.querySelector('svg.chart path'));
   assert.ok(root.querySelector('ul.key').textContent.includes('DC pots'));
   assert.match(root.textContent, /Scenario range/); assert.match(root.textContent, /Sustainable spending/);
@@ -177,8 +186,8 @@ test('page (stage 10): chart, key, tabs, band tick box, tiles and facts', async 
   box.checked = true; box.dispatchEvent(new window.Event('change'));
   assert.ok(root.querySelectorAll('svg.chart path').length > pathsOff);
   assert.match(root.querySelector('ul.key').textContent, /Scenario range/);
-  root.querySelectorAll('[role=tab]')[1].click();
-  assert.equal(root.querySelectorAll('[role=tab]')[1].getAttribute('aria-selected'), 'true');
+  root.querySelectorAll('[id^=chart-tab]')[1].click();
+  assert.equal(root.querySelectorAll('[id^=chart-tab]')[1].getAttribute('aria-selected'), 'true');
   assert.match(root.querySelector('ul.key').textContent, /Net income/);
   assert.equal(root.querySelector('.check'), null);
 });

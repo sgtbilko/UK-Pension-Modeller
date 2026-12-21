@@ -1,6 +1,6 @@
 // src/ui/labels.js — plain-language names and value formats for settings keys (stage 13).
 // Version 0.1, 19 December 2026. Labels are read from the screens' own field lists, so a renamed label follows.
-import { PERSON_CARDS, HOUSEHOLD_CARDS } from './render/panel.js';
+import { PERSON_CARDS, HOUSEHOLD_CARDS } from './render/fields.js';
 import { HOUSEHOLD_ASSUMPTIONS, PERSON_ASSUMPTIONS } from './render/assumptions.js';
 import { CATEGORIES } from '../schema/inputs.js';
 import { gbp } from '../output/display.js';

@@ -1,5 +1,5 @@
 // src/ui/render/assumptions.js — the Assumptions screen (spec 3.2, 5.2, 7.2a item 4).
-// Version 0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
+// Version 0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
 // so that typing is never interrupted. Rows come from the input schema: the default, its source, as-of date and
 // default version id are read from the field, never copied here.
 // Owner decisions (19 Dec 2026): lists only the assumptions with no field elsewhere (the seven rates and the four
@@ -10,6 +10,7 @@ import { h } from '../dom.js';
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
 import { gbp } from '../../output/display.js';
 import { labelFor, formatValue } from '../labels.js';
+import { personGrid, householdField, householdGroup } from './fields.js';
 
 const fromPct = (t) => Number((Number(t) / 100).toFixed(10));
 const toPct = (v) => String(Number((v * 100).toFixed(8)));
@@ -139,14 +140,25 @@ export function buildAssumptions(store) {
     personTable.querySelectorAll('[data-spouse]').forEach((td) => { td.hidden = !on; });
   });
 
+  const section = (title, ...kids) => h('section', { class: 'box' }, h('h2', {}, title), ...kids);
   root.append(
     newerBox.el,
     h('section', { class: 'box' },
       h('h2', {}, 'Assumptions'),
-      h('p', { class: 'tile-note' }, 'These values start on their defaults. Change one and the results update; Reset puts the default back. A value you set counts as Overridden until you reset it, even if it matches the default. Clearing a box also puts the default back. The inputs panel holds the other assumptions (State Pension, retirement ages, DB pension, drawdown strategy, cash reserve, equity release and what-if settings), and the Outgoings screen holds the outgoings table.')),
-    h('section', { class: 'box' }, h('h2', {}, 'Household'), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Household assumptions' }, hhTable)),
-    h('section', { class: 'box' }, h('h2', {}, 'Each person'),
+      h('p', { class: 'tile-note' }, 'The choices come first and the technical items last. The rates and allowances start on their defaults: change one and the results update; Reset puts the default back. A value you set counts as Overridden until you reset it, even if it matches the default. Clearing a box also puts the default back.')),
+    section('Pension realisation',
+      h('p', { class: 'tile-note' }, 'How each DC pot is taken, and how planned withdrawals are made.'),
+      personGrid(store, updaters, ['dc.method', 'dc.takeLumpSum', 'dc.annuityType']),
+      ...householdGroup(store, updaters, 'strategy')),
+    section('State Pension', personGrid(store, updaters, ['statePension.amount'])),
+    section('Cash reserve', ...householdGroup(store, updaters, 'reserve')),
+    section('Equity release', ...householdGroup(store, updaters, 'equity')),
+    section('What-if settings', ...householdGroup(store, updaters, 'whatif')),
+    section('Rates', h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Rates' }, hhTable)),
+    section('Allowances and ages',
       h('p', { class: 'tile-note' }, 'The allowances are one value for each person, held flat in cash terms to April 2031 and then rising with inflation. Spouse values are kept while the spouse switch is off.'),
-      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Per-person assumptions' }, personTable)));
+      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Allowances' }, personTable),
+      personGrid(store, updaters, ['minPensionAge'])),
+    section('Model', householdField(store, updaters, 'startMonth'), householdField(store, updaters, 'endAge')));
   return { el: root, update: (st) => { updaters.forEach((u) => u(st)); newerBox.update(st); } };
 }

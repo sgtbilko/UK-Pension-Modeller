@@ -14,11 +14,8 @@ button,input,select{font:inherit}
 .btn.dark{background:#1F4552;border-color:#8FA5B0;color:#fff}.btn:disabled{opacity:.55;cursor:not-allowed}
 :focus-visible{outline:3px solid #1D4E9E;outline-offset:2px}
 .top :focus-visible,.skip:focus-visible{outline-color:#fff;box-shadow:0 0 0 5px #0F2A33}
-.layout{max-width:1360px;margin:0 auto;padding:24px 28px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
-.side{flex:0 0 340px;background:#fff;border:1px solid #DDE1E8;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.side.collapsed{flex-basis:56px;padding:12px 8px;align-items:center}.side.collapsed h2{display:none}
-.side h2{font-size:16px;font-weight:700}
-.main{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.layout{max-width:1360px;margin:0 auto;padding:24px 28px}
+.main{min-width:0;display:flex;flex-direction:column;gap:16px}
 .results{display:flex;flex-direction:column;gap:16px}
 .section{display:flex;flex-direction:column}.section-title{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5B6577;padding:12px 0 4px}
 .card{border-top:1px solid #DDE1E8;padding:10px 0}.card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
@@ -65,7 +62,7 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .t td{padding:8px 12px;border-bottom:1px solid #EEF0F4;white-space:nowrap}
 .left{text-align:left}.num{text-align:right;font-variant-numeric:tabular-nums}
 .t tr.short td{background:#FFF6F5}.t td.bad{color:#B42318;font-weight:600}
-@media (max-width:720px){.side{flex-basis:100%}.top{padding:12px 16px}.layout{padding:16px}}
+@media (max-width:720px){.top{padding:12px 16px}.layout{padding:16px}.tabbar{padding:0 16px}.pgrid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.switch::after{transition:none}}
 /* stage 11: outgoings screen, dated items, prompt, warnings */
 .screen-title{font-size:20px;font-weight:700}
@@ -107,3 +104,15 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .skip{position:absolute;left:8px;top:-60px;z-index:10;background:#0F2A33;color:#fff;padding:10px 16px;border-radius:8px;font-weight:700;text-decoration:none}
 .skip:focus{top:8px}
 #results-main:focus{outline:none}
+
+/* Stage 15: screens, tab bar, two-column You and Spouse layout */
+.tabbar{background:#173B47;padding:0 28px;overflow-x:auto}
+.screen-tabs{display:flex;gap:4px;min-width:max-content}
+.screen-tabs button{height:44px;padding:0 18px;border:0;border-bottom:3px solid transparent;background:transparent;color:#D5E0E6;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.screen-tabs button[aria-selected=true]{color:#fff;border-bottom-color:#fff;font-weight:800}
+.tabbar :focus-visible{outline-color:#fff;outline-offset:-3px}
+.mark{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:10px;background:#FFE3A3;color:#5A3A00;font-size:12px;font-weight:800;padding:0 5px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;align-items:start}
+.pgrid.one{grid-template-columns:minmax(0,1fr);max-width:520px}.pgrid.one .pcol{display:none}
+.pcol{grid-column:auto;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5B6577}
+.box > .field{max-width:520px}

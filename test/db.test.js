@@ -1,4 +1,4 @@
-// test/db.test.js — stage 5: DB and State Pension (spec 10). Version 0.2, 14 December 2026. Reserve off.
+// test/db.test.js — stage 5: DB and State Pension (spec 10). Version 0.3, 21 December 2026 (stage 15: nothing in payment at the start). Reserve off.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from '../src/schema/validate.js';
@@ -16,7 +16,7 @@ const PRICES = { ...ZERO, inflation: 0.025 };
 function inputs({ start = { y: 2027, m: 4 }, dob = { y: 1969, m: 4, d: 15 }, db, sp = 0, dc, work, rates = ZERO } = {}) {
   return resolve({
     household: { startMonth: start, rates, reserve: { mode: 'off' }, outgoingsTable: nothing },
-    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, db, dc, work, statePension: { amount: sp } }],
+    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, db, dc, work: { retireAge: 60, ...work }, statePension: { amount: sp } }],
   });
 }
 const flow = (res, m, type) => res.monthly[m - res.horizon.startMonth].flows[type] ?? 0;
@@ -47,22 +47,21 @@ test('DB caps limit revaluation and increases separately', () => {
   near(12 * flow(res, M(2040, 4), 'income.db'), 10000 * 1.01 ** 7);
 });
 
-test('a late DB start gets revaluation only; a start age already past pays from month one', () => {
+test('a late DB start gets revaluation only, with no increase for starting late', () => {
   near(12 * flow(run(inputs({ db: { amount: 10000, startAge: 67 } })), M(2036, 4), 'income.db'), 10000);
-  near(12 * flow(run(inputs({ dob: { y: 1960, m: 1, d: 1 }, db: { amount: 9000 } })), M(2027, 4), 'income.db'), 9000);
 });
 
 test('DB is paid while still working, and taxed with the salary with no NI on it', () => {
-  const base = { dob: { y: 1967, m: 4, d: 15 }, work: { salary: 30000, retireAge: 66 } };
-  const without = yearOf(run(inputs(base)), '2027-28');
-  const withDb = yearOf(run(inputs({ ...base, db: { amount: 6000, startAge: 60 } })), '2027-28');
+  const base = { dob: { y: 1968, m: 4, d: 15 }, work: { salary: 30000, retireAge: 66 } };
+  const without = yearOf(run(inputs(base)), '2028-29');
+  const withDb = yearOf(run(inputs({ ...base, db: { amount: 6000, startAge: 60 } })), '2028-29');
   near(withDb['income.db'], 4800);
   near(withDb['tax.income'] - without['tax.income'], 960);
   near(withDb['tax.ni'], without['tax.ni']);
 });
 
 test('State Pension: from the month of State Pension age, stepping up each April with prices', () => {
-  const res = run(inputs({ dob: { y: 1960, m: 9, d: 10 }, start: { y: 2027, m: 1 }, sp: 12000, rates: PRICES }));
+  const res = run(inputs({ dob: { y: 1960, m: 9, d: 10 }, start: { y: 2027, m: 1 }, sp: 12000, rates: PRICES, work: { retireAge: 70 } }));
   assert.equal(flow(res, M(2027, 2), 'income.sp'), 0);
   near(flow(res, M(2027, 3), 'income.sp'), 1000);       // no April since the start
   near(flow(res, M(2027, 4), 'income.sp'), 1000 * 1.025 ** (3 / 12));
@@ -71,13 +70,15 @@ test('State Pension: from the month of State Pension age, stepping up each April
 });
 
 test('the State Pension default is the full new State Pension', () => {
-  const res = run(resolve({ household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: nothing },
-    people: [{ id: 'you', dob: { y: 1959, m: 1, d: 1 }, sex: 'male', isaUsedThisYear: 0 }] }));
-  near(yearOf(res, '2027-28')['income.sp'], 12547.60);
+  const res = run(resolve({ household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: nothing },
+    people: [{ id: 'you', dob: { y: 1960, m: 9, d: 10 }, sex: 'male', isaUsedThisYear: 0, work: { retireAge: 70 } }] }));
+  near(12 * flow(res, M(2027, 3), 'income.sp'), 12547.60);
 });
 
 test('fill allowance: a pension in payment reduces the planned draw', () => {
-  const res = run(inputs({ dob: { y: 1960, m: 1, d: 1 }, sp: 6000, db: { amount: 3000 }, dc: { pot: 500000 } }));
+  // State Pension from March 2027 and DB from age 67 (September 2027), both after the January 2027 start; DC opens at retirement in September 2027.
+  const res = run(inputs({ dob: { y: 1960, m: 9, d: 10 }, start: { y: 2027, m: 1 }, sp: 6000, db: { amount: 3000, startAge: 67 },
+    dc: { pot: 500000 }, work: { retireAge: 67 } }));
   const y = yearOf(res, '2028-29');
   near(y['dc.planned'], (12570 - 9000) / 0.75);
   near(y['tax.income'] ?? 0, 0);
@@ -85,20 +86,13 @@ test('fill allowance: a pension in payment reduces the planned draw', () => {
 
 test('fill allowance: a pension starting later in the tax year is allowed for from April', () => {
   // DB from October 2029 (age 60): 6 months of £7,200 × 80% = £2,880 in 2029-30.
-  const res = run(inputs({ dob: { y: 1969, m: 10, d: 15 }, db: { amount: 7200, startAge: 60 }, dc: { pot: 500000 } }));
+  const res = run(inputs({ dob: { y: 1969, m: 10, d: 15 }, db: { amount: 7200, startAge: 60 }, dc: { pot: 500000 }, work: { retireAge: 59 } }));
   near(flow(res, M(2029, 4), 'dc.planned'), (12570 - 2880) / 12 / 0.75);
   near(yearOf(res, '2029-30')['dc.planned'], (12570 - 2880) / 0.75);
   near(yearOf(res, '2029-30')['tax.income'] ?? 0, 0);
 });
 
-test('DB already in payment before the start: the entered amount is what is paid (owner)', () => {
-  const res = run(inputs({ dob: { y: 1965, m: 1, d: 15 }, db: { amount: 9000, startAge: 60 } }));
-  near(12 * flow(res, M(2027, 4), 'income.db'), 9000);
-});
-
-test('first year: a pension counts in the earlier months only from when it started (owner)', () => {
+test('first year: a pension starting after the start is left out of the earlier months (stage 15)', () => {
   const tax = (dob) => yearOf(run(inputs({ start: { y: 2027, m: 1 }, dob, sp: 12000, work: { salary: 40000, retireAge: 70 } })), '2026-27')['tax.income'];
   near(tax({ y: 1960, m: 9, d: 10 }), 5686 * 11000 / 41000);  // State Pension from March: none earlier
-  near(tax({ y: 1960, m: 6, d: 15 }), 6886 * 13000 / 47000);  // from September: four earlier months
-  near(tax({ y: 1959, m: 1, d: 15 }), 8232 * 13000 / 52000);  // all nine earlier months
 });

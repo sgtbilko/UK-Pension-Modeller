@@ -7,8 +7,8 @@ import { monthAtAge } from '../../core/clock.js';
 
 const STRESSED = new Set(['dc', 'sharesIsa']);
 
-/** The month the market fall applies to a person: their retirement month, or the start month if already retired (owner, 19 Dec 2026). */
-export const fallMonth = (p, ctx) => Math.max(ctx.horizon.startMonth, monthAtAge(p.dob, p.work.retireAge));
+/** The month the market fall applies to a person: their retirement month, always after the start (spec 3.0a, stage 15). */
+export const fallMonth = (p) => monthAtAge(p.dob, p.work.retireAge);
 
 export function growth(state, ctx) {
   const i = state.month - ctx.horizon.startMonth;
@@ -16,7 +16,7 @@ export function growth(state, ctx) {
   const fall = ctx.overlays?.marketFall?.fall ?? 0;
   if (fall > 0) {
     for (const p of ctx.inputs.people) {
-      if (fallMonth(p, ctx) !== state.month) continue;
+      if (fallMonth(p) !== state.month) continue;
       for (const type of STRESSED) {
         const id = `${p.id}:${type}`;
         const loss = state.ledger.balance(id) * fall;

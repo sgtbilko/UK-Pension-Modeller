@@ -1,5 +1,5 @@
-// src/ui/store.js — the one store (architecture 8). Version 0.4, 19 December 2026 (stage 13: save, load, pinned older defaults, update to current defaults). Earlier: v0.3 (stage 11), v0.2 (stage 10), v0.1 (stage 9).
-// Holds the raw (save-file shaped) inputs, the display basis, the last results and the open cards.
+// src/ui/store.js — the one store (architecture 8). Version 0.5, 21 December 2026 (stage 15: six screens, no collapsible cards or panel). Earlier: v0.4 (stage 13: save, load, pinned older defaults, update to current defaults), v0.3 (stage 11), v0.2 (stage 10), v0.1 (stage 9).
+// Holds the raw (save-file shaped) inputs, the display basis, the last results and the current screen.
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
@@ -10,6 +10,7 @@ import { chartData } from '../output/chart.js';
 import { runWhatIf } from '../analysis/whatif.js';
 import { config } from '../config/config.js';
 import { relevantBands } from '../output/bands.js';
+import { screenOf } from './placement.js';
 import { buildSettingsFile, loadSettings, settingsFileName, trackedFor } from '../schema/settingsFile.js';
 
 /** The illustrative couple of the approved mockup (owner, 18 December 2026). Sex, ISA used and the 5% / 10% split of contributions are my choices. */
@@ -38,10 +39,10 @@ export const blankInputs = (now) => ({
 
 export function createStore(now = new Date()) {
   const s = {
-    raw: blankInputs(now), basis: 'today', open: { household: true, 'you.position': true }, collapsed: false,
+    raw: blankInputs(now), basis: 'today',
     touched: new Set(), errors: [], status: 'blank', results: null, message: null,
     chartTab: 'assets', showBand: false,
-    screen: 'results',      // 'results' or 'outgoings' (spec 7.2a)
+    screen: 'about',        // about, income, outgoings, savings, assumptions or results; the page opens on About you (spec 7.2)
     spousePrompt: false,    // banner shown each time the spouse switch goes on, until dismissed (owner, 19 Dec 2026)
     pins: new Map(),        // key → { dv }: fields kept at an older saved default after a load (spec 7.6); the value is in raw
     loadReport: null,       // summary of the last load, shown as a banner until dismissed
@@ -130,11 +131,17 @@ export function createStore(now = new Date()) {
     },
     get: (scope, path) => getPath(scope === 'household' ? s.raw.household : person(scope), path),
     setBasis(b) { s.basis = b; emit(); },
-    toggleOpen(key) { s.open[key] = !s.open[key]; emit(); },
     setChartTab(t) { s.chartTab = t; emit(); },
     setShowBand(on) { s.showBand = on; emit(); },
-    toggleCollapsed() { s.collapsed = !s.collapsed; emit(); },
     setScreen(name) { s.screen = name; emit(); },
+    /** The missing required fields: [{ scope, path, screen }], read from the validation errors whether or not the field was touched. */
+    missingRequired() {
+      return s.errors.filter((e) => e.message === 'is required').map((e) => {
+        const [first, ...rest] = e.path.split('.');
+        const scope = first === 'household' ? 'household' : first, path = rest.join('.');
+        return { scope, path, screen: screenOf(scope, path) };
+      });
+    },
     dismissSpousePrompt() { s.spousePrompt = false; emit(); },
     /** Visible outgoings columns: the ones the younger person reaches (spec 3.1a). */
     visibleBands() { return relevantBands(s.raw, config.defaults.household.endAge.value); },

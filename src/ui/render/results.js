@@ -5,6 +5,7 @@ import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
 import { renderChart } from './chart.js';
 import { downloadText } from '../download.js';
+import { screenOf, screenLabel } from '../placement.js';
 
 const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : ''}` },
   h('span', { class: 'tile-label' }, t.label), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note));
@@ -29,8 +30,13 @@ function placeholder(st) {
   const items = st.errors.filter((e) => e.message === 'is required' || st.status === 'invalid');
   return h('section', { class: 'box' },
     h('h2', {}, st.status === 'blank' ? 'Fill in the required inputs to see results' : 'Some inputs need attention'),
-    h('p', {}, 'Or choose Load example in the inputs panel to see a worked household.'),
-    h('ul', {}, items.map((e) => h('li', {}, `${e.path.replace(/^(you|spouse)\./, (m) => `${m[0].toUpperCase()}${m.slice(1, -1)}: `).replace(/^household\.datedItems\.(\d+)\./, (_, i) => `Dated item ${+i + 1}: `)} ${e.message}`))));
+    h('p', {}, 'Or choose Load example in the header to see a worked household.'),
+    h('ul', {}, items.map((e) => {
+      const [first, ...rest] = e.path.split('.'); const scope = first, path = rest.join('.');
+      const tab = screenOf(scope, path);
+      const text = `${e.path.replace(/^(you|spouse)\./, (m) => `${m[0].toUpperCase()}${m.slice(1, -1)}: `).replace(/^household\.datedItems\.(\d+)\./, (_, i) => `Dated item ${+i + 1}: `)} ${e.message}`;
+      return h('li', {}, tab ? `${text} (${screenLabel(tab)})` : text);
+    })));
 }
 
 /** A download button: the file is made when it is pressed, in the display basis showing then. */

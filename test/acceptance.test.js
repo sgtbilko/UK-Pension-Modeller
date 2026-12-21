@@ -43,7 +43,7 @@ test('defaults: monthly outgoings rise from about £3,333 to about £7,083 (toda
 
 test('spec 4.10 correction (v0.17): turning on a lifetime mortgage can only delay, never bring forward, funds exhausted', () => {
   const base = (er) => run(resolve({ household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(30000),
-    house: { value: 400000 }, equityRelease: er }, people: [person({ dob: { y: 1960, m: 6, d: 15 }, savings: { taxable: 60000 } })] }));
+    house: { value: 400000 }, equityRelease: er }, people: [person({ dob: { y: 1962, m: 6, d: 15 }, savings: { taxable: 60000 }, work: { retireAge: 70 } })] }));
   const off = base(undefined), on = base({ enabled: true, mode: 'ltm', trigger: 'auto' });
   assert.ok(off.markers.fundsExhausted !== null, 'without the facility the funds run out');
   assert.ok(on.markers.fundsExhausted === null || on.markers.fundsExhausted >= off.markers.fundsExhausted);

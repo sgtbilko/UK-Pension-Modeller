@@ -31,7 +31,6 @@ export const PERSON_DEFAULTS = {
   'dc.pot': { value: 0, source: 'Owner input', asOf: '2026-12-11', dv: '2026-12-11' },
   'dc.method': { value: 'drawdown', source: 'Owner, stage 1', asOf: '2026-12-11', dv: '2026-12-11' },
   'dc.takeLumpSum': { value: false, source: 'Owner, stage 1 (always taken with an annuity, spec 4.6)', asOf: '2026-12-11', dv: '2026-12-11' },
-  'dc.lumpSumTaken': { value: false, source: 'Owner, 13 Dec 2026 (stage 4): tax-free cash already taken before the start', asOf: '2026-12-13', dv: '2026-12-13' },
   'dc.annuityType': { value: 'level', source: 'Owner, stage 1', asOf: '2026-12-11', dv: '2026-12-11' },
   'db.amount': { value: 0, source: 'Spec 3.1 (at normal pension age, today\'s money)', asOf: '2026-12-11', dv: '2026-12-11' },
   'db.npa': { value: 65, source: 'Spec 3.2', asOf: '2026-12-11', dv: '2026-12-11' },

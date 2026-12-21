@@ -139,6 +139,8 @@ test('inputs: new cards feed the engine, locks and warnings', async () => {
   const { root, store, doc, change } = await page();
   await store.loadExample();
   const el = (id) => doc.getElementById(id);
+  // Fields sit on their own screens (stage 15): go to each one before using it.
+  store.setScreen('income');
   // bonus and its share
   await change(el('f-you-work-bonus'), '10000');
   await change(el('f-you-work-bonusToPension'), '50');
@@ -150,12 +152,13 @@ test('inputs: new cards feed the engine, locks and warnings', async () => {
   await change(el('f-you-work-bonusToPension'), '');
   assert.equal(store.state.raw.people[0].work.bonusToPension, undefined);
 
+  store.setScreen('assumptions');
   // State Pension default shows as the placeholder; an entered figure goes through
   assert.equal(el('f-you-statePension-amount').placeholder, '12547.6');
   await change(el('f-you-statePension-amount'), '9000');
   assert.equal(store.state.results.inputs.people[0].statePension.amount, 9000);
 
-  // annuity locks the lump sum on; tax-free cash already taken locks it off; drawdown locks the annuity type
+  // annuity locks the lump sum on; drawdown locks the annuity type
   assert.equal(el('f-you-dc-annuityType').disabled, true);
   assert.equal(el('f-you-dc-takeLumpSum').disabled, false);
   await change(el('f-you-dc-method'), 'annuity');
@@ -163,12 +166,9 @@ test('inputs: new cards feed the engine, locks and warnings', async () => {
   assert.equal(el('f-you-dc-takeLumpSum').disabled, true);
   assert.equal(el('f-you-dc-takeLumpSum').value, 'true');
   assert.match(el('f-you-dc-takeLumpSum-lock').textContent, /Always taken with an annuity/);
-  await change(el('f-you-dc-lumpSumTaken'), 'true');
-  assert.equal(el('f-you-dc-takeLumpSum').value, 'false');
-  assert.match(el('f-you-dc-takeLumpSum-lock').textContent, /already taken/);
-  assert.equal(store.state.results.inputs.people[0].dc.lumpSumTaken, true);
-  await change(el('f-you-dc-method'), 'drawdown'); await change(el('f-you-dc-lumpSumTaken'), 'false');
+  await change(el('f-you-dc-method'), 'drawdown');
 
+  store.setScreen('savings');
   // DB: early start warns about the reduction; below the minimum pension age is an error
   await change(el('f-you-db-amount'), '12000');
   await change(el('f-you-db-startAge'), '60');
@@ -180,10 +180,12 @@ test('inputs: new cards feed the engine, locks and warnings', async () => {
   await change(el('f-you-db-increaseCap'), '3');
   assert.equal(store.state.results.inputs.people[0].db.increaseCap, 0.03);
 
+  store.setScreen('income');
   // first-year inputs
   await change(el('f-you-soFar-income'), '20000'); await change(el('f-you-soFar-taxPaid'), '2500');
   assert.equal(store.state.results.inputs.people[0].soFar.taxPaid, 2500);
 
+  store.setScreen('assumptions');
   // household: drawdown strategy, reserve fields follow the mode, equity release fields follow the switch
   await change(el('f-household-strategy-drawdown'), 'savingsFirst');
   assert.equal(store.state.results.inputs.household.strategy.drawdown, 'savingsFirst');

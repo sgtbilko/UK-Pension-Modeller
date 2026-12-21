@@ -694,11 +694,6 @@
       "overridden": false,
       "dv": "2026-12-11"
     },
-    "you.dc.lumpSumTaken": {
-      "value": false,
-      "overridden": false,
-      "dv": "2026-12-13"
-    },
     "you.dc.annuityType": {
       "value": "level",
       "overridden": false,
@@ -833,11 +828,6 @@
       "value": false,
       "overridden": false,
       "dv": "2026-12-11"
-    },
-    "spouse.dc.lumpSumTaken": {
-      "value": false,
-      "overridden": false,
-      "dv": "2026-12-13"
     },
     "spouse.dc.annuityType": {
       "value": "level",

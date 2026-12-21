@@ -1,5 +1,5 @@
 // test/stage6.test.js — stage 6 in the engine: annuity, lifetime mortgage, downsize, full sale (spec 10).
-// Version 0.2, 16 December 2026 (three expectations corrected after the first run). Reserve off and State Pension £0 unless a test concerns them.
+// Version 0.3, 21 December 2026 (stage 15: everyone is still working at the start, so the annuity tests buy at 78 in 2040 and the downsize tests use a person who reaches the trigger age after the start; the tax-free-cash-already-taken test is removed). Reserve off and State Pension £0 unless a test concerns them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from '../src/schema/validate.js';
@@ -15,11 +15,11 @@ const ZERO = { inflation: 0, salaryGrowth: 0, cash: 0, sharesIsa: 0, pension: 0,
 const table = (total) => Object.fromEntries(DECADES.map((d) => [d,
   Object.fromEntries(CATEGORIES.map((c) => [c.id, c.id === 'bills' ? total : 0]))]));
 
-function inputs({ dob, start = { y: 2027, m: 1 }, spend = 0, savings, dc, house = 0, er, rates = ZERO, reserve = { mode: 'off' } }) {
+function inputs({ dob, start = { y: 2027, m: 1 }, spend = 0, savings, dc, house = 0, er, rates = ZERO, reserve = { mode: 'off' }, retire = 70 }) {
   return resolve({
     household: { startMonth: start, rates, reserve, outgoingsTable: table(spend), house: { value: house },
       equityRelease: er ? { enabled: true, ...er } : undefined },
-    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, savings, dc, statePension: { amount: 0 } }],
+    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, savings, dc, work: { retireAge: retire }, statePension: { amount: 0 } }],
   });
 }
 const row = (res, m) => res.monthly[m - res.horizon.startMonth];
@@ -29,35 +29,36 @@ const START = M(2027, 1);
 
 // ---- Annuity ------------------------------------------------------------------------------------
 
-const OLD = { y: 1948, m: 6, d: 15 }; // 78 years 6 months at the start: DC open from month one
+// Born June 1962 (64 at the start; State Pension age is after it), retiring at 78 in June 2040: the annuity is bought at 78.
+const OLD = { y: 1962, m: 6, d: 15 };
+const PURCHASE = M(2040, 6);
+const annuityInputs = (dc, rates) => inputs({ dob: OLD, retire: 78, dc, rates });
 
 test('annuity at 78: lump sum 25% is mandatory, the rest buys at the age-75 rate', () => {
-  const res = run(inputs({ dob: OLD, dc: { pot: 200000, method: 'annuity' } }));
-  near(flow(res, START, 'dc.lumpSum'), 50000);
-  near(flow(res, START, 'dc.annuityPurchase'), 150000);
-  near(flow(res, START, 'income.annuity'), 150000 * 0.08828 / 12);
-  near(row(res, START).balances['you:dc'], 0);
-  near(flow(res, M(2030, 6), 'income.annuity'), 150000 * 0.08828 / 12); // level: no rise
+  const res = run(annuityInputs({ pot: 200000, method: 'annuity' }));
+  near(flow(res, PURCHASE, 'dc.lumpSum'), 50000);
+  near(flow(res, PURCHASE, 'dc.annuityPurchase'), 150000);
+  near(flow(res, PURCHASE, 'income.annuity'), 150000 * 0.08828 / 12);
+  near(row(res, PURCHASE).balances['you:dc'], 0);
+  near(flow(res, M(2043, 6), 'income.annuity'), 150000 * 0.08828 / 12); // level: no rise
 });
 
 test('annuity inflation-linked: linked rate, rising each April from the purchase month', () => {
-  const res = run(inputs({ dob: OLD, dc: { pot: 200000, method: 'annuity', annuityType: 'linked' }, rates: { ...ZERO, inflation: 0.025 } }));
+  const res = run(annuityInputs({ pot: 200000, method: 'annuity', annuityType: 'linked' }, { ...ZERO, inflation: 0.025 }));
   const first = 150000 * 0.06845 / 12;
-  near(flow(res, START, 'income.annuity'), first);
-  near(flow(res, M(2027, 3), 'income.annuity'), first);
-  near(flow(res, M(2027, 4), 'income.annuity'), first * 1.025 ** (3 / 12));
+  near(flow(res, PURCHASE, 'income.annuity'), first);
+  near(flow(res, M(2041, 3), 'income.annuity'), first);
+  near(flow(res, M(2041, 4), 'income.annuity'), first * 1.025 ** (10 / 12));
 });
 
-test('annuity with tax-free cash already taken: no lump sum, the whole pot buys the annuity (owner)', () => {
-  const res = run(inputs({ dob: OLD, dc: { pot: 200000, method: 'annuity', lumpSumTaken: true } }));
-  assert.equal(flow(res, START, 'dc.lumpSum'), 0);
-  near(flow(res, START, 'dc.annuityPurchase'), 200000);
-  near(flow(res, START, 'income.annuity'), 200000 * 0.08828 / 12);
+test('annuity: the lump sum is always taken and the rest buys the annuity (tax-free cash already taken is removed, stage 15)', () => {
+  const res = run(annuityInputs({ pot: 200000, method: 'annuity' }));
+  assert.ok(flow(res, PURCHASE, 'dc.lumpSum') > 0);
 });
 
 test('annuity income is taxable', () => {
-  const res = run(inputs({ dob: OLD, dc: { pot: 400000, method: 'annuity' } })); // 300,000 × 8.828% = 26,484 a year
-  const tax = res.monthly.filter((r) => r.taxYear === '2027-28').reduce((s, r) => s + (r.flows['tax.income'] ?? 0), 0);
+  const res = run(annuityInputs({ pot: 400000, method: 'annuity' })); // 300,000 × 8.828% = 26,484 a year
+  const tax = res.monthly.filter((r) => r.taxYear === '2041-42').reduce((s, r) => s + (r.flows['tax.income'] ?? 0), 0);
   near(tax, (26484 - 12570) * 0.2, 1);
 });
 
@@ -120,11 +121,11 @@ test('funds exhausted waits while the facility can still lend, and fires once it
 
 // ---- Downsize and full sale -------------------------------------------------------------------------
 
-const AGE73 = { y: 1953, m: 6, d: 15 }; // 75 in June 2028
+const AGE65 = { y: 1962, m: 6, d: 15 }; // 70 in June 2032
 
 test('downsize at a set age: £160,000 released less £13,300 costs (spec 10), routed as a surplus', () => {
-  const res = run(inputs({ dob: AGE73, house: 400000, er: { mode: 'downsize', trigger: 'age', triggerAge: 75 } }));
-  const june = M(2028, 6);
+  const res = run(inputs({ dob: AGE65, house: 400000, er: { mode: 'downsize', trigger: 'age', triggerAge: 70 } }));
+  const june = M(2032, 6);
   assert.equal(sum({ monthly: res.monthly.filter((r) => r.month < june) }, 'property.release'), 0);
   near(flow(res, june, 'property.release'), 160000);
   near(flow(res, june, 'property.costs'), 5000 + 6000 + 2300);
@@ -134,8 +135,8 @@ test('downsize at a set age: £160,000 released less £13,300 costs (spec 10), r
 });
 
 test('downsize after 2030/31: Stamp Duty bands rise with prices (owner)', () => {
-  const res = run(inputs({ dob: { y: 1960, m: 6, d: 15 }, house: 400000, rates: { ...ZERO, inflation: 0.025 },
-    er: { mode: 'downsize', trigger: 'age', triggerAge: 77 } }));
+  const res = run(inputs({ dob: { y: 1962, m: 6, d: 15 }, house: 400000, rates: { ...ZERO, inflation: 0.025 },
+    er: { mode: 'downsize', trigger: 'age', triggerAge: 75 } }));
   const june = M(2037, 6);
   const f = 1.025 ** 6; // April 2037 against April 2031
   const duty = (240000 - 125000 * f) * 0.02;

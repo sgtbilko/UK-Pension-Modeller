@@ -1,4 +1,4 @@
-// src/rules/db.js — one person's DB pension (spec 4.7, 4.14). Version 0.2, 14 December 2026 (stage 5: a pension already in payment is not reduced again).
+// src/rules/db.js — one person's DB pension (spec 4.7, 4.14). Version 0.3, 21 December 2026 (stage 15: no pension in payment at the start, so always reduced).
 // The stated amount is at the scheme normal pension age (NPA), in today's money.
 import { monthAtAge } from '../core/clock.js';
 import { makeIndex, dbRef } from '../core/indices.js';
@@ -9,12 +9,8 @@ export const dbPayStart = (person, startMonth) => Math.max(startMonth, monthAtAg
 /** 4% (by default) off for each year the start age is before the NPA; no increase for starting late. */
 export const earlyFactor = (db) => Math.max(0, 1 - db.earlyReductionPct * Math.max(0, db.npa - db.startAge));
 
-/**
- * The factor applied to the entered amount. A pension already in payment before the model start is
- * entered as actually received, so it is not reduced again (owner, 14 Dec 2026).
- */
-export const dbFactor = (person, startMonth) => (monthAtAge(person.dob, person.db.startAge) < startMonth
-  ? 1 : earlyFactor(person.db));
+/** The factor applied to the entered amount: always the early-retirement reduction (no pension is in payment at the start, spec 3.0a). */
+export const dbFactor = (person) => earlyFactor(person.db);
 
 /**
  * The price index with each month's rise limited to an annual cap (the price index itself if no cap).

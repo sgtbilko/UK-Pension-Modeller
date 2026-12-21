@@ -9,7 +9,6 @@ import { makeRegistry } from '../model/accounts.js';
 import { initialState } from '../model/state.js';
 import { dbFactor, dbIndex, dbPayStart } from '../rules/db.js';
 import { statePensionMonth } from '../rules/statePension.js';
-import { monthAtAge, monthIndex, taxYearStart } from '../core/clock.js';
 import { horizon } from './horizon.js';
 import { step } from './step.js';
 import { EVENT_HANDLERS } from './events.js';
@@ -26,24 +25,17 @@ import { record } from './phases/record.js';
 export const PHASES = { startOfMonth, events, income, plannedDrawdown, tax, cashPool, growth, yearEnd, record };
 
 /**
- * Per person: DB and State Pension start months, the DB factor and (possibly capped) indices, and
- * `earlier`: pension received this tax year before the model start, for the first-year tax estimate.
- * Only months from the one in which each pension's age was reached count (owner, 14 Dec 2026).
+ * Per person: DB and State Pension start months, the DB factor and (possibly capped) indices.
+ * No pension starts before the model start (spec 3.0a, stage 15), so nothing is received in the earlier
+ * months of the first tax year.
  */
 function pensionContext(people, startMonth, price, inflation) {
-  const april = monthIndex(taxYearStart(startMonth), 4);
-  const before = (ageMonth) => Math.max(0, startMonth - Math.max(april, ageMonth));
-  return Object.fromEntries(people.map((p) => {
-    const spStart = statePensionMonth(p.dob, config.tables.statePensionAge);
-    const factor = dbFactor(p, startMonth);
-    const earlier = (p.db.amount * factor * before(monthAtAge(p.dob, p.db.startAge))
-      + p.statePension.amount * before(spStart)) / 12;
-    return [p.id, {
-      dbStart: dbPayStart(p, startMonth), spStart, dbFactor: factor, earlier,
-      revaluation: dbIndex(price, inflation, p.db.revalCap),
-      increase: dbIndex(price, inflation, p.db.increaseCap),
-    }];
-  }));
+  return Object.fromEntries(people.map((p) => [p.id, {
+    dbStart: dbPayStart(p, startMonth), spStart: statePensionMonth(p.dob, config.tables.statePensionAge),
+    dbFactor: dbFactor(p),
+    revaluation: dbIndex(price, inflation, p.db.revalCap),
+    increase: dbIndex(price, inflation, p.db.increaseCap),
+  }]));
 }
 
 /**

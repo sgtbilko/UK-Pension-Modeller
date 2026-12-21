@@ -1,7 +1,9 @@
 // src/schema/validate.js — validation and resolution of inputs (spec 3, 7.6; architecture 3.1).
 // Version 0.3, 12 December 2026 (stage 2: 'number' type).
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS, DATED_ITEM_FIELDS, DATED_ITEM_DEFAULTS, PERSON_IDS } from './inputs.js';
-import { isValidDate, monthIndex, ageInMonth } from '../core/clock.js';
+import { isValidDate, monthIndex, ageInMonth, monthAtAge } from '../core/clock.js';
+import { statePensionMonth } from '../rules/statePension.js';
+import { config } from '../config/config.js';
 
 export const getPath = (o, path) => path.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
 export function setPath(o, path, v) {
@@ -77,6 +79,10 @@ export function validate(raw) {
     const id = p.id;
     if (monthIndex(p.dob.y, p.dob.m) >= start) err(`${id}.dob`, 'must be before the model start');
     if (p.db.startAge < p.minPensionAge) err(`${id}.db.startAge`, 'cannot be below the minimum pension age');
+    const who = id === 'you' ? 'You' : 'Spouse';
+    if (monthAtAge(p.dob, p.work.retireAge) <= start) err(`${id}.work.retireAge`, `${who}: retirement must be after the model start month (this is a pre-retirement planner)`);
+    if (p.db.amount > 0 && monthAtAge(p.dob, p.db.startAge) <= start) err(`${id}.db.startAge`, `${who}: the DB pension must start after the model start month`);
+    if (statePensionMonth(p.dob, config.tables.statePensionAge) <= start) err(`${id}.dob`, `${who}: State Pension age is reached on or before the model start month, so a pension would already be in payment`);
     if (p.isaUsedThisYear > p.allowances.isa) err(`${id}.isaUsedThisYear`, 'cannot exceed the ISA allowance');
   }
   const youngest = Math.min(...r.people.map((p) => ageInMonth(p.dob, start).years));

@@ -18,10 +18,10 @@ const ZERO = { inflation: 0, salaryGrowth: 0, cash: 0, sharesIsa: 0, pension: 0,
 const table = (total) => Object.fromEntries(DECADES.map((d) => [d,
   Object.fromEntries(CATEGORIES.map((c) => [c.id, c.id === 'bills' ? (typeof total === 'function' ? total(d) : total) : 0]))]));
 
-function inputs({ savings, dc = 0, isaUsed = 0, dob = { y: 1976, m: 6, d: 15 }, ...household } = {}) {
+function inputs({ savings, dc = 0, isaUsed = 0, dob = { y: 1976, m: 6, d: 15 }, work, ...household } = {}) {
   return resolve({
     household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, ...household },
-    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: isaUsed, savings, dc: { pot: dc }, statePension: { amount: 0 } }],
+    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: isaUsed, savings, dc: { pot: dc }, work, statePension: { amount: 0 } }],
   });
 }
 const START = M(2027, 1);
@@ -72,7 +72,7 @@ test('drawing order: taxable, cash ISA, shares ISA; then unfunded (DC is not dra
 test('outgoings column changes in the month of the birthday', () => {
   assert.deepEqual([19, 20, 59, 60, 69, 70, 74, 75, 80, 99, 100, 104].map(decadeKey),
     ['20s', '20s', '50s', '60s', '60s', '70-74', '70-74', '75-79', '80-84', '95-99', '100+', '100+']);
-  const res = run(inputs({ dob: { y: 1967, m: 6, d: 15 }, savings: { taxable: 1e7 },
+  const res = run(inputs({ dob: { y: 1967, m: 6, d: 15 }, savings: { taxable: 1e7 }, work: { retireAge: 70 },
     outgoingsTable: table((d) => ({ '60s': 36000, '70-74': 30000 }[d] ?? 24000)) }));
   const spend = (m) => row(res, m).flows['spend.outgoings'];
   assert.equal(spend(M(2027, 5)), 2000);

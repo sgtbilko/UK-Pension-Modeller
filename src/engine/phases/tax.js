@@ -1,5 +1,5 @@
 // src/engine/phases/tax.js — phase 5 (spec 4.2, 7.5 step 5): cumulative income tax and monthly NI per person.
-// Version 0.4, 14 December 2026 (stage 5: pensions not yet started are left out of the first-year estimate).
+// Version 0.5, 21 December 2026 (stage 15: no pre-start pension income).
 // In March the cumulative figure uses the full year's allowances and bands, so that month's charge is the
 // true-up to the exact annual liability. A refund is a negative charge.
 import { monthOfTaxYear, taxYearStart } from '../../core/clock.js';
@@ -14,9 +14,9 @@ const EPS = 1e-6;
  * Tax that should have been charged by the end of this month.
  * In the first tax year, months before the start are either the person's "so far" figures, or an
  * estimate from the average regular income of the modelled months (one-off items are not scaled).
- * Pensions are not scaled: `earlierPension` is what was in payment in those earlier months.
+ * No pension is received in those earlier months (spec 3.0a, stage 15).
  */
-export function taxDueToDate({ ytd, soFar, rules, month, startMonth, earlierPension = 0 }) {
+export function taxDueToDate({ ytd, soFar, rules, month, startMonth }) {
   const n = monthOfTaxYear(month);
   const earlier = taxYearStart(month) === taxYearStart(startMonth) ? monthOfTaxYear(startMonth) - 1 : 0;
   const modelled = { nonSavings: ytd.nonSavingsIncome, savings: ytd.savingsIncome };
@@ -28,7 +28,7 @@ export function taxDueToDate({ ytd, soFar, rules, month, startMonth, earlierPens
   if (soFar.income !== null && soFar.taxPaid !== null) return bill({ nonSavings: soFar.income, savings: 0 }) - soFar.taxPaid;
 
   const scale = earlier / (n - earlier);
-  const estimate = { nonSavings: (ytd.regularNonSavings - ytd.pensionIncome) * scale + earlierPension,
+  const estimate = { nonSavings: (ytd.regularNonSavings - ytd.pensionIncome) * scale,
     savings: ytd.regularSavings * scale };
   const before = estimate.nonSavings + estimate.savings;
   const since = modelled.nonSavings + modelled.savings;
@@ -42,7 +42,7 @@ export function extraTax(state, ctx, p, taxable, oneOff = 0) {
   const ytd = { ...s.ytd, nonSavingsIncome: s.ytd.nonSavingsIncome + taxable,
     regularNonSavings: s.ytd.regularNonSavings + taxable - oneOff };
   return taxDueToDate({ ytd, soFar: p.soFar, rules: ctx.rules(state.taxYear), month: state.month,
-    startMonth: ctx.horizon.startMonth, earlierPension: ctx.pensions[p.id].earlier }) - s.ytd.taxCharged;
+    startMonth: ctx.horizon.startMonth }) - s.ytd.taxCharged;
 }
 
 export function tax(state, ctx) {
@@ -55,8 +55,7 @@ export function tax(state, ctx) {
   };
   for (const p of ctx.inputs.people) {
     const s = state.persons[p.id];
-    const due = taxDueToDate({ ytd: s.ytd, soFar: p.soFar, rules, month: m, startMonth: ctx.horizon.startMonth,
-      earlierPension: ctx.pensions[p.id].earlier });
+    const due = taxDueToDate({ ytd: s.ytd, soFar: p.soFar, rules, month: m, startMonth: ctx.horizon.startMonth });
     post(due - s.ytd.taxCharged, 'ext:tax', 'tax.income', p.id);
     s.ytd.taxCharged = due;
 

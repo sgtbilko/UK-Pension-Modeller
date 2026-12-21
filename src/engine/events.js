@@ -25,8 +25,8 @@ const dcAccess = {
     const pot = state.ledger.balance(from);
     if (pot <= 1e-6) return [];
     const annuity = p.dc.method === 'annuity';
-    // The lump sum is mandatory with an annuity (spec 4.6), unless tax-free cash was already taken (owner, stage 6).
-    const wantsLump = (annuity || p.dc.takeLumpSum) && !p.dc.lumpSumTaken;
+    // The lump sum is mandatory with an annuity (spec 4.6).
+    const wantsLump = annuity || p.dc.takeLumpSum;
     const amount = wantsLump ? lumpSum(pot, p.allowances.lumpSum, s.lifetime.lumpSumUsed) : 0;
     const postings = [];
     if (amount > 1e-6) {

@@ -195,6 +195,7 @@ async function page() {
 test('page: both CSV buttons are live and download the file in the chosen basis', async () => {
   const { root, store, downloads, dom } = await page();
   await store.loadExample();
+  store.setScreen('results');
   const annual = root.querySelector('[data-csv=annual]'), monthly = root.querySelector('[data-csv=monthly]');
   assert.ok(annual && monthly);
   assert.equal(annual.disabled, false); assert.equal(monthly.disabled, false);
@@ -226,7 +227,7 @@ test('a11y: text colour pairs in the style sheet reach 4.5:1 (1.4.3)', () => {
   const pairs = [['#1B2333', '#F4F6F9'], ['#1B2333', '#FFFFFF'], ['#FFFFFF', '#0F2A33'], ['#C9D6DE', '#0F2A33'], ['#B7C6CF', '#1F4552'], ['#0F2A33', '#FFFFFF'],
     ['#FFFFFF', '#0B6E6E'], ['#FFFFFF', '#1F4552'], ['#5B6577', '#FFFFFF'], ['#5B6577', '#F4F6F9'], ['#5B6577', '#F8F9FB'], ['#0B6E6E', '#FFFFFF'], ['#0B6E6E', '#F4F6F9'],
     ['#B42318', '#FFFFFF'], ['#B42318', '#F4F6F9'], ['#B42318', '#FDECEA'], ['#0B5555', '#E3F1F0'], ['#7A4E00', '#FFF4D6'], ['#9A3607', '#FFEDE3'], ['#1D4E9E', '#EAF1FC'],
-    ['#8A1C12', '#FDECEA'], ['#3B4456', '#FFFFFF'], ['#B42318', '#FFF6F5'], ['#5B6577', '#EEF0F4']];
+    ['#8A1C12', '#FDECEA'], ['#D5E0E6', '#173B47'], ['#FFFFFF', '#173B47'], ['#5A3A00', '#FFE3A3'], ['#3B4456', '#FFFFFF'], ['#B42318', '#FFF6F5'], ['#5B6577', '#EEF0F4']];
   for (const [f, b] of pairs) assert.ok(ratio(f, b) >= TEXT, `${f} on ${b} = ${ratio(f, b).toFixed(2)}`);
 });
 
@@ -261,7 +262,7 @@ test('a11y: skip link, landmarks, one h1, no skipped heading levels, labelled co
     || (el.id && doc.querySelector(`label[for="${el.id}"]`)?.textContent.trim())
     || el.closest('label')?.textContent.trim()
     || (['BUTTON', 'A'].includes(el.tagName) ? el.textContent.trim() : '') || el.getAttribute('title') || '');
-  for (const screen of ['results', 'outgoings', 'assumptions']) {
+  for (const screen of ['about', 'income', 'outgoings', 'savings', 'assumptions', 'results']) {
     store.setScreen(screen);
     const where = `screen ${screen}`;
     const skip = root.querySelector('a.skip'); assert.ok(skip, where);
@@ -287,10 +288,11 @@ test('a11y: skip link, landmarks, one h1, no skipped heading levels, labelled co
 test('a11y: chart tabs follow the ARIA tabs pattern and keep focus when the chart redraws (2.1.1, 2.4.3, 4.1.2)', async () => {
   const { root, store, doc, dom } = await page();
   await store.loadExample();
-  const tabs = () => [...root.querySelectorAll('[role=tab]')];
+  store.setScreen('results');
+  const tabs = () => [...root.querySelectorAll('[id^=chart-tab]')];
   assert.deepEqual(tabs().map((t) => t.getAttribute('tabindex')), ['0', '-1']);
   assert.equal(tabs()[0].getAttribute('aria-selected'), 'true');
-  const panel = root.querySelector('[role=tabpanel]');
+  const panel = root.querySelector('#chart-panel');
   assert.equal(panel.id, 'chart-panel'); assert.equal(panel.getAttribute('aria-labelledby'), tabs()[0].id);
   assert.ok(panel.querySelector('svg') && panel.querySelector('ul.key'));
   tabs()[0].focus();
@@ -298,7 +300,7 @@ test('a11y: chart tabs follow the ARIA tabs pattern and keep focus when the char
   assert.equal(store.state.chartTab, 'income');
   assert.equal(doc.activeElement.id, 'chart-tab-income', 'focus follows the selected tab after the redraw');
   assert.deepEqual(tabs().map((t) => t.getAttribute('tabindex')), ['-1', '0']);
-  assert.equal(root.querySelector('[role=tabpanel]').getAttribute('aria-labelledby'), 'chart-tab-income');
+  assert.equal(root.querySelector('#chart-panel').getAttribute('aria-labelledby'), 'chart-tab-income');
   doc.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
   assert.equal(store.state.chartTab, 'assets'); assert.equal(doc.activeElement.id, 'chart-tab-assets');
   doc.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
@@ -308,6 +310,7 @@ test('a11y: chart tabs follow the ARIA tabs pattern and keep focus when the char
 test('a11y: the scenario range tick box keeps focus when the chart redraws', async () => {
   const { root, store, doc } = await page();
   await store.loadExample();
+  store.setScreen('results');
   if (!store.state.results?.analysis?.band) return; // only offered when the scenario band exists
   const box = root.querySelector('[data-fk=show-band]'); box.focus();
   box.click();
@@ -321,6 +324,7 @@ test('a11y: the headline is announced once per change in a polite status region,
   assert.ok(status);
   assert.equal(root.querySelector('.results')?.getAttribute('aria-live') ?? null, null);
   await store.loadExample();
+  store.setScreen('results');
   const first = status.textContent;
   assert.match(first, /Funds exhausted at age|Funds last/);
   store.setBasis('actual'); // same headline: no new announcement text
@@ -332,6 +336,7 @@ test('a11y: the headline is announced once per change in a polite status region,
 test('a11y: status is not conveyed by colour alone (1.4.1): banners, notes and shortfall rows carry words or signs', async () => {
   const { root, store } = await page();
   await store.loadExample();
+  store.setScreen('results');
   const banner = root.querySelector('.banner');
   assert.match(banner.querySelector('h2').textContent, /Funds exhausted|Funds last/);
   for (const n of root.querySelectorAll('.note')) assert.ok(n.textContent.trim().length > 10, 'each note says what it means in words');

@@ -18,12 +18,12 @@ const ZERO = { inflation: 0, salaryGrowth: 0, cash: 0, sharesIsa: 0, pension: 0,
 const table = (total) => Object.fromEntries(DECADES.map((d) => [d,
   Object.fromEntries(CATEGORIES.map((c) => [c.id, c.id === 'bills' ? total : 0]))]));
 
-/** Born 15 June 1970, start April 2027 (age 56): retired at 55, DC open from June 2027. */
+/** Born 15 June 1970, start April 2027 (age 56): retires at 57 (June 2027, stage 15: still working at the start), DC open from June 2027. */
 function inputs({ start = { y: 2027, m: 4 }, dob = { y: 1970, m: 6, d: 15 }, savings, dc = {}, work, soFar,
   allowances, spend = 0, rates = ZERO, strategy = 'fillPersonalAllowance', reserve = { mode: 'off' }, datedItems } = {}) {
   return resolve({
     household: { startMonth: start, rates, reserve, datedItems, outgoingsTable: table(spend), strategy: { drawdown: strategy } },
-    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, savings, dc, work, soFar, allowances, statePension: { amount: 0 } }],
+    people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, savings, dc, work: { retireAge: 57, ...work }, soFar, allowances, statePension: { amount: 0 } }],
   });
 }
 const worker = (work, rest = {}) => inputs({ dob: { y: 1980, m: 6, d: 15 }, work: { retireAge: 60, ...work }, ...rest });
@@ -159,14 +159,16 @@ test('DC runs out: whole pot drawn, unfunded and funds exhausted in that month',
 });
 
 test('reserve: DC is drawn before the reserve', () => {
-  const res = run(inputs({ strategy: 'savingsFirst', spend: 12000, start: { y: 2027, m: 6 }, savings: { taxable: 50000 }, dc: { pot: 100000 },
+  const res = run(inputs({ strategy: 'savingsFirst', spend: 12000, start: { y: 2027, m: 5 }, savings: { taxable: 50000 }, dc: { pot: 100000 },
     reserve: { mode: 'amount' } }));
-  near(row(res, M(2028, 1)).balances['you:taxable'], 50000);
+  // Only May (before DC opens in June) touches the reserve: one month of the £12,000 a year.
+  near(row(res, M(2028, 1)).balances['you:taxable'], 49000);
   assert.ok(row(res, M(2028, 1)).balances['you:dc'] < 100000);
 });
 
 test('stub year with no "so far": planned draws are 3/12 of the allowance and untaxed', () => {
-  const res = run(inputs({ start: { y: 2027, m: 1 }, dob: { y: 1968, m: 6, d: 15 }, dc: { pot: 500000 } }));
+  // Retires and opens DC in February 2027 (stage 15: nobody is in drawdown at the start), so February and March share the stub allowance.
+  const res = run(inputs({ start: { y: 2027, m: 1 }, dob: { y: 1968, m: 2, d: 15 }, work: { retireAge: 59 }, dc: { pot: 500000 } }));
   near(year(res, '2026-27').flows['dc.planned'], 16760 / 4);
   near(year(res, '2026-27').flows['tax.income'] ?? 0, 0);
 });
@@ -177,12 +179,12 @@ test('fill: later known income is allowed for (owner; supplied from stage 5)', (
 });
 
 
-/** Start January 2027, already in drawdown, no savings: every shortfall comes from DC in the stub year. */
+/** Start January 2027, DC opens in February (stage 15), no savings: every shortfall from February comes from DC in the stub year. */
 function stubRun(oneOff, strategy = 'savingsFirst') {
   const datedItems = oneOff ? [{ id: 'a', name: 'Car', type: 'oneoff', amount: oneOff, startMonth: { y: 2027, m: 2 }, inflationLinked: false }] : undefined;
-  return run(inputs({ start: { y: 2027, m: 1 }, dob: { y: 1968, m: 6, d: 15 }, dc: { pot: 500000 }, spend: 40000, strategy, datedItems }));
+  return run(inputs({ start: { y: 2027, m: 1 }, dob: { y: 1968, m: 2, d: 15 }, work: { retireAge: 59 }, dc: { pot: 500000 }, spend: 40000, strategy, datedItems }));
 }
-const stubTax = (oneOff) => stubRun(oneOff).monthly.slice(0, 3).reduce((s, x) => s + x.flows['tax.income'], 0);
+const stubTax = (oneOff) => stubRun(oneOff).monthly.slice(0, 3).reduce((s, x) => s + (x.flows['tax.income'] ?? 0), 0);
 
 test('first year: a one-off cost does not lower the tax charged', () => {
   assert.ok(stubTax(100) > stubTax(0), `${stubTax(100)} vs ${stubTax(0)}`);
@@ -192,7 +194,7 @@ test('first year: a one-off cost does not lower the tax charged', () => {
 test('first year: only the part of a DC draw paying for the one-off is left unscaled', () => {
   // Spec 4.2: tax = liability x modelled / (earlier + modelled), with earlier estimated from regular
   // income only. The one-off part is February's extra draw; March differs only by the tax settled.
-  const draws = (oneOff) => stubRun(oneOff).monthly.slice(0, 3).map((x) => x.flows['fund.withdraw'] * 0.75);
+  const draws = (oneOff) => stubRun(oneOff).monthly.slice(0, 3).map((x) => (x.flows['fund.withdraw'] ?? 0) * 0.75);
   const [plain, car] = [draws(0), draws(20000)];
   const modelled = car[0] + car[1] + car[2];
   const earlier = (modelled - (car[1] - plain[1])) * 3; // 9 earlier months, 3 modelled
@@ -200,12 +202,3 @@ test('first year: only the part of a DC draw paying for the one-off is left unsc
   near(stubTax(20000), due * modelled / (earlier + modelled), 0.05);
 });
 
-test('tax-free cash already taken: no lump sum, and every withdrawal is fully taxable', () => {
-  for (const takeLumpSum of [false, true]) {
-    const res = run(inputs({ dc: { pot: 400000, lumpSumTaken: true, takeLumpSum } }));
-    assert.equal(res.monthly.some((x) => x.flows['dc.lumpSum']), false);
-    const y = year(res, '2028-29');
-    near(y.flows['dc.planned'], 12570, 1);
-    near(y.flows['tax.income'] ?? 0, 0, 1);
-  }
-});

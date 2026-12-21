@@ -68,7 +68,6 @@ export const PERSON_FIELDS = [
   P('dc.pot', 'money'),
   P('dc.method', 'enum', { values: ['drawdown', 'annuity'] }),
   P('dc.takeLumpSum', 'bool'),
-  P('dc.lumpSumTaken', 'bool'), // taken before the start: no lump sum, withdrawals fully taxable (owner, stage 4)
   P('dc.annuityType', 'enum', { values: ['level', 'linked'] }),
   P('db.amount', 'money'),
   P('db.npa', 'age', { min: 0, max: 120 }),
