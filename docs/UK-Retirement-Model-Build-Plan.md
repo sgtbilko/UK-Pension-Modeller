@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.15
+# UK Retirement Model: Staged Build Plan v0.16
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.2) and `UK-Retirement-Model-Architecture.md` (v0.9). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.3) and `UK-Retirement-Model-Architecture.md` (v0.9). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.16 (22 December 2026):** stage 17 built.
 
 **Changes in v0.15 (22 December 2026):** the death-of-one-party change is split: stage 16 (engine, done), stage 17 (screens and results), stage 18 (inheritance tax).
 
@@ -134,7 +136,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 
 **Stage 16: Death of one party, engine (spec 4.17; done 22 December 2026).** Inputs, death runs in the engine (`analysis/death.js`), joint-life annuities, refreshed annuity rates, tests.
 
-**Stage 17: Death of one party, screens and results (spec 4.17, 7.2).** Fields for the new inputs (listed in `ui/placement.js` as `AWAITING_SCREEN`, including single or joint life), headline tiles for each death run, a switch to view a death run's chart and table, chart death marker, the 4.13 caveat under the headline reworded, CSV behaviour for a viewed run. Ask anything undecided first.
+**Stage 17: Death of one party, screens and results (spec 4.17, 7.2). Built 22 December 2026.** Input fields on their screens, one headline tile per death run, a view switch for headline, chart, table and CSV, a chart death marker and the reworded couple note. Tests in `test/stage17.test.js`.
 
 **Stage 18: Inheritance tax.** Begin with grouped design questions (spec 11a).
 

@@ -1,9 +1,9 @@
 // src/ui/render/outgoings.js — the Outgoings screen: age-band table and dated spending items (spec 3.1a, 3.1c, 7.2a item 3).
-// Version 0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
+// Version 0.3, 22 December 2026 (stage 17: survivor share column). Earlier: v0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
 // dated list only when items are added or removed, so typing is never interrupted.
 import { h } from '../dom.js';
 import { gbp } from '../../output/display.js';
-import { CATEGORIES } from '../../schema/inputs.js';
+import { CATEGORIES, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
 
 const bandLabel = (b) => b.replace('-', '–');
 const pad = (n) => String(n).padStart(2, '0');
@@ -17,21 +17,29 @@ export function buildOutgoings(store) {
   // ---- The age-band table ----
   const tableBox = h('section', { class: 'box' });
   let bandsKey = null, tableUpdate = () => {};
-  function buildTable(bands) {
+  function buildTable(bands, couple) {
     const cells = []; // { input, dec, cat }
+    const shares = []; // { input, cat }
     const totals = [], monthlies = [];
-    const head = h('tr', {}, h('th', { scope: 'col', class: 'left' }, 'Category'), bands.map((b, i) => h('th', { scope: 'col', class: 'num' },
+    const head = h('tr', {}, h('th', { scope: 'col', class: 'left' }, 'Category'),
+      couple ? h('th', { scope: 'col', class: 'num' }, 'Survivor share %') : null, bands.map((b, i) => h('th', { scope: 'col', class: 'num' },
       h('div', { class: 'colhead' }, h('span', {}, bandLabel(b)),
         i < bands.length - 1 ? h('button', { class: 'link small', type: 'button', title: `Copy the ${bandLabel(b)} values into every column to the right`,
           'aria-label': `Copy the ${bandLabel(b)} column to the right`, onclick: () => store.copyColumnRight(b, CATEGORIES.map((c) => c.id)) }, 'Copy →') : null))));
-    const body = CATEGORIES.map((c) => h('tr', {}, h('th', { scope: 'row', class: 'left' }, c.name), bands.map((b) => {
+    const shareCell = (c) => {
+      const input = h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', max: '100', 'aria-label': `${c.name}, survivor share %`,
+        onchange: (e) => { const t = e.target.value.trim(); store.set('household', `survivorShare.${c.id}`, t === '' ? undefined : Number((Number(t) / 100).toFixed(10))); } });
+      shares.push({ input, cat: c.id });
+      return h('td', { class: 'num share' }, input);
+    };
+    const body = CATEGORIES.map((c) => h('tr', {}, h('th', { scope: 'row', class: 'left' }, c.name), couple ? shareCell(c) : null, bands.map((b) => {
       const input = h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', 'aria-label': `${c.name}, ${bandLabel(b)}`,
         onchange: (e) => { const t = e.target.value.trim(); store.set('household', `outgoingsTable.${b}.${c.id}`, t === '' ? undefined : Number(t)); } });
       cells.push({ input, dec: b, cat: c.id });
       return h('td', { class: 'num' }, input);
     })));
-    const totalRow = h('tr', { class: 'total' }, h('th', { scope: 'row', class: 'left' }, 'Total a year'), bands.map(() => { const td = h('td', { class: 'num' }); totals.push(td); return td; }));
-    const monthRow = h('tr', { class: 'monthly' }, h('th', { scope: 'row', class: 'left' }, 'Monthly equivalent'), bands.map(() => { const td = h('td', { class: 'num' }); monthlies.push(td); return td; }));
+    const totalRow = h('tr', { class: 'total' }, h('th', { scope: 'row', class: 'left' }, 'Total a year'), couple ? h('td', { class: 'share' }) : null, bands.map(() => { const td = h('td', { class: 'num' }); totals.push(td); return td; }));
+    const monthRow = h('tr', { class: 'monthly' }, h('th', { scope: 'row', class: 'left' }, 'Monthly equivalent'), couple ? h('td', { class: 'share' }) : null, bands.map(() => { const td = h('td', { class: 'num' }); monthlies.push(td); return td; }));
     const wrap = h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Outgoings by age band, scrolls sideways' },
       h('table', { class: 'out' }, h('thead', {}, head), h('tbody', {}, body, totalRow, monthRow)));
     tableUpdate = (st) => {
@@ -45,6 +53,17 @@ export function buildOutgoings(store) {
         const bad = st.errors.some((e) => e.path === `household.outgoingsTable.${dec}.${cat}`);
         input.toggleAttribute('aria-invalid', bad);
       }
+      for (const { input, cat } of shares) {
+        const path = `survivorShare.${cat}`, set = store.get('household', path);
+        const def = HOUSEHOLD_FIELDS.find((x) => x.path === path).default;
+        const pct = (v) => String(Number((v * 100).toFixed(8)));
+        if (document.activeElement !== input) input.value = set === undefined ? '' : pct(set);
+        input.placeholder = pct(def);
+        const pinned = store.isPinned('household', path);
+        input.classList.toggle('overridden', set !== undefined && !pinned);
+        input.classList.toggle('newer', pinned);
+        input.toggleAttribute('aria-invalid', st.errors.some((e) => e.path === `household.${path}`));
+      }
       bands.forEach((b, i) => {
         const total = CATEGORIES.reduce((s, c) => s + store.cell(b, c.id), 0);
         totals[i].textContent = gbp(total); monthlies[i].textContent = gbp(total / 12);
@@ -56,11 +75,13 @@ export function buildOutgoings(store) {
   const resetBtn = h('button', { class: 'btn', type: 'button', onclick: () => store.resetOutgoings() }, 'Reset table to defaults');
   const tableHolder = h('div', {});
   const pinNote = h('p', { class: 'note-small newer-note', hidden: true }, 'Cells outlined in amber keep a value saved with an older default; a newer default is available for them. See the Assumptions screen.');
+  const shareNote = h('p', { class: 'note-small' }, 'Survivor share is the part of each line still spent by whoever is left after a death. It is used only by the You die and Spouse dies results.');
   tableBox.append(
     h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Outgoings by age band'),
       h('p', { class: 'tile-note' }, 'Annual £ in today\'s money. A cell you change is outlined; clear it to go back to its default.')), resetBtn),
     tableHolder,
     pinNote,
+    shareNote,
     h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. A full sale changes nothing in this table: Residential costs, a line like any other, stands for renting or residential care. A care home is Residential costs plus Care costs. Dated items below are added on top. One table serves the whole household.'));
 
   // ---- Dated spending items ----
@@ -121,9 +142,12 @@ export function buildOutgoings(store) {
     el: root,
     update(st) {
       const bands = store.visibleBands();
-      if (bands.join() !== bandsKey) { bandsKey = bands.join(); tableHolder.replaceChildren(buildTable(bands)); }
+      const couple = !!store.get('household', 'includeSpouse');
+      const tableKey = `${bands.join()}#${couple}`;
+      if (tableKey !== bandsKey) { bandsKey = tableKey; tableHolder.replaceChildren(buildTable(bands, couple)); }
+      shareNote.hidden = !couple;
       tableUpdate(st);
-      pinNote.hidden = ![...st.pins.keys()].some((k) => k.startsWith('household.outgoingsTable.'));
+      pinNote.hidden = ![...st.pins.keys()].some((k) => k.startsWith('household.outgoingsTable.') || k.startsWith('household.survivorShare.'));
       const items = st.raw.household.datedItems ?? [];
       const key = items.map((it) => it.id).join();
       if (key !== itemsKey) { itemsKey = key; listHolder.replaceChildren(...buildItems(items)); }

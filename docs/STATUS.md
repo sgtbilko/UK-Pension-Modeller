@@ -1,12 +1,22 @@
 # STATUS — UK Retirement Model build
 
-Updated 22 December 2026 (stage 16 built). Spec v1.2, build plan v0.15, architecture note v0.9.
-
-## Latest change (22 December 2026, between stages 16 and 17)
-After the owner's review of inflation: today's-money balances are now divided by the month-end price index (they were about 0.2% too high), and the Assumptions Rates table shows each rate after inflation. `node --test`: **257 tests, 257 pass** (`test/inflation.test.js` is new). `dist/index.html` is rebuilt. Stage 17 has not been started.
+Updated 22 December 2026 (stage 17 built). Spec v1.3, build plan v0.16, architecture note v0.9.
 
 ## Current stage
-**Stage 16 (death of one party: engine, inputs, annuity rates; spec 4.17): built, tests pass, waiting for owner confirmation before stage 17 (screens and results).** `node --test`: **254 tests, 254 pass** (19 new in `test/stage16.test.js`). `dist/index.html` is rebuilt.
+**Stage 17 (death of one party: screens and results; spec 4.17): built, tests pass, waiting for owner confirmation before stage 18 (inheritance tax).** `node --test`: **260 tests, 260 pass** (3 new in `test/stage17.test.js`). `dist/index.html` is rebuilt.
+
+## What stage 17 added
+- Fields: `db.survivorPct` (Savings), `death.serviceMultiple` (Income), `survivorShare.<line>` (column on Outgoings), `dc.annuityLife` and `death.age` (Assumptions). All hidden with the spouse off. `AWAITING_SCREEN` is gone.
+- Results: one tile per death run; a view switch (`store.viewRun`) for headline, notes, tiles, chart, table and CSV; chart death marker; reworded couple note.
+- Checked in headless Chrome at 1280 and 390 px. Not checked: a screen reader or a real phone.
+
+## Readings I chose in stage 17 (please confirm or correct)
+1. A dead person's age shows "–" in the table and is blank in the CSV.
+2. The chart drops the deceased's later markers; a later DB start reads "DB survivor pension".
+3. Reset table also resets the survivor shares.
+4. The two death tiles stay visible while a death run is viewed.
+5. In a death run, someone who dies before retiring does not set the "assets at retirement" date, and is left off the State Pension tile if they never draw it.
+6. The Death of one party section sits after What-if settings.
 
 ## What stage 16 added
 - `engine/death.js`, `analysis/death.js` (`deathRuns`, `lifeExpectancyAge`); death event, survivor income, inherited pot, survivor outgoings, single LTV table and survivor's age; `horizon(inputs, survivorId)`; posting types `death.transfer`, `death.inService`.
@@ -25,7 +35,7 @@ After the owner's review of inflation: today's-money balances are now divided by
 8. Joint rates assume a partner three years younger whatever the real gap; joint RPI rates are estimated; the figures came through a third-party site.
 
 ## Next
-Only if the owner has confirmed: stage 17 (death of one party, screens and results; build plan section 3), asking anything undecided first.
+Only if the owner has confirmed: stage 18 (inheritance tax), which needs its own grouped design questions first (spec 11a).
 
 ## Publishing
 **Publishing (owner, 21 December 2026):** the app is published to both `dist/index.html` on `main` and GitHub Pages (https://sgtbilko.github.io/UK-Pension-Modeller/). `.github/workflows/pages.yml` runs on every push to `main`: it runs the tests, builds from `src/` and deploys only if they pass.
@@ -153,4 +163,4 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 
-Stage 17 not started (owner, 22 December 2026): waiting for the go-ahead.
+Stage 17 built (22 December 2026).

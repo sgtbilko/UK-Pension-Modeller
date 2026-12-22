@@ -1,8 +1,9 @@
 // src/ui/render/results.js — headline, tiles, notes, unfunded total and the year-by-year table (spec 7.2a, 4.11).
-// Version 0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
+// Version 0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
 import { h } from '../dom.js';
 import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
+import { DEATH_LABEL } from '../../output/headline.js';
 import { renderChart } from './chart.js';
 import { downloadText } from '../download.js';
 import { screenOf, screenLabel } from '../placement.js';
@@ -45,6 +46,15 @@ function csvButton(store, kind, label) {
     onclick: () => downloadText(store.csvFileName(kind), `\uFEFF${store.csvText(kind)}`, 'text/csv;charset=utf-8') }, label);
 }
 
+/** Which run Results shows: both alive, or one of the death runs (spec 4.17). */
+function runSwitch(store, v) {
+  const option = (id, label, available) => h('button', { type: 'button', 'data-run': id, 'data-fk': `run-${id}`, 'aria-pressed': String(v.run === id),
+    disabled: !available, onclick: () => store.setViewRun(id) }, `${v.run === id ? '✓ ' : ''}${label}`);
+  return h('div', { role: 'group', 'aria-label': 'Which results to show', class: 'run-switch' },
+    option('both', 'Both alive', true),
+    v.inputs.people.map((p) => option(p.id, DEATH_LABEL[p.id], !!v.deaths[p.id].result?.death?.applied)));
+}
+
 /** @returns {HTMLElement} */
 export function renderResults(store) {
   const st = store.state, v = store.view();
@@ -52,7 +62,9 @@ export function renderResults(store) {
   if (!v) { root.append(placeholder(st)); return root; }
   const { headline: hd, table: rows } = v;
   const ex = hd.exhausted;
-  root.append(h('section', { class: `banner ${ex ? 'red' : 'ok'}` }, h('h2', {}, ex ? ex.title : hd.lasts.title), h('p', {}, ex ? ex.text : hd.lasts.text)));
+  if (v.deaths) root.append(runSwitch(store, v));
+  const title = ex ? ex.title : hd.lasts.title;
+  root.append(h('section', { class: `banner ${ex ? 'red' : 'ok'}` }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), h('p', {}, ex ? ex.text : hd.lasts.text)));
   root.append(renderChart(store, v));
   root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
   if (hd.warnings.length || hd.notes.length) {
@@ -63,7 +75,7 @@ export function renderResults(store) {
     .map((f) => h('div', {}, h('span', { class: 'tile-label' }, f.label), h('span', { class: 'fact' }, f.text)))));
   root.append(h('section', { class: 'box' }, h('details', {},
     h('summary', {}, h('span', { class: 'sum-title' }, 'Year by year'),
-      h('span', { class: 'tile-note' }, `Household totals in ${hd.basisName}, both ages in the age column. Select to show.`)),
+      h('span', { class: 'tile-note' }, `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, both ages in the age column. Select to show.`)),
     h('div', { class: 'row end' },
       csvButton(store, 'annual', 'Download annual CSV'),
       csvButton(store, 'monthly', 'Download monthly CSV')),

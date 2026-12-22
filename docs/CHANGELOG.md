@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Stage 17 (22 December 2026, build), spec v1.3, build plan v0.16:** death of one party on screen, designed with the owner in two question rounds: one tile per death run, a view switch (headline, chart, table, CSV), new fields spread across Income, Outgoings, Savings and Assumptions, survivor share as a column of the outgoings table, the couple note reworded, no mockup. New `test/stage17.test.js`; 260 tests.
+
 **Inflation fix and after-inflation figures (22 December 2026):** after the owner's review of the inflation treatment. Fixed: today's-money **balances** were about 0.2% too high at 2.5% inflation, because a month-end balance was divided by the price index at the start of the month (`record.js` v0.6 adds `balancePriceIndex`; used by the table, chart, headline and monthly CSV). Flows, markers and the engine's results are unchanged. New: the Assumptions Rates table shows each rate after inflation (`assumptions.js` v0.4), the owner's choice over entering rates as inflation plus a margin. New `test/inflation.test.js`; 257 tests.
 
 **Stage 16 (22 December 2026, build), spec v1.2, build plan v0.15, architecture note v0.9:** death of one party in the engine (spec 4.17), designed with the owner on 21 December in grouped question rounds; staged as 16 (engine), 17 (screens and results), 18 (inheritance tax). New inputs (annuity single or joint life, DB survivor %, age at death, death-in-service multiple, survivor share per outgoings line). Annuity rates refreshed for single life and added for joint life 50% (joint RPI estimated); **results with an annuity change**. New `engine/death.js`, `analysis/death.js`, `test/stage16.test.js`; 254 tests.

@@ -1,5 +1,5 @@
 // src/ui/render/assumptions.js — the Assumptions screen (spec 3.2, 5.2, 7.2a item 4).
-// Version 0.4, 22 December 2026 (after-inflation figure under each rate). Earlier: v0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
+// Version 0.5, 22 December 2026 (stage 17: annuity life and the Death of one party section). Earlier: v0.4, 22 December 2026 (after-inflation figure under each rate). Earlier: v0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
 // so that typing is never interrupted. Rows come from the input schema: the default, its source, as-of date and
 // default version id are read from the field, never copied here.
 // Owner decisions (19 Dec 2026): lists only the assumptions with no field elsewhere (the seven rates and the four
@@ -159,6 +159,10 @@ export function buildAssumptions(store) {
   });
 
   const section = (title, ...kids) => h('section', { class: 'box' }, h('h2', {}, title), ...kids);
+  const deathSection = section('Death of one party',
+    h('p', { class: 'tile-note' }, 'Results show two extra runs, one for each of you dying first. These are the ages they use.'),
+    personGrid(store, updaters, ['death.age']));
+  updaters.push(() => { deathSection.hidden = !store.get('household', 'includeSpouse'); });
   root.append(
     newerBox.el,
     h('section', { class: 'box' },
@@ -166,12 +170,13 @@ export function buildAssumptions(store) {
       h('p', { class: 'tile-note' }, 'The choices come first and the technical items last. The rates and allowances start on their defaults: change one and the results update; Reset puts the default back. A value you set counts as Overridden until you reset it, even if it matches the default. Clearing a box also puts the default back.')),
     section('Pension realisation',
       h('p', { class: 'tile-note' }, 'How each DC pot is taken, and how planned withdrawals are made.'),
-      personGrid(store, updaters, ['dc.method', 'dc.takeLumpSum', 'dc.annuityType']),
+      personGrid(store, updaters, ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife']),
       ...householdGroup(store, updaters, 'strategy')),
     section('State Pension', personGrid(store, updaters, ['statePension.amount'])),
     section('Cash reserve', ...householdGroup(store, updaters, 'reserve')),
     section('Equity release', ...householdGroup(store, updaters, 'equity')),
     section('What-if settings', ...householdGroup(store, updaters, 'whatif')),
+    deathSection,
     section('Rates',
       h('p', { class: 'tile-note' }, 'Enter each rate including inflation. The figure under it is what is left after inflation, before any tax.'),
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Rates' }, hhTable)),

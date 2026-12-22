@@ -1,5 +1,5 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
-// Version 0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
+// Version 0.3, 22 December 2026 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
 import { config } from '../config/config.js';
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
@@ -17,6 +17,31 @@ const youngerOf = (people) => people.reduce((a, b) => (
 
 const agesAt = (people, month) => Object.fromEntries(people.map((p) => [p.id, ageInMonth(p.dob, month)]));
 const be = (id, you = 'are', other = 'is') => (id === 'you' ? you : other);
+export const DEATH_LABEL = { you: 'You die', spouse: 'Spouse dies' };
+
+/**
+ * One tile for each death run (spec 4.17).
+ * @param {Object} deaths analysis/death.js deathRuns output
+ */
+export function deathTiles(inputs, deaths, basis) {
+  return Object.fromEntries(inputs.people.map((p) => {
+    const { age, result } = deaths[p.id], label = DEATH_LABEL[p.id];
+    let tile;
+    if (age === null) tile = { label, value: 'No run', note: 'No ONS life expectancy under 30: enter an age at death on Assumptions', alert: false };
+    else if (!result.death.applied) tile = { label, value: 'No effect', note: `At age ${age}: the model ends for the survivor before this death`, alert: false };
+    else {
+      const gone = result.markers.fundsExhausted;
+      const un = basis === 'today' ? result.unfundedTotal.real : result.unfundedTotal.nominal;
+      tile = {
+        label, alert: gone !== null,
+        value: gone === null ? 'Funds last' : `Exhausted ${shortMonthName(ymOf(gone))}`,
+        note: [`Death at age ${age} (${shortMonthName(ymOf(result.death.month))})`, gone === null ? `to ${shortMonthName(ymOf(result.horizon.endMonth))}` : null,
+          un > 0.5 ? `${gbp(un)} unfunded` : null].filter(Boolean).join(', '),
+      };
+    }
+    return [`death_${p.id}`, tile];
+  }));
+}
 
 /** Contiguous months, from `from`, in which an unfunded shortfall was recorded. */
 function runEnd(monthly, from) {
@@ -37,7 +62,11 @@ function runEnd(monthly, from) {
 export function buildHeadline(inputs, result, basis, analysis = {}) {
   const { people } = inputs;
   const { monthly, markers, horizon } = result;
+  const death = result.death?.applied ? result.death : null;
+  const survivors = death ? people.filter((p) => p.id !== death.person) : people;
   const younger = youngerOf(people);
+  /** Whose age heads a sentence about a month: the younger person, or the survivor once there has been a death. */
+  const leadAt = (m) => (death && m >= death.month ? survivors[0] : younger);
   const basisName = basis === 'today' ? "today's money" : 'actual values';
   const endYm = ymOf(horizon.endMonth);
   const endAges = agesAt(people, horizon.endMonth);
@@ -50,12 +79,13 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     const income = inBasis(((row.flows['income.db'] ?? 0) + (row.flows['income.sp'] ?? 0) + (row.flows['income.annuity'] ?? 0)) * 12, row.priceIndex, basis);
     const outgoings = inBasis(((row.flows['spend.outgoings'] ?? 0) + (row.flows['spend.dated'] ?? 0)) * 12, row.priceIndex, basis);
     const house = inBasis(potSum(row.balances, 'house'), row.balancePriceIndex, basis);
-    const others = people.filter((p) => p.id !== younger.id).map((p) => `${LABEL[p.id]} will be ${ageWords(ages[p.id])}`);
-    const endOthers = people.map((p) => `${LABEL[p.id]} ${be(p.id)} ${ageWords(endAges[p.id])}`);
+    const lead = leadAt(m);
+    const others = (death && m >= death.month ? [] : people.filter((p) => p.id !== lead.id)).map((p) => `${LABEL[p.id]} will be ${ageWords(ages[p.id])}`);
+    const endOthers = survivors.map((p) => `${LABEL[p.id]} ${be(p.id)} ${ageWords(endAges[p.id])}`);
     out.exhausted = {
-      month: m, title: `Funds exhausted at age ${ageWords(ages[younger.id])} (${monthName(ymOf(m))})`,
+      month: m, title: `Funds exhausted at age ${ageWords(ages[lead.id])} (${monthName(ymOf(m))})`,
       text: [
-        people.length > 1 ? `That is the younger person, ${LABEL[younger.id]}. ${others.join('. ')}.` : '',
+        death && m >= death.month ? `That is the survivor, ${LABEL[lead.id]}.` : people.length > 1 ? `That is the younger person, ${LABEL[lead.id]}. ${others.join('. ')}.` : '',
         `At the model end date (${monthName(endYm)}) ${endOthers.join(' and ')}.`,
         `Savings, ISAs and DC pots run out, and guaranteed income (${gbp(income)} a year) no longer covers outgoings of ${gbp(outgoings)} a year.`,
         inputs.household.equityRelease.enabled ? '' : `Equity release is off, so the ${gbpShort(house)} house is not counted as funds.`,
@@ -65,7 +95,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     out.exhausted = null;
     out.lasts = {
       title: `Funds last to the end date (${monthName(endYm)})`,
-      text: `The younger person${people.length > 1 ? `, ${LABEL[younger.id]},` : ''} reaches ${inputs.household.endAge} then. No funds shortfall is modelled before that date.`,
+      text: `${death ? `The survivor, ${LABEL[survivors[0].id]},` : `The younger person${people.length > 1 ? `, ${LABEL[younger.id]},` : ''}`} reaches ${inputs.household.endAge} then. No funds shortfall is modelled before that date.`,
     };
   }
 
@@ -81,7 +111,9 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
 
   // Tiles.
   const first = monthly[0];
-  const retireMonths = people.map((p) => Math.max(horizon.startMonth, monthAtAge(p.dob, p.work.retireAge)));
+  // Someone who dies before their retirement age never retires, so does not set the date.
+  const retiring = people.filter((p) => !(death?.person === p.id && monthAtAge(p.dob, p.work.retireAge) >= death.month));
+  const retireMonths = retiring.map((p) => Math.max(horizon.startMonth, monthAtAge(p.dob, p.work.retireAge)));
   const lastIdx = retireMonths.indexOf(Math.max(...retireMonths));
   const lastRetire = retireMonths[lastIdx];
   let assets = null;
@@ -91,9 +123,11 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     assets = {
       amount: inBasis(sumPots(bal), row ? row.balancePriceIndex : 1, basis),
       house: inBasis(potSum(bal, 'house'), row ? row.balancePriceIndex : 1, basis),
-      who: people[lastIdx].id, month: lastRetire,
+      who: retiring[lastIdx].id, month: lastRetire,
     };
   }
+  const spStart = (p) => statePensionMonth(p.dob, config.tables.statePensionAge);
+  const drawsSp = people.filter((p) => !(death?.person === p.id && spStart(p) >= death.month));
   const yrs = ageInMonth(younger.dob, horizon.startMonth).years;
   const band = decadeKey(yrs);
   out.tiles = {
@@ -113,8 +147,8 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     },
     statePension: {
       label: 'State Pension starts',
-      value: people.map((p) => shortMonthName(ymOf(statePensionMonth(p.dob, config.tables.statePensionAge)))).join(' · '),
-      note: people.map((p) => `${LABEL[p.id]} ${ageInMonth(p.dob, statePensionMonth(p.dob, config.tables.statePensionAge)).years}, ${gbp(p.statePension.amount)} a year`).join(' · ') + " (today's money)",
+      value: drawsSp.map((p) => shortMonthName(ymOf(spStart(p)))).join(' · '),
+      note: drawsSp.map((p) => `${LABEL[p.id]} ${ageInMonth(p.dob, statePensionMonth(p.dob, config.tables.statePensionAge)).years}, ${gbp(p.statePension.amount)} a year`).join(' · ') + " (today's money)",
     },
   };
 
@@ -128,8 +162,10 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     const what = r.mode === 'months' ? `Cash reserve (${r.months} months of outgoings)` : `Cash reserve of ${gbp(r.amount)} (today's money)`;
     notes.push({ kind: 'reserve', text: `${what} breached from ${monthName(ymOf(markers.reserveBreach))}, in ${result.reserveBreachMonths} month${result.reserveBreachMonths === 1 ? '' : 's'} in all.` });
   }
-  if (people.length > 1) {
-    notes.push({ kind: 'couple', text: `Both people are assumed alive to the end date (${monthName(endYm)}, when ${LABEL[younger.id]} reaches ${inputs.household.endAge}). The death of one person is not yet modelled.` });
+  if (death) {
+    notes.push({ kind: 'couple', text: `${DEATH_LABEL[death.person]} at age ${death.age} (${monthName(ymOf(death.month))}) and everything passes to ${LABEL[survivors[0].id]}. This run uses central assumptions only: no scenario range, market fall, goal-seek or survival odds.` });
+  } else if (people.length > 1) {
+    notes.push({ kind: 'couple', text: 'These results assume you both live to the end date. See the You die and Spouse dies results for the effect of an earlier death.' });
   }
   out.notes = notes;
 
@@ -181,7 +217,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
 
   // Warnings (never blocking).
   const warnings = [];
-  const older = people.reduce((a, b) => (endAges[b.id].totalMonths > endAges[a.id].totalMonths ? b : a));
+  const older = survivors.reduce((a, b) => (endAges[b.id].totalMonths > endAges[a.id].totalMonths ? b : a));
   if (endAges[older.id].years > 105) warnings.push(`${LABEL[older.id]} would be ${endAges[older.id].years} at the end date, above 105.`);
   const aa = new Map();
   for (const w of result.warnings.filter((x) => x.code === 'annualAllowance')) (aa.get(w.person) ?? aa.set(w.person, []).get(w.person)).push(w.detail.taxYear);

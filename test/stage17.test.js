@@ -1,0 +1,95 @@
+// test/stage17.test.js — stage 17: death of one party on screen (spec 4.17, 7.2).
+// Version 0.1, 22 December 2026.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+async function page() {
+  const dom = new JSDOM('<!doctype html><div id="app"></div>', { pretendToBeVisual: true });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, Node: dom.window.Node });
+  const { mount } = await import('../src/ui/main.js');
+  const root = dom.window.document.getElementById('app');
+  const store = mount(root, new Date(2026, 11, 21));
+  await new Promise((r) => setTimeout(r, 0));
+  return { root, store, doc: dom.window.document };
+}
+const banner = (root) => root.querySelector('.banner').textContent;
+const tileText = (root) => [...root.querySelectorAll('.tile')].map((t) => t.textContent);
+
+test('results: one tile per death run, a view switch, and a viewed run changes headline, chart, table and CSV', async () => {
+  const { root, store } = await page();
+  await store.loadExample();
+  store.setScreen('results');
+  const tiles = tileText(root);
+  assert.equal(tiles.filter((t) => t.startsWith('You die')).length, 1);
+  assert.equal(tiles.filter((t) => t.startsWith('Spouse dies')).length, 1);
+  const both = { banner: banner(root), csv: store.csvText('annual') };
+  assert.deepEqual([...root.querySelectorAll('.run-switch button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),
+    [['both', 'true', false], ['you', 'false', false], ['spouse', 'false', false]]);
+
+  await store.set('you', 'death.age', 60);
+  root.querySelector('[data-run=you]').click();
+  assert.match(banner(root), /^You die: /);
+  const text = root.textContent;
+  assert.match(text, /You die at age 60 \(June 2036\) and everything passes to Spouse/);
+  assert.doesNotMatch(text, /Sustainable spending£|Earliest retirement|Survival odds on/);
+  assert.equal(root.querySelector('[data-fk=show-band]').disabled, true);
+  assert.equal(tileText(root).filter((t) => /^(You die|Spouse dies)/.test(t)).length, 2);
+  assert.ok(root.querySelector('.chart').textContent.includes('You die'));
+  assert.doesNotMatch(root.querySelector('.key').textContent, /You: State Pension/);
+  assert.match(store.csvFileName('annual'), /-annual-you-die-todays-money-/);
+  assert.notEqual(store.csvText('annual'), both.csv);
+  assert.match(store.csvText('annual'), /\n–\/\d+,/); // no age for the person who has died
+  const monthly = store.csvText('monthly').trim().split('\n');
+  assert.equal(monthly.at(-1).split(',')[3], ''); // You age (years)
+
+  // Back to both alive; switching the spouse off removes the switch and the tiles.
+  root.querySelector('[data-run=both]').click();
+  assert.equal(banner(root), both.banner);
+  root.querySelector('[data-run=spouse]').click();
+  await store.set('household', 'includeSpouse', false);
+  assert.equal(store.viewedRun(), 'both');
+  assert.equal(root.querySelector('.run-switch'), null);
+  assert.ok(!tileText(root).some((t) => /^(You die|Spouse dies)/.test(t)));
+});
+
+test('results: a death after the survivor reaches the end age has no effect and cannot be viewed', async () => {
+  const { root, store } = await page();
+  await store.loadExample();
+  await store.set('you', 'death.age', 120);
+  store.setScreen('results');
+  assert.ok(tileText(root).some((t) => t.startsWith('You die') && t.includes('No effect')));
+  assert.equal(root.querySelector('[data-run=you]').disabled, true);
+});
+
+test('inputs: each new field is on its screen, and shows only with a spouse', async () => {
+  const { root, store, doc } = await page();
+  await store.loadExample();
+  const fields = { savings: 'f-you-db-survivorPct', income: 'f-you-death-serviceMultiple', assumptions: 'f-you-death-age' };
+  for (const [screen, id] of Object.entries(fields)) {
+    store.setScreen(screen);
+    assert.equal(doc.getElementById(id).closest('.field').hidden, false, id);
+  }
+  assert.equal(doc.getElementById('f-you-dc-annuityLife').disabled, true); // drawdown
+  assert.match(doc.getElementById('f-you-death-age').placeholder, /^\d+ \(ONS\)$/);
+  await store.set('you', 'dc.method', 'annuity');
+  assert.equal(doc.getElementById('f-you-dc-annuityLife').disabled, false);
+
+  store.setScreen('outgoings');
+  const share = () => root.querySelector('[aria-label="Household bills, survivor share %"], .out td.share input');
+  assert.equal(root.querySelectorAll('.out td.share input').length, 7);
+  assert.equal(share().placeholder, '70');
+  share().value = '50'; share().dispatchEvent(new window.Event('change'));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(Object.values(store.state.raw.household.survivorShare)[0], 0.5);
+  await store.resetOutgoings();
+  assert.equal(store.state.raw.household.survivorShare, undefined);
+
+  await store.set('household', 'includeSpouse', false);
+  assert.equal(root.querySelectorAll('.out td.share input').length, 0);
+  for (const [screen, id] of Object.entries(fields)) {
+    store.setScreen(screen);
+    const el = doc.getElementById(id);
+    assert.ok(el.closest('.field').hidden || el.closest('section').hidden, id);
+  }
+});

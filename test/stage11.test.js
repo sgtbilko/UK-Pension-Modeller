@@ -41,12 +41,12 @@ test('outgoings screen: shows relevant columns, edits rerun, reset and copy righ
   doc.querySelector('[data-screen=outgoings]').click();
   assert.equal(store.state.screen, 'outgoings');
   const heads = [...root.querySelectorAll('.out thead th')].map((t) => t.textContent.replace('Copy →', ''));
-  assert.deepEqual(heads.slice(0, 3), ['Category', '40s', '50s']); // the spouse (46) is the younger person
+  assert.deepEqual(heads.slice(0, 3), ['Category', 'Survivor share %', '40s']); // the spouse (46) is the younger person
   assert.ok(!heads.includes('20s') && !heads.includes('30s'));
   assert.equal(root.querySelectorAll('.out tbody tr').length, 9); // seven lines, total, monthly
-  const totalCells = () => [...root.querySelectorAll('.out tr.total td')].map((t) => t.textContent);
+  const totalCells = () => [...root.querySelectorAll('.out tr.total td:not(.share)')].map((t) => t.textContent);
   assert.equal(totalCells()[0], '£40,000');
-  assert.equal([...root.querySelectorAll('.out tr.monthly td')][0].textContent, '£3,333');
+  assert.equal([...root.querySelectorAll('.out tr.monthly td:not(.share)')][0].textContent, '£3,333');
 
   const cell = root.querySelector('input[aria-label="Holidays, 40s"]');
   assert.equal(cell.placeholder, '10000'); assert.equal(cell.value, '');

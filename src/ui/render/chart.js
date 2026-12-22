@@ -1,5 +1,5 @@
 // src/ui/render/chart.js — the hand-built SVG chart, tabs, band tick box and colour key (spec 7.2a, 7.3).
-// Version 0.2, 20 December 2026 (stage 14: tab pattern with panel and arrow keys, outlined areas). Earlier: v0.1 (stage 10). Draws what output/chart.js gives it.
+// Version 0.3, 22 December 2026 (stage 17: no scenario range on a death run). Earlier: v0.2, 20 December 2026 (stage 14: tab pattern with panel and arrow keys, outlined areas). Earlier: v0.1 (stage 10). Draws what output/chart.js gives it.
 import { h } from '../dom.js';
 import { LAYERS } from '../../output/chart.js';
 import { gbpShort, monthName } from '../../output/display.js';
@@ -117,11 +117,11 @@ export function renderChart(store, v) {
   const extras = [data.cashGap.length ? h('li', {}, h('span', { class: 'sw', style: { background: '#E5A100', opacity: 0.4 } }), 'Cash gap') : null,
     data.shortfall.length ? h('li', {}, h('span', { class: 'sw', style: { background: '#B42318', opacity: 0.4 } }), 'Unfunded shortfall') : null,
     tab === 'assets' && data.band ? h('li', {}, h('span', { class: 'sw', style: { background: '#1B2333', opacity: 0.25 } }), 'Scenario range (pessimistic to optimistic)') : null];
-  const canBand = !!st.results?.analysis?.band;
+  const canBand = v.run === 'both' && !!st.results?.analysis?.band; // death runs have no scenario range
   return h('section', { class: 'box chart-box' },
     h('div', { class: 'row between' },
       h('div', { role: 'tablist', 'aria-label': 'Chart view', class: 'tabs' }, tabBtn('assets', 'Assets'), tabBtn('income', 'Income and outgoings')),
-      tab === 'assets' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', 'data-fk': 'show-band', checked: st.showBand, disabled: !canBand, onchange: (e) => store.setShowBand(e.target.checked) }), 'Show scenario range') : null),
+      tab === 'assets' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', 'data-fk': 'show-band', checked: st.showBand && canBand, disabled: !canBand, onchange: (e) => store.setShowBand(e.target.checked) }), 'Show scenario range') : null),
     h('div', { role: 'tabpanel', id: 'chart-panel', 'aria-labelledby': `chart-tab-${tab}` },
       svg,
       h('ul', { class: 'key', 'aria-label': 'Colour key' }, items, extras, marks)));

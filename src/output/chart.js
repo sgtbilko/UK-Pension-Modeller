@@ -1,4 +1,4 @@
-// src/output/chart.js — data for the chart (spec 7.2a, 7.3). Version 0.1, 19 December 2026 (stage 10).
+// src/output/chart.js — data for the chart (spec 7.2a, 7.3). Version 0.2, 22 December 2026 (stage 17: death marker). Earlier: v0.1 (stage 10).
 // Plain numbers only: x is a year with a fraction (the start of a month is year + (month - 1) / 12),
 // y is in the chosen basis. The UI draws it.
 import { config } from '../config/config.js';
@@ -55,6 +55,7 @@ export function chartData(inputs, result, basis, analysis = {}) {
   const people = inputs.people, many = people.length > 1;
   const ends = lastRows(monthly);
   const table = yearTable(monthly, basis);
+  const death = result.death?.applied ? result.death : null;
   const points = ends.map((r, i) => {
     const b = r.balances, px = r.balancePriceIndex, v = (n) => inBasis(n, px, basis);
     const layers = {
@@ -70,11 +71,19 @@ export function chartData(inputs, result, basis, analysis = {}) {
   const add = (kind, month, text, colour) => { if (month >= horizon.startMonth && month < horizon.endMonth) marks.push({ kind, month, x: xOf(month), text, colour }); };
   for (const p of people) {
     const who = many ? `${LABEL[p.id]}: ` : '';
-    add('retire', monthAtAge(p.dob, p.work.retireAge), `${who}retires`, '#1B2333');
-    add('dcAccess', dcAccessMonth(p), `${who}DC access`, '#2F4B7C');
-    if (p.db.amount > 0) add('db', dbPayStart(p, horizon.startMonth), `${who}DB starts`, '#5B6577');
-    add('sp', statePensionMonth(p.dob, config.tables.statePensionAge), `${who}State Pension`, '#0B6E6E');
+    // Nothing of a dead person's own happens after the death; their DB pension still starts, for the survivor.
+    const died = death?.person === p.id;
+    const own = (month) => !died || month < death.month;
+    const retire = monthAtAge(p.dob, p.work.retireAge), access = dcAccessMonth(p), sp = statePensionMonth(p.dob, config.tables.statePensionAge);
+    if (own(retire)) add('retire', retire, `${who}retires`, '#1B2333');
+    if (own(access)) add('dcAccess', access, `${who}DC access`, '#2F4B7C');
+    if (p.db.amount > 0) {
+      const db = dbPayStart(p, horizon.startMonth);
+      add('db', db, own(db) ? `${who}DB starts` : `${who}DB survivor pension`, '#5B6577');
+    }
+    if (own(sp)) add('sp', sp, `${who}State Pension`, '#0B6E6E');
   }
+  if (death) add('death', death.month, death.person === 'you' ? 'You die' : 'Spouse dies', '#1B2333');
   const release = monthly.find((r) => (r.flows['property.release'] ?? 0) > 0 || (r.flows['ltm.draw'] ?? 0) > 0);
   if (release) add('release', release.month, 'Equity release', '#7A4E9E');
   if (markers.reserveBreach !== null) add('reserve', markers.reserveBreach, 'Reserve breached', '#E0703A');

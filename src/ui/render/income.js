@@ -7,7 +7,7 @@ import { h } from '../dom.js';
 export function buildIncome(store) {
   const updaters = [];
   const el = h('div', { class: 'results' },
-    box('Work and contributions', personGrid(store, updaters, ['work.salary', 'work.eeContrib', 'work.erContrib', 'work.bonus', 'work.bonusToPension'])),
+    box('Work and contributions', personGrid(store, updaters, ['work.salary', 'work.eeContrib', 'work.erContrib', 'work.bonus', 'work.bonusToPension', 'death.serviceMultiple'])),
     box('This tax year so far (optional)', personGrid(store, updaters, ['soFar.income', 'soFar.taxPaid'])));
   return { el, update: (st) => updaters.forEach((u) => u(st)) };
 }

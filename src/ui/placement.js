@@ -1,4 +1,4 @@
-// src/ui/placement.js — which input field is on which screen (spec 7.2, owner, 20 December 2026). Version 0.1, 21 December 2026 (stage 15).
+// src/ui/placement.js — which input field is on which screen (spec 7.2, owner, 20 December 2026). Version 0.2, 22 December 2026 (stage 17: death-of-one-party fields placed). Earlier: v0.1 (stage 15).
 // Data, so a test can walk the schema and the page and check that every field is on exactly one screen.
 // Paths are as in the input schema (schema/inputs.js). A path ending in '.' stands for every field beneath it.
 
@@ -19,26 +19,23 @@ export const PLACEMENT = {
   },
   income: {
     household: [],
-    person: ['work.salary', 'work.eeContrib', 'work.erContrib', 'work.bonus', 'work.bonusToPension', 'soFar.income', 'soFar.taxPaid'],
+    person: ['work.salary', 'work.eeContrib', 'work.erContrib', 'work.bonus', 'work.bonusToPension', 'soFar.income', 'soFar.taxPaid', 'death.serviceMultiple'],
   },
   outgoings: {
-    household: ['outgoingsTable.', 'datedItems', 'datedItems.'],
+    household: ['outgoingsTable.', 'survivorShare.', 'datedItems', 'datedItems.'],
     person: [],
   },
   savings: {
     household: ['house.value'],
     person: ['savings.taxable', 'savings.cashIsa', 'savings.sharesIsa', 'isaUsedThisYear', 'dc.pot',
-      'db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap'],
+      'db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap', 'db.survivorPct'],
   },
   assumptions: {
     household: ['strategy.drawdown', 'reserve.', 'equityRelease.', 'whatIf.', 'rates.', 'startMonth', 'endAge'],
-    person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'statePension.amount', 'allowances.', 'minPensionAge'],
+    person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'statePension.amount', 'allowances.', 'minPensionAge'],
   },
   results: { household: [], person: [] },
 };
-
-/** Stage 16 fields (spec 4.17): in the engine and the settings file; their screen controls are built in stage 17. */
-export const AWAITING_SCREEN = ['dc.annuityLife', 'db.survivorPct', 'death.age', 'death.serviceMultiple', 'survivorShare.'];
 
 /** UI-only settings in the schema that are not input fields on any screen (the display switch is in the header). */
 export const NOT_ON_A_SCREEN = ['display.basis'];

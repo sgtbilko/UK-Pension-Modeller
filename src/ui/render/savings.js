@@ -8,7 +8,7 @@ export function buildSavings(store) {
   const updaters = [];
   const el = h('div', { class: 'results' },
     box('Savings and DC pension', personGrid(store, updaters, ['savings.taxable', 'savings.cashIsa', 'savings.sharesIsa', 'isaUsedThisYear', 'dc.pot'])),
-    box('Defined benefit pension', personGrid(store, updaters, ['db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap'])),
+    box('Defined benefit pension', personGrid(store, updaters, ['db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap', 'db.survivorPct'])),
     box('House', householdField(store, updaters, 'house.value')));
   return { el, update: (st) => updaters.forEach((u) => u(st)) };
 }

@@ -1,5 +1,5 @@
 // src/output/table.js — the year-by-year table, 22 columns, household totals (spec 4.11, 7.2a, 7.4).
-// Version 0.1, 18 December 2026 (stage 9). Flows are summed month by month in the chosen basis
+// Version 0.2, 22 December 2026 (stage 17: no age for a person who has died). Earlier: v0.1 (stage 9). Flows are summed month by month in the chosen basis
 // (each month divided by its own price index for today's money); balances are year-end figures.
 import { inBasis } from './display.js';
 
@@ -43,7 +43,7 @@ const potTotal = (balances, pot) => Object.entries(balances)
  * @param {'today'|'actual'} basis
  * @returns {Object[]} one object per tax year, keyed as COLUMNS
  */
-export function yearTable(monthly, basis) {
+export function yearTable(monthly, basis, death = null) {
   const years = new Map();
   for (const r of monthly) {
     const y = years.get(r.taxYear) ?? { taxYear: r.taxYear, sums: {} };
@@ -64,7 +64,7 @@ export function yearTable(monthly, basis) {
     const b = last.balances, px = last.balancePriceIndex;
     const bal = (pot) => inBasis(potTotal(b, pot), px, basis);
     return {
-      age: Object.values(last.ages).map((a) => a.years).join('/'),
+      age: Object.entries(last.ages).map(([id, a]) => (death?.person === id && last.month >= death.month ? '–' : a.years)).join('/'),
       taxYear, ...sums,
       taxable: bal('taxable'), cashIsa: bal('cashIsa'), sharesIsa: bal('sharesIsa'), dc: bal('dc'),
       ltm: -bal('ltm') || 0, house: bal('house'),

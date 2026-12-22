@@ -1,4 +1,4 @@
-// src/output/csv.js — annual and monthly CSV files (spec 4.11, 7.4, 10 "Exports"). Version 0.1, 20 December 2026 (stage 14).
+// src/output/csv.js — annual and monthly CSV files (spec 4.11, 7.4, 10 "Exports"). Version 0.2, 22 December 2026 (stage 17: death runs leave the dead person's age blank). Earlier: v0.1 (stage 14).
 // Pure functions: engine rows in, text out. The display basis is applied here, the same way as the on-screen table.
 // Annual CSV: the 22 on-screen columns, household totals, whole pounds. Monthly CSV: one row per month, wide;
 // household columns, then per-person columns (You, Spouse) that add up to them exactly (each person's figure is rounded to the penny, the household figure is their sum).
@@ -22,8 +22,8 @@ const pounds = (n) => Math.round(n) || 0;
 const pence = (n) => Math.round(n * 100) / 100 || 0;
 
 /** Annual CSV: the on-screen table's columns and labels, whole pounds, household totals. Ends with a newline. */
-export function annualCsv(monthly, basis) {
-  const rows = yearTable(monthly, basis);
+export function annualCsv(monthly, basis, death = null) {
+  const rows = yearTable(monthly, basis, death);
   const out = [line(COLUMNS.map((c) => c.label))];
   for (const r of rows) {
     out.push(line(COLUMNS.map((c) => (c.align === 'left' ? r[c.key] : pounds(r[c.key] ?? 0)))));
@@ -76,7 +76,7 @@ const refs = (r, type) => r.refs?.[type] ?? {};
  * @param {Object[]} monthly detail-mode rows from the engine
  * @param {'today'|'actual'} basis
  */
-export function monthlyCsv(inputs, monthly, basis) {
+export function monthlyCsv(inputs, monthly, basis, death = null) {
   const ids = inputs.people.map((p) => p.id);
   const items = inputs.household.datedItems ?? [];
   const head = ['Month', 'Tax year', 'Price index', ...ids.flatMap((id) => [`${personName(id)} age (years)`, `${personName(id)} age (months)`])];
@@ -95,7 +95,7 @@ export function monthlyCsv(inputs, monthly, basis) {
     const kb = (v) => pence(inBasis(v, r.balancePriceIndex, basis)); // balances are month-end figures
     const hh = (type) => r.flows[type] ?? 0;
     const cells = [`${y}-${String(m).padStart(2, '0')}`, r.taxYear, Math.round(r.priceIndex * 1e6) / 1e6,
-      ...ids.flatMap((id) => [r.ages[id].years, r.ages[id].months])];
+      ...ids.flatMap((id) => (death?.person === id && r.month >= death.month ? ['', ''] : [r.ages[id].years, r.ages[id].months]))];
     const cat = refs(r, 'spend.outgoings'), dated = refs(r, 'spend.dated');
     // Totals are the sums of the rounded columns beside them, so each group adds up exactly.
     const catCells = CATEGORIES.map((c) => k(cat[c.id] ?? 0)), itemCells = items.map((it) => k(dated[it.id] ?? 0));

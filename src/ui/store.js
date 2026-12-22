@@ -1,13 +1,14 @@
-// src/ui/store.js — the one store (architecture 8). Version 0.5, 21 December 2026 (stage 15: six screens, no collapsible cards or panel). Earlier: v0.4 (stage 13: save, load, pinned older defaults, update to current defaults), v0.3 (stage 11), v0.2 (stage 10), v0.1 (stage 9).
+// src/ui/store.js — the one store (architecture 8). Version 0.6, 22 December 2026 (stage 17: death runs and the view switch). Earlier: v0.5, 21 December 2026 (stage 15: six screens, no collapsible cards or panel). Earlier: v0.4 (stage 13: save, load, pinned older defaults, update to current defaults), v0.3 (stage 11), v0.2 (stage 10), v0.1 (stage 9).
 // Holds the raw (save-file shaped) inputs, the display basis, the last results and the current screen.
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
-import { buildHeadline } from '../output/headline.js';
+import { buildHeadline, deathTiles } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
 import { annualCsv, monthlyCsv } from '../output/csv.js';
 import { chartData } from '../output/chart.js';
 import { runWhatIf } from '../analysis/whatif.js';
+import { deathRuns } from '../analysis/death.js';
 import { config } from '../config/config.js';
 import { relevantBands } from '../output/bands.js';
 import { screenOf } from './placement.js';
@@ -42,6 +43,7 @@ export function createStore(now = new Date()) {
     raw: blankInputs(now), basis: 'today',
     touched: new Set(), errors: [], status: 'blank', results: null, message: null,
     chartTab: 'assets', showBand: false,
+    viewRun: 'both',        // 'both' (both alive), or 'you' / 'spouse': the death run in which that person dies
     screen: 'about',        // about, income, outgoings, savings, assumptions or results; the page opens on About you (spec 7.2)
     spousePrompt: false,    // banner shown each time the spouse switch goes on, until dismissed (owner, 19 Dec 2026)
     pins: new Map(),        // key → { dv }: fields kept at an older saved default after a load (spec 7.6); the value is in raw
@@ -54,7 +56,7 @@ export function createStore(now = new Date()) {
   const listeners = new Set();
   let runId = 0;
   function clearLoadState(keepPins = false) {
-    s.touched = new Set(); s.spousePrompt = false; s.loadReport = null; s.loadError = null; s.saveNote = null; s.lastUpdate = null; s.updatePreview = null;
+    s.viewRun = 'both'; s.touched = new Set(); s.spousePrompt = false; s.loadReport = null; s.loadError = null; s.saveNote = null; s.lastUpdate = null; s.updatePreview = null;
     if (!keepPins) s.pins = new Map();
   }
   const targetOf = (raw, scope) => (scope === 'household' ? raw.household : raw.people.find((p) => p.id === scope));
@@ -103,7 +105,8 @@ export function createStore(now = new Date()) {
       const result = await runModel(inputs, { mode: 'detail' });
       if (id !== runId) return; // a newer run started
       const analysis = runWhatIf(inputs, result); // extra summary runs; the main results are not touched
-      s.results = { inputs, result, analysis };
+      const deaths = deathRuns(inputs); // null without a spouse
+      s.results = { inputs, result, analysis, deaths };
       s.status = 'done'; s.message = null;
     } catch (e) {
       if (id !== runId) return;
@@ -131,6 +134,13 @@ export function createStore(now = new Date()) {
     },
     get: (scope, path) => getPath(scope === 'household' ? s.raw.household : person(scope), path),
     setBasis(b) { s.basis = b; emit(); },
+    /** Chooses which run Results shows. */
+    setViewRun(id) { s.viewRun = id; emit(); },
+    /** The death run being viewed: its id, or 'both' when the choice is not available. */
+    viewedRun() {
+      const d = s.results?.deaths?.[s.viewRun];
+      return d?.result?.death?.applied ? s.viewRun : 'both';
+    },
     setChartTab(t) { s.chartTab = t; emit(); },
     setShowBand(on) { s.showBand = on; emit(); },
     setScreen(name) { s.screen = name; emit(); },
@@ -151,7 +161,8 @@ export function createStore(now = new Date()) {
     /** Puts the default back in every cell of the table (hidden columns too). */
     resetOutgoings() {
       delete s.raw.household.outgoingsTable;
-      for (const k of [...s.pins.keys()]) if (k.startsWith('household.outgoingsTable.')) s.pins.delete(k);
+      delete s.raw.household.survivorShare;
+      for (const k of [...s.pins.keys()]) if (k.startsWith('household.outgoingsTable.') || k.startsWith('household.survivorShare.')) s.pins.delete(k);
       return run();
     },
     /** Copies one column's values (as shown) into every visible column to its right. */
@@ -189,12 +200,14 @@ export function createStore(now = new Date()) {
     /** The annual or monthly CSV as text, in the chosen display basis, or null when there are no results (spec 7.4). */
     csvText(kind) {
       if (!s.results) return null;
-      const { inputs, result } = s.results;
-      return kind === 'monthly' ? monthlyCsv(inputs, result.monthly, s.basis) : annualCsv(result.monthly, s.basis);
+      const { inputs } = s.results;
+      const id = this.viewedRun(), result = id === 'both' ? s.results.result : s.results.deaths[id].result;
+      return kind === 'monthly' ? monthlyCsv(inputs, result.monthly, s.basis, result.death) : annualCsv(result.monthly, s.basis, result.death);
     },
     csvFileName(kind, at = new Date()) {
       const p = (n) => String(n).padStart(2, '0');
-      return `uk-retirement-model-${kind}-${s.basis === 'today' ? 'todays-money' : 'actual-values'}-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}.csv`;
+      const run = { both: '', you: '-you-die', spouse: '-spouse-dies' }[this.viewedRun()];
+      return `uk-retirement-model-${kind}${run}-${s.basis === 'today' ? 'todays-money' : 'actual-values'}-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}.csv`;
     },
     /** Called after the file has been handed to the browser to download. */
     noteSaved(fileName) { s.saveNote = { fileName }; emit(); },
@@ -232,10 +245,15 @@ export function createStore(now = new Date()) {
     /** Headline and table in the chosen basis, or null when there are no results. */
     view() {
       if (!s.results) return null;
-      const { inputs, result, analysis } = s.results;
+      const { inputs, deaths } = s.results;
+      const id = this.viewedRun(), both = id === 'both';
+      const result = both ? s.results.result : deaths[id].result;
+      const analysis = both ? s.results.analysis : {}; // death runs use central assumptions only
+      const headline = buildHeadline(inputs, result, s.basis, analysis);
+      if (deaths) Object.assign(headline.tiles, deathTiles(inputs, deaths, s.basis));
       return {
-        inputs, result, headline: buildHeadline(inputs, result, s.basis, analysis), table: yearTable(result.monthly, s.basis),
-        chart: chartData(inputs, result, s.basis, s.showBand ? analysis : {}),
+        inputs, result, run: id, deaths, headline, table: yearTable(result.monthly, s.basis, result.death),
+        chart: chartData(inputs, result, s.basis, both && s.showBand ? analysis : {}),
       };
     },
   };

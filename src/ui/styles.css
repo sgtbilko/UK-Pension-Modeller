@@ -116,3 +116,11 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .pgrid.one{grid-template-columns:minmax(0,1fr);max-width:520px}.pgrid.one .pcol{display:none}
 .pcol{grid-column:auto;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5B6577}
 .box > .field{max-width:520px}
+
+/* Stage 17: death-run view switch and survivor share column */
+.run-switch{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid #7F8899;border-radius:10px;background:#fff;align-self:flex-start}
+.run-switch button{min-height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:#3B4456;font-weight:600;font-size:13px;cursor:pointer}
+.run-switch button[aria-pressed=true]{background:#0F2A33;color:#fff;font-weight:800}
+.run-switch button:disabled{color:#8A93A3;cursor:not-allowed}
+.out td.share,.out th.share{border-right:1px solid #DDE1E8}
+.out td.share input{width:72px}

@@ -121,14 +121,13 @@ test('example couple: each retirement month and State Pension month is after the
 // ---- Step B: the screens ----
 import { JSDOM } from 'jsdom';
 import { HOUSEHOLD_FIELDS } from '../src/schema/inputs.js';
-import { SCREENS, screenOf, NOT_ON_A_SCREEN, AWAITING_SCREEN } from '../src/ui/placement.js';
+import { SCREENS, screenOf, NOT_ON_A_SCREEN } from '../src/ui/placement.js';
 
 test('placement: every input field in the schema is on exactly one screen, and the order is About you, Income, Outgoings, Savings, Assumptions, Results', () => {
   assert.deepEqual(SCREENS.map((s) => s.label), ['About you', 'Income', 'Outgoings', 'Savings', 'Assumptions', 'Results']);
   const stray = [];
-  const later = (path) => AWAITING_SCREEN.some((p) => (p.endsWith('.') ? path.startsWith(p) : path === p)); // stage 17
-  for (const f of PERSON_FIELDS) if (!screenOf('you', f.path) && !later(f.path)) stray.push(`person ${f.path}`);
-  for (const f of HOUSEHOLD_FIELDS) if (!screenOf('household', f.path) && !NOT_ON_A_SCREEN.includes(f.path) && !later(f.path)) stray.push(`household ${f.path}`);
+  for (const f of PERSON_FIELDS) if (!screenOf('you', f.path)) stray.push(`person ${f.path}`);
+  for (const f of HOUSEHOLD_FIELDS) if (!screenOf('household', f.path) && !NOT_ON_A_SCREEN.includes(f.path)) stray.push(`household ${f.path}`);
   assert.deepEqual(stray, []);
   // the agreed placements
   const at = (scope, path) => screenOf(scope, path);

@@ -1,13 +1,23 @@
 // src/ui/render/fields.js — the shared field builder for every input screen (spec 7.2, architecture 7).
-// Version 0.1, 21 December 2026 (stage 15; the field definitions and row builder moved here from panel.js, ids, labels, hints
+// Version 0.2, 22 December 2026 (stage 17: death-of-one-party fields). Earlier: v0.1, 21 December 2026 (stage 15; the field definitions and row builder moved here from panel.js, ids, labels, hints
 // and warnings unchanged). One field row is built once and updated in place, so typing is never interrupted. The same
 // builder gives the "Newer default available" badge, the error and warning lines and the lock notes everywhere.
 // Which field is on which screen is data in ../placement.js; the screens pick their definitions from here by path.
 import { h } from '../dom.js';
+import { monthIndex } from '../../core/clock.js';
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
+import { lifeExpectancyAge } from '../../analysis/death.js';
 
 const MONEY = 'money', AGE = 'age', PCT = 'percent', SELECT = 'select', BOOL = 'bool';
 const YESNO = [[true, 'Yes'], [false, 'No']];
+/** Fields that only matter for a couple are hidden while the spouse switch is off. */
+const withSpouse = (eff, store) => !!store.get('household', 'includeSpouse');
+
+/** The ONS life expectancy used when the age at death is blank, or null when it cannot be worked out. */
+function onsAge(store, scope) {
+  const dob = store.get(scope, 'dob'), sex = store.get(scope, 'sex'), start = store.get('household', 'startMonth');
+  return dob && sex && start ? lifeExpectancyAge({ dob, sex }, monthIndex(start.y, start.m)) : null;
+}
 
 const defaultOf = (scope, path) => (scope === 'household' ? HOUSEHOLD_FIELDS : PERSON_FIELDS).find((f) => f.path === path)?.default;
 /** The value the model will use: what was entered, else the default. */
@@ -29,6 +39,7 @@ export const PERSON_CARDS = [
       warn: (e) => (e('work.bonus') > 0 && e('work.bonusToPension') > 0
         ? 'The pension share is treated as salary sacrifice (no income tax, and no NI until 5 April 2029). From 6 April 2029 only the first £2,000 a year of salary sacrifice is free of NI. This depends on your employer offering salary sacrifice.' : ''),
     }],
+    ['death.serviceMultiple', 'Death-in-service lump sum (times salary)', 'number', 'Paid to the survivor on a death before retirement, tax free.', { show: withSpouse }],
   ] },
   { id: 'retire', title: 'Retirement choices', fields: [
     ['work.retireAge', 'Retirement age', AGE],
@@ -43,6 +54,14 @@ export const PERSON_CARDS = [
       options: [['level', 'Level'], ['linked', 'Inflation-linked']],
       lock: (e) => (e('dc.method') === 'annuity' ? null : { value: e('dc.annuityType'), note: 'Only used with an annuity.' }),
     }],
+    ['dc.annuityLife', 'Annuity: single or joint life', SELECT, 'Joint life pays the survivor 50%.', {
+      options: [['joint', 'Joint life'], ['single', 'Single life']], show: withSpouse,
+      lock: (e) => (e('dc.method') === 'annuity' ? null : { value: e('dc.annuityLife'), note: 'Only used with an annuity.' }),
+    }],
+    ['death.age', 'Age at death in the death run', AGE, 'Blank means ONS life expectancy. The main results are not changed.', {
+      show: withSpouse,
+      placeholder: (store, scope) => { const a = onsAge(store, scope); return a === null ? '' : `${a} (ONS)`; },
+    }],
   ] },
   { id: 'db', title: 'Defined benefit pension', fields: [
     ['db.amount', 'DB pension (£ a year, today\'s money)', MONEY, 'As payable at the scheme\'s normal pension age.'],
@@ -56,6 +75,7 @@ export const PERSON_CARDS = [
     ['db.earlyReductionPct', 'Reduction for each year taken early (%)', PCT],
     ['db.revalCap', 'Cap on revaluation before payment (%)', PCT, 'Blank means none (full inflation).'],
     ['db.increaseCap', 'Cap on increases in payment (%)', PCT, 'Blank means none (full inflation).'],
+    ['db.survivorPct', 'DB survivor pension (%)', PCT, 'Share paid to the survivor after a death.', { show: withSpouse }],
   ] },
   { id: 'soFar', title: 'This tax year so far (optional)', fields: [
     ['soFar.income', 'Taxable income so far this tax year (£)', MONEY, 'From 6 April to the day before the model start. Used only to place this year\'s income in the right tax bands.'],
@@ -151,7 +171,8 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
   };
   updaters.push((st) => {
     const lock = opts.lock ? opts.lock(eff) : null;
-    wrap.hidden = opts.show ? !opts.show(eff) : false;
+    wrap.hidden = opts.show ? !opts.show(eff, store) : false;
+    if (opts.placeholder) input.placeholder = opts.placeholder(store, scope);
     if (lock) { input.value = String(lock.value); input.disabled = true; lockNote.textContent = lock.note; }
     else { if (document.activeElement !== input) input.value = show(); input.disabled = false; lockNote.textContent = ''; }
     const pinned = store.isPinned(scope, path);
