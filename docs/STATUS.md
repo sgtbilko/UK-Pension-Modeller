@@ -150,4 +150,4 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 
-Stage 17 started 22 December 2026: design questions being asked.
+Stage 17 not started (owner, 22 December 2026): waiting for the go-ahead.
