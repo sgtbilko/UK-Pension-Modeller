@@ -69,6 +69,10 @@ export const PERSON_FIELDS = [
   P('dc.method', 'enum', { values: ['drawdown', 'annuity'] }),
   P('dc.takeLumpSum', 'bool'),
   P('dc.annuityType', 'enum', { values: ['level', 'linked'] }),
+  P('dc.annuityLife', 'enum', { values: ['single', 'joint'] }), // joint needs a living spouse (spec 4.17)
+  P('db.survivorPct', 'fraction'),
+  P('death.age', 'age', { nullable: true, min: 0, max: 130 }), // used only by the death runs
+  P('death.serviceMultiple', 'number'),
   P('db.amount', 'money'),
   P('db.npa', 'age', { min: 0, max: 120 }),
   P('db.startAge', 'age', { nullable: true, min: 0, max: 120 }),
@@ -129,6 +133,7 @@ export const HOUSEHOLD_FIELDS = [
   H('whatIf.enabled.survival', 'bool'),
   H('display.basis', 'enum', { values: ['today', 'actual'] }), // UI only, not passed to the engine
   ...DECADES.flatMap((dec) => CATEGORIES.map((c) => H(`outgoingsTable.${dec}.${c.id}`, 'money'))),
+  ...CATEGORIES.map((c) => H(`survivorShare.${c.id}`, 'fraction')), // share of each outgoings line after a death
   H('datedItems', 'list'),
 ];
 

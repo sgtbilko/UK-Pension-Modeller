@@ -1,5 +1,5 @@
 // src/engine/phases/cashPool.js — phase 6 (spec 7.5 step 6; 3.1a, 3.1c, 4.1, 4.10, 4.16).
-// Version 0.8, 20 December 2026 (stage 14: outgoings posted per category for the monthly CSV). Earlier: v0.7 (stage 7: surplus routed across both people, spec 4.13 rule 4).
+// Version 0.9, 21 December 2026 (stage 16: survivor outgoings and inherited pot). Earlier: v0.8, 20 December 2026 (stage 14: outgoings posted per category for the monthly CSV). Earlier: v0.7 (stage 7: surplus routed across both people, spec 4.13 rule 4).
 import { CASH_ACCOUNT } from '../../model/accounts.js';
 import { addIncome } from '../../model/state.js';
 import { dcAccessMonth, splitWithdrawal, taxFreeLeft } from '../../rules/dc.js';
@@ -7,6 +7,7 @@ import { fund, reserveAmount, reserveCash } from '../../strategy/funding.js';
 import { routeHousehold } from '../../strategy/routing.js';
 import { doRelease, facilityRoomNow, MIN_RELEASE_AGE, saleAgeReached, saleStillPossible, youngestYears } from '../release.js';
 import { extraTax } from './tax.js';
+import { holderOf, living } from '../death.js';
 
 const EPS = 1e-6;       // smallest amount posted
 const HALF_P = 0.005;   // below this a shortfall or balance counts as nothing for the markers
@@ -25,9 +26,12 @@ export function monthOutgoings(state, ctx) {
   const { household: h, people } = ctx.inputs;
   const m = state.month;
   const price = ctx.index.price.at(m);
-  const column = h.outgoingsTable[decadeKey(youngestYears(people, m))];
-  const byCategory = Object.fromEntries(Object.entries(column).map(([k, v]) => [k, v / 12 * price]));
-  const table = Object.values(column).reduce((a, b) => a + b, 0) / 12 * price;
+  // After a death the column follows the survivor's age and each line is scaled (spec 4.17).
+  const alive = living(state, people);
+  const column = h.outgoingsTable[decadeKey(youngestYears(alive, m))];
+  const share = (k) => (alive.length < people.length ? h.survivorShare[k] : 1);
+  const byCategory = Object.fromEntries(Object.entries(column).map(([k, v]) => [k, v * share(k) / 12 * price]));
+  const table = Object.entries(column).reduce((a, [k, v]) => a + v * share(k), 0) / 12 * price;
   const dated = [];
   for (const it of h.datedItems) {
     const due = it.type === 'oneoff' ? m === it.startMonth : m >= it.startMonth && m <= it.endMonth;
@@ -46,14 +50,14 @@ function setMarkers(state, ctx, balances) {
   const { household: h, people } = ctx.inputs;
   const m = state.month;
   const er = h.equityRelease;
-  const age = youngestYears(people, m);
+  const age = youngestYears(living(state, people), m);
   // Release is locked until the younger person is 55 (and until a set trigger age).
   const ageLocked = age < MIN_RELEASE_AGE || (er.trigger === 'age' && age < er.triggerAge);
   const open = er.enabled && h.house.value > 0 && !state.household.downsized && !state.household.sold;
   // A facility at its limit is no further release; a downsize or sale waits only for the age or a shortfall.
   const releasePossible = open && (er.mode === 'ltm' ? ageLocked || facilityRoomNow(state, ctx) > HALF_P : true);
   const houseLocked = releasePossible && ageLocked;
-  const dcLocked = people.some((p) => balances[`${p.id}:dc`] > HALF_P && m < dcAccessMonth(p));
+  const dcLocked = living(state, people).some((p) => balances[`${p.id}:dc`] > HALF_P && m < dcAccessMonth(p));
   const potsEmpty = ctx.accounts.ids.filter((id) => !id.startsWith('household:')).every((id) => balances[id] <= HALF_P);
 
   const markers = state.household.markers;
@@ -77,15 +81,21 @@ export function cashPool(state, ctx) {
   for (const d of out.dated) post(CASH_ACCOUNT, 'ext:spend', d.amount, 'spend.dated', 'household', d.id);
 
   const reserve = reserveAmount(ctx.inputs.household.reserve, out.regular, price);
-  const person = (id) => ctx.inputs.people.find((p) => p.id === ctx.accounts.ownerOf(id));
-  const parts = (id, gross) => splitWithdrawal(gross, taxFreeLeft(person(id), state.persons[person(id).id].lifetime.lumpSumUsed));
+  const holder = (id) => holderOf(state, ctx, ctx.accounts.ownerOf(id));
+  const person = (id) => ctx.inputs.people.find((p) => p.id === holder(id));
+  const isInherited = (id) => state.persons[ctx.accounts.ownerOf(id)].status.dead === true;
+  // An inherited pot is wholly tax free or wholly taxable, and uses no lump sum allowance (spec 4.17).
+  const parts = (id, gross) => {
+    if (isInherited(id)) return ctx.death.taxFree ? { taxFree: gross, taxable: 0 } : { taxFree: 0, taxable: gross };
+    return splitWithdrawal(gross, taxFreeLeft(person(id), state.persons[person(id).id].lifetime.lumpSumUsed));
+  };
   const oneOffCost = out.total - out.regular;
 
   /** Funds a shortfall of `need` in tier order. Changes nothing, so it can also be a dry run. */
   const runFund = (need) => {
     const request = {
       balances, accounts: ctx.accounts, reserve, facilityRoom: facilityRoomNow(state, ctx),
-      eligible: (id, tier) => tier <= 3 || (tier === 4 && state.persons[person(id).id].status.dcAccessed),
+      eligible: (id, tier) => tier <= 3 || (tier === 4 && (isInherited(id) || state.persons[person(id).id].status.dcAccessed)),
     };
     // The part of a DC draw that pays for a one-off cost is not scaled up in the first-year estimate
     // (spec 4.2): it is the taxable income above what would be drawn without the one-off items.
@@ -126,16 +136,16 @@ export function cashPool(state, ctx) {
         facility.principal += d.amount;
         continue;
       }
-      post(d.from, CASH_ACCOUNT, d.amount, 'fund.withdraw', d.owner);
+      post(d.from, CASH_ACCOUNT, d.amount, 'fund.withdraw', holder(d.from));
       if (ctx.accounts.typeOf(d.from) !== 'dc') continue;
-      const s = state.persons[d.owner];
+      const s = state.persons[holder(d.from)];
       const { taxFree, taxable } = parts(d.from, d.amount);
       const oneOff = oneOffPart(d.from, taxable); // before the allowance used is updated
-      s.lifetime.lumpSumUsed += taxFree;
+      if (!isInherited(d.from)) s.lifetime.lumpSumUsed += taxFree;
       addIncome(s, { nonSavings: taxable - oneOff });
       addIncome(s, { nonSavings: oneOff, oneOff: true });
       s.ytd.taxCharged += d.tax;
-      post(CASH_ACCOUNT, 'ext:tax', d.tax, 'tax.income', d.owner);
+      post(CASH_ACCOUNT, 'ext:tax', d.tax, 'tax.income', holder(d.from));
     }
     balances = res.balances;
     if (res.unmet > EPS) {
@@ -146,7 +156,7 @@ export function cashPool(state, ctx) {
       if (res.unmet > HALF_P) setMarkers(state, ctx, balances);
     }
   } else if (net > EPS) {
-    const split = routeHousehold(net, ctx.inputs.people, (id) => state.persons[id].ytd);
+    const split = routeHousehold(net, living(state, ctx.inputs.people), (id) => state.persons[id].ytd);
     for (const [id, parts] of Object.entries(split)) {
       for (const [type, amount] of Object.entries(parts)) {
         post(CASH_ACCOUNT, `${id}:${type}`, amount, 'route.surplus', id);

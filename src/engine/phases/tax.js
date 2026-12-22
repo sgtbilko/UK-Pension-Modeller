@@ -1,5 +1,5 @@
 // src/engine/phases/tax.js — phase 5 (spec 4.2, 7.5 step 5): cumulative income tax and monthly NI per person.
-// Version 0.5, 21 December 2026 (stage 15: no pre-start pension income).
+// Version 0.6, 21 December 2026 (stage 16: year of death). Earlier: v0.5 (stage 15).
 // In March the cumulative figure uses the full year's allowances and bands, so that month's charge is the
 // true-up to the exact annual liability. A refund is a negative charge.
 import { monthOfTaxYear, taxYearStart } from '../../core/clock.js';
@@ -16,7 +16,7 @@ const EPS = 1e-6;
  * estimate from the average regular income of the modelled months (one-off items are not scaled).
  * No pension is received in those earlier months (spec 3.0a, stage 15).
  */
-export function taxDueToDate({ ytd, soFar, rules, month, startMonth }) {
+export function taxDueToDate({ ytd, soFar, rules, month, startMonth, lastAlive = month }) {
   const n = monthOfTaxYear(month);
   const earlier = taxYearStart(month) === taxYearStart(startMonth) ? monthOfTaxYear(startMonth) - 1 : 0;
   const modelled = { nonSavings: ytd.nonSavingsIncome, savings: ytd.savingsIncome };
@@ -27,7 +27,8 @@ export function taxDueToDate({ ytd, soFar, rules, month, startMonth }) {
   // Income so far is treated as non-savings income.
   if (soFar.income !== null && soFar.taxPaid !== null) return bill({ nonSavings: soFar.income, savings: 0 }) - soFar.taxPaid;
 
-  const scale = earlier / (n - earlier);
+  // After a death the estimate is scaled from the months lived, not the months since.
+  const scale = earlier / (monthOfTaxYear(Math.min(month, lastAlive)) - earlier);
   const estimate = { nonSavings: (ytd.regularNonSavings - ytd.pensionIncome) * scale,
     savings: ytd.regularSavings * scale };
   const before = estimate.nonSavings + estimate.savings;
@@ -55,7 +56,10 @@ export function tax(state, ctx) {
   };
   for (const p of ctx.inputs.people) {
     const s = state.persons[p.id];
-    const due = taxDueToDate({ ytd: s.ytd, soFar: p.soFar, rules, month: m, startMonth: ctx.horizon.startMonth });
+    // The year of death keeps the full year's allowance, so refunds follow month by month to March.
+    const lastAlive = s.status.dead && taxYearStart(ctx.death.month - 1) === taxYearStart(m) ? ctx.death.month - 1 : m;
+    const due = s.status.dead && taxYearStart(ctx.death.month - 1) !== taxYearStart(m) ? s.ytd.taxCharged
+      : taxDueToDate({ ytd: s.ytd, soFar: p.soFar, rules, month: m, startMonth: ctx.horizon.startMonth, lastAlive });
     post(due - s.ytd.taxCharged, 'ext:tax', 'tax.income', p.id);
     s.ytd.taxCharged = due;
 

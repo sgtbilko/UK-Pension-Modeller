@@ -7,7 +7,7 @@ import { STATE_PENSION_AGE, SDLT, ANNUITY, LTV } from './tables.js';
 import { LIFE_TABLES } from './lifeTables.js';
 import { PERSON_DEFAULTS, HOUSEHOLD_DEFAULTS, DATED_ITEM_DEFAULTS } from './defaults.js';
 
-export const CONFIG_VERSION = 'cfg-2026-12-13';
+export const CONFIG_VERSION = 'cfg-2026-12-21';
 
 export const config = Object.freeze({
   version: CONFIG_VERSION,

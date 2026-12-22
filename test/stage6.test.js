@@ -38,14 +38,14 @@ test('annuity at 78: lump sum 25% is mandatory, the rest buys at the age-75 rate
   const res = run(annuityInputs({ pot: 200000, method: 'annuity' }));
   near(flow(res, PURCHASE, 'dc.lumpSum'), 50000);
   near(flow(res, PURCHASE, 'dc.annuityPurchase'), 150000);
-  near(flow(res, PURCHASE, 'income.annuity'), 150000 * 0.08828 / 12);
+  near(flow(res, PURCHASE, 'income.annuity'), 150000 * 0.10208 / 12);
   near(row(res, PURCHASE).balances['you:dc'], 0);
-  near(flow(res, M(2043, 6), 'income.annuity'), 150000 * 0.08828 / 12); // level: no rise
+  near(flow(res, M(2043, 6), 'income.annuity'), 150000 * 0.10208 / 12); // level: no rise
 });
 
 test('annuity inflation-linked: linked rate, rising each April from the purchase month', () => {
   const res = run(annuityInputs({ pot: 200000, method: 'annuity', annuityType: 'linked' }, { ...ZERO, inflation: 0.025 }));
-  const first = 150000 * 0.06845 / 12;
+  const first = 150000 * 0.07763 / 12;
   near(flow(res, PURCHASE, 'income.annuity'), first);
   near(flow(res, M(2041, 3), 'income.annuity'), first);
   near(flow(res, M(2041, 4), 'income.annuity'), first * 1.025 ** (10 / 12));
@@ -57,9 +57,9 @@ test('annuity: the lump sum is always taken and the rest buys the annuity (tax-f
 });
 
 test('annuity income is taxable', () => {
-  const res = run(annuityInputs({ pot: 400000, method: 'annuity' })); // 300,000 × 8.828% = 26,484 a year
+  const res = run(annuityInputs({ pot: 400000, method: 'annuity' })); // 300,000 × 10.208% = 30,624 a year
   const tax = res.monthly.filter((r) => r.taxYear === '2041-42').reduce((s, r) => s + (r.flows['tax.income'] ?? 0), 0);
-  near(tax, (26484 - 12570) * 0.2, 1);
+  near(tax, (30624 - 12570) * 0.2, 1);
 });
 
 // ---- Lifetime mortgage ----------------------------------------------------------------------------

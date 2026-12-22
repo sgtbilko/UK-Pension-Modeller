@@ -1,5 +1,5 @@
 // src/engine/phases/income.js — phase 3 (spec 7.5 step 3; 4.4, 4.7, 4.9, 4.12).
-// Version 0.6, 15 December 2026 (stage 6: annuity income).
+// Version 0.7, 21 December 2026 (stage 16: survivor DB and annuity). Earlier: v0.6 (stage 6).
 // Interest on taxable savings stays in the pot.
 import { isApril, monthOfTaxYear } from '../../core/clock.js';
 import { aprilRef, dbRef } from '../../core/indices.js';
@@ -28,13 +28,27 @@ export function annuityIn(p, s, ctx, month) {
   return a.amount * up / 12;
 }
 
+/** What the survivor receives from the dead partner's DB pension and joint-life annuity in a month. */
+export function survivorBenefits(state, ctx, month) {
+  const d = ctx.death;
+  if (!d || !state.persons[d.person].status.dead) return { db: 0, annuity: 0 };
+  const p = ctx.inputs.people.find((q) => q.id === d.person);
+  const s = state.persons[p.id];
+  return {
+    // Paid from the date the deceased's pension started or would have started (owner).
+    db: pensionsIn(p, ctx, month).db * p.db.survivorPct,
+    annuity: s.status.annuity?.joint ? annuityIn(p, s, ctx, month) * ctx.tables.annuity.jointSurvivorShare : 0,
+  };
+}
+
 /** Pension income still to come after this month in the same tax year, including any starting later. */
-export function pensionsToCome(p, ctx, month) {
+export function pensionsToCome(p, ctx, month, state) {
   const last = Math.min(month + 12 - monthOfTaxYear(month), ctx.horizon.endMonth - 1);
   let total = 0;
   for (let m = month + 1; m <= last; m++) {
     const { db, sp } = pensionsIn(p, ctx, m);
     total += db + sp;
+    if (state && p.id === ctx.death?.survivor) total += survivorBenefits(state, ctx, m).db;
   }
   return total;
 }
@@ -79,6 +93,19 @@ function work(p, state, ctx, post) {
   }
 }
 
+/** Pays the survivor's benefits. The annuity share is tax free if the death was before 75. */
+function inherited(state, ctx, post) {
+  if (!ctx.death) return;
+  const { survivor, taxFree } = ctx.death;
+  const s = state.persons[survivor];
+  const { db, annuity } = survivorBenefits(state, ctx, state.month);
+  post('ext:income', CASH_ACCOUNT, db, 'income.db', survivor);
+  post('ext:income', CASH_ACCOUNT, annuity, 'income.annuity', survivor);
+  const taxable = db + (taxFree ? 0 : annuity);
+  addIncome(s, { nonSavings: taxable });
+  s.ytd.pensionIncome += taxable;
+}
+
 /** DB and State Pension: taxable, no NI (spec 4.2). */
 function pensions(p, state, ctx, post) {
   const s = state.persons[p.id];
@@ -109,8 +136,10 @@ export function income(state, ctx) {
     post(id, 'ext:growth', -amount, 'growth', owner);
   }
   for (const p of ctx.inputs.people) {
+    if (state.persons[p.id].status.dead) continue;
     if (!state.persons[p.id].status.retired) work(p, state, ctx, post);
     pensions(p, state, ctx, post);
   }
+  inherited(state, ctx, post);
   return postings;
 }

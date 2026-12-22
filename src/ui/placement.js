@@ -37,6 +37,9 @@ export const PLACEMENT = {
   results: { household: [], person: [] },
 };
 
+/** Stage 16 fields (spec 4.17): in the engine and the settings file; their screen controls are built in stage 17. */
+export const AWAITING_SCREEN = ['dc.annuityLife', 'db.survivorPct', 'death.age', 'death.serviceMultiple', 'survivorShare.'];
+
 /** UI-only settings in the schema that are not input fields on any screen (the display switch is in the header). */
 export const NOT_ON_A_SCREEN = ['display.basis'];
 

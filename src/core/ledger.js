@@ -1,5 +1,5 @@
 // src/core/ledger.js — posting ledger (spec 6; architecture 3.4).
-// Version 0.6, 20 December 2026 (stage 14: month totals by posting ref, withdrawals by account). Earlier: v0.5 (stage 9: month withdrawals by pot type). Earlier: v0.4 (stage 7: month totals by owner). Earlier: 'growth' and tax totals are net (stage 3).
+// Version 0.7, 21 December 2026 (stage 16: death posting types). Earlier: v0.6, 20 December 2026 (stage 14: month totals by posting ref, withdrawals by account). Earlier: v0.5 (stage 9: month withdrawals by pot type). Earlier: v0.4 (stage 7: month totals by owner). Earlier: 'growth' and tax totals are net (stage 3).
 // The only code that changes balances. Balances are derived from postings.
 
 /** Stable posting types: extend only by adding. */
@@ -8,7 +8,7 @@ export const POSTING_TYPES = new Set([
   'contrib.employee', 'contrib.employer', 'contrib.sacrifice', 'tax.income', 'tax.ni', 'tax.trueup',
   'spend.outgoings', 'spend.dated', 'spend.residential', 'route.surplus', 'fund.withdraw',
   'dc.planned', 'dc.lumpSum', 'dc.annuityPurchase', 'isa.topup', 'growth', 'ltm.draw', 'ltm.interest',
-  'property.release', 'property.costs', 'unfunded',
+  'property.release', 'property.costs', 'unfunded', 'death.transfer', 'death.inService',
 ]);
 
 export const isExternal = (id) => id.startsWith('ext:');

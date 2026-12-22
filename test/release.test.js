@@ -10,11 +10,11 @@ const bands = SDLT.byEffectiveFrom[0].bands;
 const costs = { fixed: 5000, pct: 0.015 };
 
 test('annuity: table ages, interpolation by month, age 78 uses the age-75 rate', () => {
-  assert.equal(annuityRate(65 * 12, 'level', ANNUITY), 7483);
-  near(annuityRate(62 * 12 + 6, 'level', ANNUITY), 7201);
-  near(annuityRate(57 * 12 + 6, 'linked', ANNUITY), 4337.5);
-  assert.equal(annuityRate(78 * 12, 'level', ANNUITY), 8828);
-  near(annuityAnnual(200000, 78 * 12, 'linked', ANNUITY), 13690);
+  assert.equal(annuityRate(65 * 12, 'level', ANNUITY), 8176);
+  near(annuityRate(62 * 12 + 6, 'level', ANNUITY), 7791);
+  near(annuityRate(57 * 12 + 6, 'linked', ANNUITY), 4700);
+  assert.equal(annuityRate(78 * 12, 'level', ANNUITY), 10208);
+  near(annuityAnnual(200000, 78 * 12, 'linked', ANNUITY), 15526);
 });
 
 test('LTV: none before 55, single and joint tables, last row held', () => {

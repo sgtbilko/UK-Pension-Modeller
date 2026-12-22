@@ -1,7 +1,10 @@
 // src/engine/release.js — equity release helpers for the events and cash pool phases (spec 4.10).
-// Version 0.1, 15 December 2026 (stage 6). The sums are in rules/equityRelease.js; this applies them to the state.
+// Version 0.1, 15 December 2026 (stage 6). v0.2, 21 December 2026 (stage 16: ages and LTV table follow the living).
+// The sums are in rules/equityRelease.js; this applies them to the state.
 import { ageInMonth } from '../core/clock.js';
 import { facilityRoom, maxLtv, downsize, fullSale } from '../rules/equityRelease.js';
+
+import { living } from './death.js';
 
 const EPS = 1e-6;
 const HOUSE = 'household:house';
@@ -14,7 +17,7 @@ export const youngestYears = (people, month) => Math.min(...people.map((p) => ag
 /** How much more the lifetime mortgage facility may lend now: principal ≤ max LTV for the younger person's age × house value. */
 export function facilityRoomNow(state, ctx) {
   const { equityRelease: er } = ctx.inputs.household;
-  const { people } = ctx.inputs;
+  const people = living(state, ctx.inputs.people);
   if (!er.enabled || er.mode !== 'ltm') return 0;
   const age = youngestYears(people, state.month);
   if (age < MIN_RELEASE_AGE || (er.trigger === 'age' && age < er.triggerAge)) return 0;
@@ -31,7 +34,7 @@ export const saleStillPossible = (state, ctx) => {
 /** Age trigger reached for a downsize or full sale (no earlier than 55). */
 export const saleAgeReached = (state, ctx) => {
   const { equityRelease: er } = ctx.inputs.household;
-  const age = youngestYears(ctx.inputs.people, state.month);
+  const age = youngestYears(living(state, ctx.inputs.people), state.month);
   return age >= MIN_RELEASE_AGE && (er.trigger === 'auto' || age >= er.triggerAge);
 };
 

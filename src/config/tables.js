@@ -1,5 +1,5 @@
 // src/config/tables.js — reference tables (State Pension age, SDLT, annuity, LTV).
-// Version 0.2, 10 December 2026 (stage 0; life tables moved to lifeTables.js). Data only: no logic.
+// Version 0.3, 21 December 2026 (stage 16: annuity rates refreshed, joint life added). Earlier: v0.2 (stage 0). Data only: no logic.
 
 /** State Pension age under current legislation (Pensions Acts 1995, 2007, 2011, 2014). Dates are {y, m, d}. */
 export const STATE_PENSION_AGE = {
@@ -43,18 +43,22 @@ export const SDLT = {
   laterYears: 'Bands held flat in cash terms (no announced change).',
 };
 
-/** Annuity rates per £100,000 of pot, healthy single life. Ages above 75 use the 75 rate (owner). */
+/** Annuity rates per £100,000 of pot, healthy life. Ages above 75 use the 75 rate (owner). */
 export const ANNUITY = {
-  source: { url: 'https://www.legalandgeneral.com/retirement/pension-annuity/best-annuity-rates/', asOf: '2026-11-23' },
-  note: 'Not re-checked in stage 0 (not on the section 9 list). Linear interpolation by age in years and months.',
+  source: { url: 'https://www.pensionbible.co.uk/guides/annuity-rates-uk', asOf: '2026-12-10' },
+  note: 'Hargreaves Lansdown published examples dated 10 Dec 2026, read through a third-party site (owner, stage 16: all rates refreshed). '
+    + 'level: single, no guarantee. linked: single, RPI, 5-year guarantee. jointLevel: 50% joint, no guarantee, partner 3 years younger '
+    + '(used whatever the real age gap). jointLinked is an ESTIMATE (none published): linked × jointLevel / level. '
+    + 'Linear interpolation by age in years and months.',
   perHundredThousand: [
-    { age: 55, level: 6580, linked: 4116 },
-    { age: 60, level: 6919, linked: 4559 },
-    { age: 65, level: 7483, linked: 5186 },
-    { age: 70, level: 8027, linked: 5857 },
-    { age: 75, level: 8828, linked: 6845 },
+    { age: 55, level: 7049, linked: 4503, jointLevel: 6687, jointLinked: 4272 },
+    { age: 60, level: 7406, linked: 4897, jointLevel: 7072, jointLinked: 4676 },
+    { age: 65, level: 8176, linked: 5631, jointLevel: 7616, jointLinked: 5245 },
+    { age: 70, level: 8916, linked: 6503, jointLevel: 8226, jointLinked: 6000 },
+    { age: 75, level: 10208, linked: 7763, jointLevel: 9143, jointLinked: 6953 },
   ],
   holdAbove: 75,
+  jointSurvivorShare: 0.5,
 };
 
 /** Lifetime mortgage maximum loan-to-value by age (L&G Interest Roll Up, issue 26/08/2026). */

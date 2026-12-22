@@ -1,9 +1,28 @@
 # STATUS — UK Retirement Model build
 
-Updated 21 December 2026 (stage 15 built). Spec v1.1 (built), build plan v0.14, architecture note v0.8.
+Updated 22 December 2026 (stage 16 built). Spec v1.2, build plan v0.15, architecture note v0.9.
 
 ## Current stage
-**Stage 15 (pre-retirement scope and input screens): built, tests pass, waiting for owner confirmation before stage 16 (death of one party, spec 11a).** `node --test`: **235 tests, 235 pass** (15 new in `test/stage15.test.js`). `dist/index.html` is rebuilt. Build with `npm install` then `node build.js`.
+**Stage 16 (death of one party: engine, inputs, annuity rates; spec 4.17): built, tests pass, waiting for owner confirmation before stage 17 (screens and results).** `node --test`: **254 tests, 254 pass** (19 new in `test/stage16.test.js`). `dist/index.html` is rebuilt.
+
+## What stage 16 added
+- `engine/death.js`, `analysis/death.js` (`deathRuns`, `lifeExpectancyAge`); death event, survivor income, inherited pot, survivor outgoings, single LTV table and survivor's age; `horizon(inputs, survivorId)`; posting types `death.transfer`, `death.inService`.
+- New inputs: `dc.annuityLife`, `db.survivorPct`, `death.age`, `death.serviceMultiple`, `survivorShare.<line>`. **They have no screen fields yet** (`AWAITING_SCREEN` in `ui/placement.js`); stage 17 adds them.
+- **Changes to existing results:** annuity rates refreshed, and an annuity for a couple is now joint life by default. It cannot be switched to single life on screen until stage 17 (a saved settings file can set it). Drawdown results are unchanged.
+- Older settings files load with the new fields listed as defaulted (format stays 1). Test fixtures gained the new entries; annuity figures in `release` and `stage6` tests updated.
+
+## Readings I chose in stage 16 (please confirm or correct)
+1. An inherited pot is drawn **only for shortfalls**: the fill-personal-allowance withdrawals come from the survivor's own pot only.
+2. A joint-life annuity paid to the survivor is tax free if the death was before 75; a DB survivor pension is always taxable.
+3. The deceased's tax is refunded month by month to March (full year's allowance).
+4. Inherited ISAs use none of the survivor's ISA allowance.
+5. Life expectancy is measured from the model start and rounded to the nearest year; under 30 there is no default.
+6. Death-in-service is salary only (not bonus), grown with salary growth; no lump sum and death benefit allowance check.
+7. Inherited withdrawals use none of the survivor's lump sum allowance.
+8. Joint rates assume a partner three years younger whatever the real gap; joint RPI rates are estimated; the figures came through a third-party site.
+
+## Next
+Only if the owner has confirmed: stage 17 (death of one party, screens and results; build plan section 3), asking anything undecided first.
 
 ## Publishing
 **Publishing (owner, 21 December 2026):** the app is published to both `dist/index.html` on `main` and GitHub Pages (https://sgtbilko.github.io/UK-Pension-Modeller/). `.github/workflows/pages.yml` runs on every push to `main`: it runs the tests, builds from `src/` and deploys only if they pass.
@@ -125,13 +144,10 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 1. Spec 4.13 rule 11 and the regression test amended (spec v0.22): equality with a zero spouse holds within one person's ISA allowance a year and savings allowances.
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
-## Next
-Only if the owner has confirmed: stage 15 (pre-retirement scope and input screens, build plan stage 15). There are no open design points. After stage 15, and only if the owner has confirmed: stage 16 (death of one party, spec 11a), beginning with its grouped design questions.
-
 ## Other open items
 - Revisit the outgoings table defaults at the end of the build (owner, 14 Dec). **The build is now finished, so this is due.**
-- Annuity rates (23 Nov 2026) not re-checked.
+- Annuity rates were refreshed on 21 December 2026 (see stage 16).
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 
-Stopped: waiting for owner confirmation to start stage 15 (docs committed to main, code untouched).
+Stopped: waiting for owner confirmation to start stage 17.
