@@ -1,5 +1,5 @@
 // src/engine/phases/record.js — phase 9 (spec 7.5 step 9).
-// Version 0.5, 20 December 2026 (stage 14: refs and withdrawals by account). Earlier: v0.4 (stage 9: withdrawals by pot type). Earlier: v0.3 (stage 7: per-person flows). Earlier: summary-mode rows carry all flows since the previous row.
+// Version 0.6, 22 December 2026 (month-end price index for balances). Earlier: v0.5, 20 December 2026 (stage 14: refs and withdrawals by account). Earlier: v0.4 (stage 9: withdrawals by pot type). Earlier: v0.3 (stage 7: per-person flows). Earlier: summary-mode rows carry all flows since the previous row.
 import { isMarch, ageInMonth } from '../../core/clock.js';
 
 /**
@@ -30,7 +30,8 @@ export function record(state, ctx) {
     month: state.month,
     taxYear: state.taxYear,
     ages: Object.fromEntries(ctx.inputs.people.map((p) => [p.id, ageInMonth(p.dob, state.month)])),
-    priceIndex: ctx.index.price.at(state.month),
+    priceIndex: ctx.index.price.at(state.month), // this month's prices: for flows
+    balancePriceIndex: ctx.index.price.at(state.month + 1), // prices at the month end: for balances
     balances: state.ledger.balances(),
     flows: state.pendingFlows,
     flowsByOwner: state.pendingByOwner, // you, spouse, household: add up to `flows`

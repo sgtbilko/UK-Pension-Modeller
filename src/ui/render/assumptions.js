@@ -1,5 +1,5 @@
 // src/ui/render/assumptions.js — the Assumptions screen (spec 3.2, 5.2, 7.2a item 4).
-// Version 0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
+// Version 0.4, 22 December 2026 (after-inflation figure under each rate). Earlier: v0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
 // so that typing is never interrupted. Rows come from the input schema: the default, its source, as-of date and
 // default version id are read from the field, never copied here.
 // Owner decisions (19 Dec 2026): lists only the assumptions with no field elsewhere (the seven rates and the four
@@ -36,6 +36,10 @@ export const PERSON_ASSUMPTIONS = [
 
 const fieldOf = (scope, path) => (scope === 'household' ? HOUSEHOLD_FIELDS : PERSON_FIELDS).find((f) => f.path === path);
 const monthYear = (iso) => { const [y, m] = String(iso).split('-'); return ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m] + ' ' + y; };
+/** A rate after inflation: (1 + rate) / (1 + inflation) − 1. */
+export const afterInflation = (rate, inflation) => (1 + rate) / (1 + inflation) - 1;
+const pct1 = (v) => `${v < -0.0005 ? '−' : ''}${Math.abs(v * 100).toFixed(1)}%`;
+
 const shown = (kind, v) => (kind === 'pct' ? `${toPct(v)}%` : gbp(v));
 
 /** One editable cell: input, status badge and Reset button. Returns the element and registers an updater. */
@@ -118,7 +122,21 @@ export function buildAssumptions(store) {
 
   const hhRows = HOUSEHOLD_ASSUMPTIONS.map((a) => {
     const f = fieldOf('household', a[0]);
-    return h('tr', {}, h('th', { scope: 'row', class: 'left' }, a[1]), h('td', {}, cell(store, updaters, 'household', a)), srcCell(f, a[3]));
+    const value = cell(store, updaters, 'household', a);
+    if (a[0] !== 'rates.inflation') {
+      // What the rate is worth once prices are taken out (owner, 22 December 2026).
+      const real = h('span', { class: 'real', id: `a-household-${a[0].replace(/\./g, '-')}-real` });
+      value.append(real);
+      const input = value.querySelector('input');
+      input.setAttribute('aria-describedby', `${input.getAttribute('aria-describedby')} ${real.id}`);
+      updaters.push(() => {
+        const rate = store.get('household', a[0]) ?? f.default;
+        const inflation = store.get('household', 'rates.inflation') ?? fieldOf('household', 'rates.inflation').default;
+        const v = afterInflation(rate, inflation);
+        real.textContent = Number.isFinite(v) && inflation > -1 ? `After inflation: ${pct1(v)} a year` : '';
+      });
+    }
+    return h('tr', {}, h('th', { scope: 'row', class: 'left' }, a[1]), h('td', {}, value), srcCell(f, a[3]));
   });
   const hhTable = h('table', { class: 'out assump' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'left' }, 'Assumption'), h('th', { scope: 'col', class: 'left' }, 'Value (%)'), h('th', { scope: 'col', class: 'left' }, 'Source or basis'))),
@@ -154,7 +172,9 @@ export function buildAssumptions(store) {
     section('Cash reserve', ...householdGroup(store, updaters, 'reserve')),
     section('Equity release', ...householdGroup(store, updaters, 'equity')),
     section('What-if settings', ...householdGroup(store, updaters, 'whatif')),
-    section('Rates', h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Rates' }, hhTable)),
+    section('Rates',
+      h('p', { class: 'tile-note' }, 'Enter each rate including inflation. The figure under it is what is left after inflation, before any tax.'),
+      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Rates' }, hhTable)),
     section('Allowances and ages',
       h('p', { class: 'tile-note' }, 'The allowances are one value for each person, held flat in cash terms to April 2031 and then rising with inflation. Spouse values are kept while the spouse switch is off.'),
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Allowances' }, personTable),

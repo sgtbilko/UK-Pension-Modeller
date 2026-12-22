@@ -92,6 +92,7 @@ export function monthlyCsv(inputs, monthly, basis) {
   for (const r of monthly) {
     const k = (v) => pence(inBasis(v, r.priceIndex, basis));
     const { y, m } = ymOf(r.month);
+    const kb = (v) => pence(inBasis(v, r.balancePriceIndex, basis)); // balances are month-end figures
     const hh = (type) => r.flows[type] ?? 0;
     const cells = [`${y}-${String(m).padStart(2, '0')}`, r.taxYear, Math.round(r.priceIndex * 1e6) / 1e6,
       ...ids.flatMap((id) => [r.ages[id].years, r.ages[id].months])];
@@ -101,10 +102,10 @@ export function monthlyCsv(inputs, monthly, basis) {
     cells.push(...catCells, pence(catCells.reduce((a, b) => a + b, 0)), ...itemCells, pence(itemCells.reduce((a, b) => a + b, 0)),
       k(hh('route.surplus')), k(hh('property.release')), k(hh('property.costs')), k(hh('ltm.draw')),
       k(hh('ltm.interest')), k(hh('unfunded')),
-      k(-(r.balances['household:ltm'] ?? 0)), k(r.balances['household:house'] ?? 0),
+      kb(-(r.balances['household:ltm'] ?? 0)), kb(r.balances['household:house'] ?? 0),
       k(r.flowsByOwner?.household?.growth ?? 0));
     // Each person's figure is rounded to the penny first; the household column is the sum of those, so the columns add up exactly.
-    const perPerson = ids.map((id) => PERSON_MEASURES.map((ms) => k(ms.get(r, id))));
+    const perPerson = ids.map((id) => PERSON_MEASURES.map((ms) => (ms.balance ? kb : k)(ms.get(r, id))));
     cells.push(...PERSON_MEASURES.map((_, i) => pence(perPerson.reduce((s, col) => s + col[i], 0))));
     for (const col of perPerson) cells.push(...col);
     out.push(line(cells));

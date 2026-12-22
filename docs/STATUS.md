@@ -2,6 +2,9 @@
 
 Updated 22 December 2026 (stage 16 built). Spec v1.2, build plan v0.15, architecture note v0.9.
 
+## Latest change (22 December 2026, between stages 16 and 17)
+After the owner's review of inflation: today's-money balances are now divided by the month-end price index (they were about 0.2% too high), and the Assumptions Rates table shows each rate after inflation. `node --test`: **257 tests, 257 pass** (`test/inflation.test.js` is new). `dist/index.html` is rebuilt. Stage 17 has not been started.
+
 ## Current stage
 **Stage 16 (death of one party: engine, inputs, annuity rates; spec 4.17): built, tests pass, waiting for owner confirmation before stage 17 (screens and results).** `node --test`: **254 tests, 254 pass** (19 new in `test/stage16.test.js`). `dist/index.html` is rebuilt.
 

@@ -86,7 +86,7 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .acell{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.acell input{width:110px}
 .badge{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
 .badge.def{background:#EEF0F4;color:#5B6577}.badge.over{background:#E3F1F0;color:#0B5555}
-.acell .err{flex-basis:100%}
+.acell .err,.acell .real{flex-basis:100%}.acell .real{font-size:12px;color:#5B6577}
 
 /* Stage 13: save, load and newer defaults */
 .lab{display:flex;flex-wrap:wrap;align-items:center;gap:6px}

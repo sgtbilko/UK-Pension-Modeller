@@ -61,7 +61,7 @@ export function yearTable(monthly, basis) {
     y.last = r; years.set(r.taxYear, y);
   }
   return [...years.values()].map(({ taxYear, sums, last }) => {
-    const b = last.balances, px = last.priceIndex;
+    const b = last.balances, px = last.balancePriceIndex;
     const bal = (pot) => inBasis(potTotal(b, pot), px, basis);
     return {
       age: Object.values(last.ages).map((a) => a.years).join('/'),

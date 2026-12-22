@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Inflation fix and after-inflation figures (22 December 2026):** after the owner's review of the inflation treatment. Fixed: today's-money **balances** were about 0.2% too high at 2.5% inflation, because a month-end balance was divided by the price index at the start of the month (`record.js` v0.6 adds `balancePriceIndex`; used by the table, chart, headline and monthly CSV). Flows, markers and the engine's results are unchanged. New: the Assumptions Rates table shows each rate after inflation (`assumptions.js` v0.4), the owner's choice over entering rates as inflation plus a margin. New `test/inflation.test.js`; 257 tests.
+
 **Stage 16 (22 December 2026, build), spec v1.2, build plan v0.15, architecture note v0.9:** death of one party in the engine (spec 4.17), designed with the owner on 21 December in grouped question rounds; staged as 16 (engine), 17 (screens and results), 18 (inheritance tax). New inputs (annuity single or joint life, DB survivor %, age at death, death-in-service multiple, survivor share per outgoings line). Annuity rates refreshed for single life and added for joint life 50% (joint RPI estimated); **results with an annuity change**. New `engine/death.js`, `analysis/death.js`, `test/stage16.test.js`; 254 tests.
 
 **Publishing (21 December 2026, no code change):** owner rule: publish to both `dist/index.html` on `main` and GitHub Pages. The owner added `.github/workflows/pages.yml`; spec 7.1, the build plan end-of-stage step and `STATUS.md` now record the rule. GitHub Pages replaces the private app artifact (owner, 21 December 2026).

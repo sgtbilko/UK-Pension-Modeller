@@ -49,7 +49,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     const m = markers.fundsExhausted, row = byMonth.get(m), ages = agesAt(people, m);
     const income = inBasis(((row.flows['income.db'] ?? 0) + (row.flows['income.sp'] ?? 0) + (row.flows['income.annuity'] ?? 0)) * 12, row.priceIndex, basis);
     const outgoings = inBasis(((row.flows['spend.outgoings'] ?? 0) + (row.flows['spend.dated'] ?? 0)) * 12, row.priceIndex, basis);
-    const house = inBasis(potSum(row.balances, 'house'), row.priceIndex, basis);
+    const house = inBasis(potSum(row.balances, 'house'), row.balancePriceIndex, basis);
     const others = people.filter((p) => p.id !== younger.id).map((p) => `${LABEL[p.id]} will be ${ageWords(ages[p.id])}`);
     const endOthers = people.map((p) => `${LABEL[p.id]} ${be(p.id)} ${ageWords(endAges[p.id])}`);
     out.exhausted = {
@@ -89,8 +89,8 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     const row = lastRetire <= horizon.startMonth ? null : byMonth.get(lastRetire - 1);
     const bal = row ? row.balances : result.opening;
     assets = {
-      amount: inBasis(sumPots(bal), row ? row.priceIndex : 1, basis),
-      house: inBasis(potSum(bal, 'house'), row ? row.priceIndex : 1, basis),
+      amount: inBasis(sumPots(bal), row ? row.balancePriceIndex : 1, basis),
+      house: inBasis(potSum(bal, 'house'), row ? row.balancePriceIndex : 1, basis),
       who: people[lastIdx].id, month: lastRetire,
     };
   }

@@ -56,7 +56,7 @@ export function chartData(inputs, result, basis, analysis = {}) {
   const ends = lastRows(monthly);
   const table = yearTable(monthly, basis);
   const points = ends.map((r, i) => {
-    const b = r.balances, px = r.priceIndex, v = (n) => inBasis(n, px, basis);
+    const b = r.balances, px = r.balancePriceIndex, v = (n) => inBasis(n, px, basis);
     const layers = {
       taxable: v(potTotal(b, 'taxable')), cashIsa: v(potTotal(b, 'cashIsa')), sharesIsa: v(potTotal(b, 'sharesIsa')),
       dc: v(potTotal(b, 'dc')), house: Math.max(0, v(potTotal(b, 'house') + potTotal(b, 'ltm'))),
@@ -86,7 +86,7 @@ export function chartData(inputs, result, basis, analysis = {}) {
     return [{ from: xOf(markers.cashGap), to: xOf(to + 1) }];
   })();
 
-  const band = (o) => lastRows(o.monthly).map((r) => ({ x: xOf(r.month + 1), total: inBasis(total(r.balances), r.priceIndex, basis) }));
+  const band = (o) => lastRows(o.monthly).map((r) => ({ x: xOf(r.month + 1), total: inBasis(total(r.balances), r.balancePriceIndex, basis) }));
   return {
     points, marks, cashGap: gap,
     shortfall: ranges(monthly, (r) => (r.flows.unfunded ?? 0) > 0),
