@@ -658,7 +658,7 @@ The app must let the user **save all settings to a locally held file and load th
 
 **Stage 15: no open items (owner, 20 December 2026).** The seven readings that were proposed are settled and recorded in 3.0a, 7.2, 7.2a and section 8: a strict boundary month; settings format stays 1; the moved fields keep their existing controls, with the section order choices first; a missing required field is listed on Results and its tab is marked; the example couple already satisfies the new rules (You retires in June 2031 and Spouse in 2040 against a January 2027 start, and neither has a DB pension), and a test keeps it so; no new mockup; the tab bar on its own row on a narrow window with the header controls wrapping.
 
-**The death-of-one-party design questions were answered on 21 December 2026** (section 8). Readings chosen during stage 16 that still need the owner's confirmation are listed in `STATUS.md`.
+**The death-of-one-party design questions were answered on 21 December 2026** (section 8). The eight readings chosen during stage 16 (listed in `STATUS.md`) were confirmed on 22 December 2026.
 
 ### Verification tasks for stage 0: done (10 December 2026)
 The results are in sections 4, 5 and 8 and in `src/config/`; the record is in `CHANGELOG.md`. Remaining gaps:

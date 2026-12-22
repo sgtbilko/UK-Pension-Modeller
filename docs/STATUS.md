@@ -11,7 +11,7 @@ Updated 22 December 2026 (stage 16 built). Spec v1.2, build plan v0.15, architec
 - **Changes to existing results:** annuity rates refreshed, and an annuity for a couple is now joint life by default. It cannot be switched to single life on screen until stage 17 (a saved settings file can set it). Drawdown results are unchanged.
 - Older settings files load with the new fields listed as defaulted (format stays 1). Test fixtures gained the new entries; annuity figures in `release` and `stage6` tests updated.
 
-## Readings I chose in stage 16 (please confirm or correct)
+## Readings I chose in stage 16 (confirmed by the owner, 22 December 2026)
 1. An inherited pot is drawn **only for shortfalls**: the fill-personal-allowance withdrawals come from the survivor's own pot only.
 2. A joint-life annuity paid to the survivor is tax free if the death was before 75; a DB survivor pension is always taxable.
 3. The deceased's tax is refunded month by month to March (full year's allowance).
@@ -150,4 +150,4 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
 
-Stopped: waiting for owner confirmation to start stage 17.
+Stage 17 started 22 December 2026: design questions being asked.
