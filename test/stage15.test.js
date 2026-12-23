@@ -216,7 +216,7 @@ test('page: the Spouse column shows only while the switch is on; its values are 
 
 test('page: the style sheet wraps the header controls and lets the tab bar scroll on its own row on narrow windows', () => {
   const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
-  assert.match(css, /\.tabbar\{[^}]*overflow-x:auto/);
+  assert.match(css, /\.screen-tabs\{[^}]*overflow-x:auto/);
   assert.match(css, /max-width:720px\)\{[^\n]*\.pgrid\{grid-template-columns:1fr\}/);
   assert.match(css, /\.top\{[^}]*flex-wrap:wrap/);
 });

@@ -18,6 +18,8 @@ const youngerOf = (people) => people.reduce((a, b) => (
 
 const agesAt = (people, month) => Object.fromEntries(people.map((p) => [p.id, ageInMonth(p.dob, month)]));
 const be = (id, you = 'are', other = 'is') => (id === 'you' ? you : other);
+/** Kinds of note that belong to one run, and are shown in its scenario tile (spec 7.2a). */
+export const SCENARIO_NOTES = ['couple', 'cashGap', 'reserve'];
 export const DEATH_LABEL = { you: 'You die first', spouse: 'Spouse dies first' };
 
 /** Both deaths in a death run, each with age and month (spec 4.17). */
@@ -179,7 +181,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   if (death) {
     notes.push({ kind: 'couple', text: `On the first death everything passes to ${LABEL[survivors[0].id]}. This run uses central assumptions only: no scenario range, market fall, goal-seek or survival odds.` });
   } else if (people.length > 1) {
-    notes.push({ kind: 'couple', text: 'These results assume you both live to the end date. See the You die first and Spouse dies first results for the effect of an earlier death.' });
+    notes.push({ kind: 'couple', text: 'These results assume you both live to the end date.' });
   }
   out.notes = notes;
 

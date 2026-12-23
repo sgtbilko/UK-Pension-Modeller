@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Tab bar switch and tile notes (23 December 2026), spec v1.9:** the display switch moved to the tab bar (Results only); the couple, cash gap and reserve notes moved into the scenario tiles.
+
 **Scenario tiles (23 December 2026), spec v1.8:** the view switch, headline banner and three scenario tiles are now one row of tiles above the graph that choose the run shown.
 
 **Display switch (23 December 2026), spec v1.7:** the today's money / actual values switch moved from the header to the top of Results; salary and contribution labels say today's money and rise with salary growth; a gift's amount label says today's money or pounds given.

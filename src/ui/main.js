@@ -57,7 +57,11 @@ export function mount(root, now = new Date()) {
       if (to === undefined) return;
       e.preventDefault(); store.setScreen(tabs[to].sc.id); tabs[to].btn.focus();
     } }, tabs.map((t) => t.btn));
-  const nav = h('nav', { class: 'tabbar', 'aria-label': 'Screens' }, tablist);
+  // Today's money or actual values: it changes only Results and the CSV files, so it shows on that tab only.
+  const basisBtns = [['today', "Today's money"], ['actual', 'Actual values']].map(([id, label]) => ({ id, label,
+    btn: h('button', { type: 'button', 'data-basis': id, onclick: () => store.setBasis(id) }, label) }));
+  const basisSwitch = h('div', { role: 'group', 'aria-label': 'Display basis', class: 'view-switch' }, basisBtns.map((b) => b.btn));
+  const nav = h('nav', { class: 'tabbar', 'aria-label': 'Screens' }, tablist, basisSwitch);
 
   const main = h('div', { class: 'main' });
   const prompt = h('div', { class: 'note couple prompt', role: 'status' },
@@ -79,6 +83,10 @@ export function mount(root, now = new Date()) {
       const on = st.screen === t.sc.id;
       t.btn.setAttribute('aria-selected', String(on)); t.btn.tabIndex = on ? 0 : -1;
       t.mark.hidden = !missing.has(t.sc.id);
+    }
+    basisSwitch.hidden = st.screen !== 'results';
+    for (const b of basisBtns) {
+      b.btn.setAttribute('aria-pressed', String(st.basis === b.id)); b.btn.textContent = `${st.basis === b.id ? '✓ ' : ''}${b.label}`;
     }
     screens.setAttribute('aria-labelledby', `tab-${st.screen}`);
     prompt.hidden = !st.spousePrompt;

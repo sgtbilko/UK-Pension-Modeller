@@ -27,7 +27,15 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   assert.equal(root.querySelector('.banner'), null);
   // The money-basis switch is on Results, not in the title bar.
   assert.equal(root.querySelector('header [data-basis]'), null);
-  assert.equal(root.querySelectorAll('.results [data-basis]').length, 2);
+  assert.equal(root.querySelectorAll('.tabbar [data-basis]').length, 2);
+  assert.equal(root.querySelector('.tabbar .view-switch').hidden, false);
+  store.setScreen('income');
+  assert.equal(root.querySelector('.tabbar .view-switch').hidden, true);
+  store.setScreen('results');
+  // Each tile carries its own run's notes, so they are not repeated under the graph.
+  assert.match(root.querySelector('.scenario[data-run=both]').textContent, /assume you both live/);
+  assert.match(root.querySelector('.scenario[data-run=spouse]').textContent, /everything passes to You/);
+  assert.equal(root.querySelector('.notes .couple, .notes .reserve, .notes .cashGap'), null);
   assert.equal(tiles.filter((t) => t.startsWith('Spouse dies first')).length, 1);
   const both = { banner: banner(root), csv: store.csvText('annual') };
   assert.deepEqual([...root.querySelectorAll('.scenarios button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),

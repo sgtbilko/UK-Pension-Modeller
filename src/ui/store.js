@@ -3,7 +3,7 @@
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
-import { buildHeadline, deathTiles, ihtView } from '../output/headline.js';
+import { buildHeadline, deathTiles, ihtView, SCENARIO_NOTES } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
 import { annualCsv, monthlyCsv } from '../output/csv.js';
 import { chartData } from '../output/chart.js';
@@ -267,11 +267,17 @@ export function createStore(now = new Date()) {
       const analysis = both ? s.results.analysis : {}; // death runs use central assumptions only
       const headline = buildHeadline(inputs, result, s.basis, analysis);
       // The scenario tiles always show every run, whichever one is being viewed.
-      const overall = both ? headline.tiles.exhausted : buildHeadline(inputs, s.results.result, s.basis).tiles.exhausted;
+      const headlineFor = (run) => (run === id ? headline : buildHeadline(inputs, run === 'both' ? s.results.result : deaths[run].result, s.basis));
+      const linesOf = (hd) => hd.notes.filter((n) => SCENARIO_NOTES.includes(n.kind));
+      const all = headlineFor('both');
+      const overall = { ...all.tiles.exhausted, lines: linesOf(all) };
       delete headline.tiles.exhausted;
       const dead = deaths ? deathTiles(inputs, deaths, s.basis) : {};
       const scenarios = [{ id: 'both', available: true, ...overall },
-        ...(deaths ? inputs.people.map((p) => ({ id: p.id, available: !!deaths[p.id].result?.death?.applied, ...dead[`death_${p.id}`] })) : [])];
+        ...(deaths ? inputs.people.map((p) => {
+          const available = !!deaths[p.id].result?.death?.applied;
+          return { id: p.id, available, ...dead[`death_${p.id}`], lines: available ? linesOf(headlineFor(p.id)) : [] };
+        }) : [])];
       headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
       headline.tiles.iht = headline.iht.tile;
       return {

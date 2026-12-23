@@ -3,7 +3,7 @@
 import { h } from '../dom.js';
 import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
-import { DEATH_LABEL } from '../../output/headline.js';
+import { DEATH_LABEL, SCENARIO_NOTES } from '../../output/headline.js';
 import { renderChart } from './chart.js';
 import { downloadText } from '../download.js';
 import { screenOf, screenLabel } from '../placement.js';
@@ -64,19 +64,13 @@ function scenarioTiles(store, v) {
   const card = (t) => {
     const on = many && v.run === t.id;
     const cls = `scenario${t.alert ? ' alert' : t.good ? ' good' : ''}`;
-    const body = [h('span', { class: 'tile-label' }, `${on ? '✓ ' : ''}${t.label}`), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note)];
+    const body = [h('span', { class: 'tile-label' }, `${on ? '✓ ' : ''}${t.label}`), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note),
+      (t.lines ?? []).map((l) => h('span', { class: `tile-note line ${l.kind}` }, l.text))];
     return many
       ? h('button', { type: 'button', class: cls, 'data-run': t.id, 'data-fk': `run-${t.id}`, 'aria-pressed': String(on), disabled: !t.available, onclick: () => store.setViewRun(t.id) }, body)
       : h('div', { class: cls }, body);
   };
   return h('div', { class: 'scenarios', role: 'group', 'aria-label': many ? 'Choose which scenario the graph and results show' : 'Overall position' }, v.scenarios.map(card));
-}
-
-/** Today's money or actual values, for everything on this screen and the CSV files (spec 7.2). */
-function basisSwitch(store) {
-  const option = (id, label) => h('button', { type: 'button', 'data-basis': id, 'data-fk': `basis-${id}`, 'aria-pressed': String(store.state.basis === id),
-    onclick: () => store.setBasis(id) }, `${store.state.basis === id ? '✓ ' : ''}${label}`);
-  return h('div', { role: 'group', 'aria-label': 'Display basis', class: 'view-switch' }, option('today', "Today's money"), option('actual', 'Actual values'));
 }
 
 /** @returns {HTMLElement} */
@@ -86,14 +80,15 @@ export function renderResults(store) {
   if (!v) { root.append(placeholder(st)); return root; }
   const { headline: hd, table: rows } = v;
   const ex = hd.exhausted;
-  root.append(h('div', { class: 'switches' }, basisSwitch(store)));
   root.append(scenarioTiles(store, v));
   const title = ex ? ex.title : hd.lasts.title;
   root.append(h('div', { class: 'scenario-detail' }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), h('p', {}, ex ? ex.text : hd.lasts.text)));
   root.append(renderChart(store, v));
   root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
-  if (hd.warnings.length || hd.notes.length) {
-    root.append(h('div', { class: 'notes' }, [...hd.warnings.map((t) => ({ kind: 'warn', text: t })), ...hd.notes]
+  // The couple, cash gap and reserve notes are in the scenario tiles.
+  const notes = hd.notes.filter((n) => !SCENARIO_NOTES.includes(n.kind));
+  if (hd.warnings.length || notes.length) {
+    root.append(h('div', { class: 'notes' }, [...hd.warnings.map((t) => ({ kind: 'warn', text: t })), ...notes]
       .map((n) => h('div', { class: `note ${n.kind}` }, n.text))));
   }
   root.append(h('section', { class: 'facts' }, [...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }]
