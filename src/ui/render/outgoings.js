@@ -75,7 +75,7 @@ export function buildOutgoings(store) {
   const resetBtn = h('button', { class: 'btn', type: 'button', onclick: () => store.resetOutgoings() }, 'Reset table to defaults');
   const tableHolder = h('div', {});
   const pinNote = h('p', { class: 'note-small newer-note', hidden: true }, 'Cells outlined in amber keep a value saved with an older default; a newer default is available for them. See the Assumptions screen.');
-  const shareNote = h('p', { class: 'note-small' }, 'Survivor share is the part of each line still spent by whoever is left after a death. It is used only by the You die and Spouse dies results.');
+  const shareNote = h('p', { class: 'note-small' }, 'Survivor share is the part of each line still spent by whoever is left after a death. It is used only by the You die first and Spouse dies first results.');
   tableBox.append(
     h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Outgoings by age band'),
       h('p', { class: 'tile-note' }, 'Annual £ in today\'s money. A cell you change is outlined; clear it to go back to its default.')), resetBtn),

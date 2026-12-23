@@ -21,20 +21,26 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   await store.loadExample();
   store.setScreen('results');
   const tiles = tileText(root);
-  assert.equal(tiles.filter((t) => t.startsWith('You die')).length, 1);
-  assert.equal(tiles.filter((t) => t.startsWith('Spouse dies')).length, 1);
+  assert.equal(tiles.filter((t) => t.startsWith('You die first')).length, 1);
+  assert.equal(tiles.filter((t) => t.startsWith('Spouse dies first')).length, 1);
   const both = { banner: banner(root), csv: store.csvText('annual') };
   assert.deepEqual([...root.querySelectorAll('.run-switch button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),
     [['both', 'true', false], ['you', 'false', false], ['spouse', 'false', false]]);
 
   await store.set('you', 'death.age', 60);
   root.querySelector('[data-run=you]').click();
-  assert.match(banner(root), /^You die: /);
+  assert.match(banner(root), /^You die first: /);
   const text = root.textContent;
-  assert.match(text, /You die at age 60 \(June 2036\) and everything passes to Spouse/);
+  assert.match(text, /You die first at age 60 \(June 2036\)\. Spouse dies at age \d+ \([A-Z][a-z]+ \d{4}\)\./);
   assert.doesNotMatch(text, /Sustainable spending£|Earliest retirement|Survival odds on/);
   assert.equal(root.querySelector('[data-fk=show-band]').disabled, true);
   assert.equal(tileText(root).filter((t) => /^(You die|Spouse dies)/.test(t)).length, 2);
+  // Each death tile quotes both ages and dates, and is green only when the funds last.
+  for (const t of [...root.querySelectorAll('.tile')].filter((x) => /^(You die|Spouse dies)/.test(x.textContent))) {
+    assert.match(t.textContent, /die[s]? first at age \d+ \(\w{3}\w* \d{4}\)\. ((You die|Spouse dies) at age \d+ \(|The age at death entered for)/);
+    assert.equal(t.classList.contains('good'), t.textContent.includes('Funds last'));
+    assert.equal(t.classList.contains('alert'), t.textContent.includes('Exhausted'));
+  }
   assert.ok(root.querySelector('.chart').textContent.includes('You die'));
   assert.doesNotMatch(root.querySelector('.key').textContent, /You: State Pension/);
   assert.match(store.csvFileName('annual'), /-annual-you-die-todays-money-/);
@@ -58,7 +64,7 @@ test('results: a death after the survivor reaches the end age has no effect and 
   await store.loadExample();
   await store.set('you', 'death.age', 120);
   store.setScreen('results');
-  assert.ok(tileText(root).some((t) => t.startsWith('You die') && t.includes('No effect')));
+  assert.ok(tileText(root).some((t) => t.startsWith('You die first') && t.includes('No effect')));
   assert.equal(root.querySelector('[data-run=you]').disabled, true);
 });
 

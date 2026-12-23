@@ -19,7 +19,17 @@ function projected(person, aliveMonth, endMonth) {
   // Rounding to a whole age must not put a calculated death before the month the person was alive.
   if (entered === null && at <= aliveMonth) at = monthAtAge(person.dob, ageInMonth(person.dob, aliveMonth).years + 1);
   const month = Math.min(at, endMonth);
-  return { person, month, capped: at > endMonth, age: ageInMonth(person.dob, month).years };
+  return { person, month, capped: at > endMonth, age: ageInMonth(person.dob, month).years, deathMonth: at, deathAge: entered ?? ageInMonth(person.dob, at).years };
+}
+
+/**
+ * The survivor's projected death after a first death in `month`, not held to the model end date (for display).
+ * @returns {null|{id:string, age:number, month:number, entered:boolean}}
+ */
+export function survivorDeath(inputs, firstId, month) {
+  const p = inputs.people.find((x) => x.id !== firstId);
+  const at = projected(p, month, Infinity);
+  return at && { id: p.id, age: at.deathAge, month: at.deathMonth, entered: p.death.age !== null && p.death.age !== undefined };
 }
 
 /** Balances and the price index at the end of the month before `month`. */

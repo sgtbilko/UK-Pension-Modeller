@@ -83,7 +83,7 @@ export function chartData(inputs, result, basis, analysis = {}) {
     }
     if (own(sp)) add('sp', sp, `${who}State Pension`, '#0B6E6E');
   }
-  if (death) add('death', death.month, death.person === 'you' ? 'You die' : 'Spouse dies', '#1B2333');
+  if (death) add('death', death.month, death.person === 'you' ? 'You die first' : 'Spouse dies first', '#1B2333');
   const release = monthly.find((r) => (r.flows['property.release'] ?? 0) > 0 || (r.flows['ltm.draw'] ?? 0) > 0);
   if (release) add('release', release.month, 'Equity release', '#7A4E9E');
   if (markers.reserveBreach !== null) add('reserve', markers.reserveBreach, 'Reserve breached', '#E0703A');

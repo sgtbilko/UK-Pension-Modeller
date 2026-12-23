@@ -8,7 +8,7 @@ import { renderChart } from './chart.js';
 import { downloadText } from '../download.js';
 import { screenOf, screenLabel } from '../placement.js';
 
-const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : ''}` },
+const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : t.good ? ' good' : ''}` },
   h('span', { class: 'tile-label' }, t.label), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note));
 
 function table(rows) {
@@ -73,7 +73,7 @@ export function renderResults(store) {
   const ex = hd.exhausted;
   if (v.deaths) root.append(runSwitch(store, v));
   const title = ex ? ex.title : hd.lasts.title;
-  root.append(h('section', { class: `banner ${ex ? 'red' : 'ok'}` }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), h('p', {}, ex ? ex.text : hd.lasts.text)));
+  root.append(h('section', { class: `banner ${ex ? 'red' : 'ok'}` }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), hd.deaths ? h('p', { class: 'deaths' }, hd.deaths) : null, h('p', {}, ex ? ex.text : hd.lasts.text)));
   root.append(renderChart(store, v));
   root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
   if (hd.warnings.length || hd.notes.length) {

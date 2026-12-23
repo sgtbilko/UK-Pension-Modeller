@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Death view wording (23 December 2026), spec v1.6:** views renamed You die first and Spouse dies first; both ages and dates of death quoted in their tiles and banner; tiles green when funds last.
+
 **Stage 18 review (23 December 2026), spec v1.5:** the owner reviewed the stage 18 readings one at a time. Changed: in the death views the survivor's life expectancy is worked out from the first death; a previous-marriage tick box with separate main and home allowance percentages; a warning beside a future gift. Kept: both-alive view ages; home and other assets half each on the first death; the simple downsizing limit; the error for a passed age at death; no CSV or chart output.
 
 **Stage 18 (22 December 2026, build), spec v1.4:** inheritance tax, report only (spec 4.18), designed with the owner in grouped question rounds. New `analysis/iht.js`, `ui/render/gifts.js`, `test/stage18.test.js`; IHT rules in `config/rules.js`; new inputs (other assets, descendants, late-spouse percentage, gifts). Projected age at death now applies to a single person, so it must be after the model start for them too. Settings format stays 1. 271 tests. No existing cash-flow result changes.

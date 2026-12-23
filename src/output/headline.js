@@ -4,6 +4,7 @@
 import { config } from '../config/config.js';
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
 import { statePensionMonth } from '../rules/statePension.js';
+import { survivorDeath } from '../analysis/iht.js';
 import { decadeKey } from '../engine/phases/cashPool.js';
 import { inBasis, monthName, shortMonthName, ageWords, gbp, gbpShort } from './display.js';
 
@@ -17,7 +18,18 @@ const youngerOf = (people) => people.reduce((a, b) => (
 
 const agesAt = (people, month) => Object.fromEntries(people.map((p) => [p.id, ageInMonth(p.dob, month)]));
 const be = (id, you = 'are', other = 'is') => (id === 'you' ? you : other);
-export const DEATH_LABEL = { you: 'You die', spouse: 'Spouse dies' };
+export const DEATH_LABEL = { you: 'You die first', spouse: 'Spouse dies first' };
+
+/** Both deaths in a death run, each with age and month (spec 4.17). */
+function deathDates(inputs, id, age, month, date = monthName) {
+  const s = survivorDeath(inputs, id, month);
+  const first = `${DEATH_LABEL[id]} at age ${age} (${date(ymOf(month))})`;
+  const other = id === 'you' ? 'spouse' : 'you';
+  const [name, verb] = other === 'you' ? ['You', 'die'] : ['Spouse', 'dies'];
+  if (!s) return `${first}. ${name} ${verb} at an unknown age: no ONS life expectancy under 30`;
+  if (s.month <= month) return `${first}. The age at death entered for ${other} (${s.age}, ${date(ymOf(s.month))}) is not later, so this run does not use it`;
+  return `${first}. ${name} ${verb} at age ${s.age} (${date(ymOf(s.month))})`;
+}
 
 /**
  * One tile for each death run (spec 4.17).
@@ -28,15 +40,16 @@ export function deathTiles(inputs, deaths, basis) {
     const { age, result } = deaths[p.id], label = DEATH_LABEL[p.id];
     let tile;
     if (age === null) tile = { label, value: 'No run', note: 'No ONS life expectancy under 30: enter an age at death on Assumptions', alert: false };
-    else if (!result.death.applied) tile = { label, value: 'No effect', note: `At age ${age}: the model ends for the survivor before this death`, alert: false };
+    else if (!result.death.applied) tile = { label, value: 'No effect', note: `${deathDates(inputs, p.id, age, monthAtAge(p.dob, age), shortMonthName)}. The model ends before the first death.`, alert: false };
     else {
       const gone = result.markers.fundsExhausted;
       const un = basis === 'today' ? result.unfundedTotal.real : result.unfundedTotal.nominal;
       tile = {
-        label, alert: gone !== null,
+        label, alert: gone !== null, good: gone === null,
         value: gone === null ? 'Funds last' : `Exhausted ${shortMonthName(ymOf(gone))}`,
-        note: [`Death at age ${age} (${shortMonthName(ymOf(result.death.month))})`, gone === null ? `to ${shortMonthName(ymOf(result.horizon.endMonth))}` : null,
-          un > 0.5 ? `${gbp(un)} unfunded` : null].filter(Boolean).join(', '),
+        note: [`${deathDates(inputs, p.id, age, result.death.month, shortMonthName)}.`,
+          gone === null ? `Modelled to ${shortMonthName(ymOf(result.horizon.endMonth))}.` : null,
+          un > 0.5 ? `${gbp(un)} unfunded.` : null].filter(Boolean).join(' '),
       };
     }
     return [`death_${p.id}`, tile];
@@ -134,7 +147,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     exhausted: out.exhausted
       ? { label: 'Funds exhausted', value: shortMonthName(ymOf(out.exhausted.month)), alert: true,
         note: people.map((p) => `${LABEL[p.id]} ${ageWords(agesAt(people, out.exhausted.month)[p.id])}`).join(' · ') }
-      : { label: 'Funds exhausted', value: 'Not before the end date', alert: false, note: monthName(endYm) },
+      : { label: 'Funds exhausted', value: 'Not before the end date', alert: false, good: true, note: monthName(endYm) },
     assets: assets ? {
       label: 'Total assets at retirement', value: gbpShort(assets.amount),
       note: people.length > 1
@@ -163,11 +176,12 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     notes.push({ kind: 'reserve', text: `${what} breached from ${monthName(ymOf(markers.reserveBreach))}, in ${result.reserveBreachMonths} month${result.reserveBreachMonths === 1 ? '' : 's'} in all.` });
   }
   if (death) {
-    notes.push({ kind: 'couple', text: `${DEATH_LABEL[death.person]} at age ${death.age} (${monthName(ymOf(death.month))}) and everything passes to ${LABEL[survivors[0].id]}. This run uses central assumptions only: no scenario range, market fall, goal-seek or survival odds.` });
+    notes.push({ kind: 'couple', text: `On the first death everything passes to ${LABEL[survivors[0].id]}. This run uses central assumptions only: no scenario range, market fall, goal-seek or survival odds.` });
   } else if (people.length > 1) {
-    notes.push({ kind: 'couple', text: 'These results assume you both live to the end date. See the You die and Spouse dies results for the effect of an earlier death.' });
+    notes.push({ kind: 'couple', text: 'These results assume you both live to the end date. See the You die first and Spouse dies first results for the effect of an earlier death.' });
   }
   out.notes = notes;
+  out.deaths = death ? `${deathDates(inputs, death.person, death.age, death.month)}.` : null;
 
   // What-if extras (spec 4.15): facts under the notes, and the goal-seek tiles.
   const youngerAge = (m) => ageWords(agesAt(people, m)[younger.id]);
@@ -264,7 +278,7 @@ export function ihtView(inputs, iht, runId, basis) {
   ].filter(Boolean).map(([name, amount, kind]) => ({ name, amount, total: kind === 'total' }));
   const notes = [`${basis === 'today' ? "Today's money" : 'Actual values'}. Tax is only reported: it does not change any other result.`];
   if (couple) notes.push('Nothing is due on the first death: everything passes to the surviving spouse.');
-  if (couple && runId === 'both') notes.push('This view uses the both-alive figures, so spending and pensions ignore the first death. The You die and Spouse dies views allow for it.');
+  if (couple && runId === 'both') notes.push('This view uses the both-alive figures, so spending and pensions ignore the first death. The You die first and Spouse dies first views allow for it.');
   if (!iht.pensionsIncluded) notes.push('Pension pots are not counted: this death is before 6 April 2027.');
   if (l.gifts > 0.5) notes.push(`Gifts in the 7 years before death use ${gbp(v(l.gifts))} of the tax-free allowance. Tax on the gifts themselves is not calculated.`);
   if (iht.heirsIncomeTax) notes.push('Death at 75 or over: heirs also pay income tax when they draw an inherited pension. This is not included.');
