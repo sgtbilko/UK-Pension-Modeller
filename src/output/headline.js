@@ -2,7 +2,7 @@
 // Version 0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
-import { survivorDeath, lastDeath } from '../analysis/iht.js';
+import { survivorDeath, lastDeath, fundsLimit } from '../analysis/iht.js';
 import { decadeKey } from '../engine/phases/cashPool.js';
 import { inBasis, monthName, shortMonthName, ageWords, gbp, gbpShort } from './display.js';
 
@@ -192,14 +192,17 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   // Cash reserve (spec 4.16): always a tile under the graph, green if kept and red if breached.
   const reserve = inputs.household.reserve;
   const size = reserve.mode === 'months' ? `${reserve.months} months of outgoings` : `${gbp(reserve.amount)} (today's money)`;
-  const breachMonths = result.reserveBreachMonths;
+  const breachMonths = result.reserveBreachMonths, breach = markers.reserveBreach;
+  // Judged at the last projected death, like the scenario tiles.
+  const limit = fundsLimit(inputs, horizon.startMonth, horizon.endMonth, death);
+  const inAll = `${breachMonths} month${breachMonths === 1 ? '' : 's'} in all to the model end`;
   out.tiles = {
     reserve: reserve.mode === 'off'
       ? { label: 'Cash reserve', value: 'Off', note: 'No cash reserve is set' }
-      : markers.reserveBreach !== null
-        ? { label: 'Cash reserve', value: 'Breached', alert: true,
-          note: `${size}: breached from ${monthName(ymOf(markers.reserveBreach))}, in ${breachMonths} month${breachMonths === 1 ? '' : 's'} in all.` }
-        : { label: 'Cash reserve', value: 'Not breached', good: true, note: `${size}: kept to the end date.` },
+      : breach !== null && breach <= limit
+        ? { label: 'Cash reserve', value: 'Breached', alert: true, note: `${size}: breached from ${monthName(ymOf(breach))}, ${inAll}.` }
+        : { label: 'Cash reserve', value: 'Not breached', good: true,
+          note: `${size}: kept to ${limit < horizon.endMonth ? 'the last death' : 'the model end'} (${monthName(ymOf(limit))}).${breach === null ? '' : ` Would be breached from ${monthName(ymOf(breach))} if living longer, ${inAll}.`}` },
     ...out.tiles,
   };
 
@@ -245,7 +248,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   if (analysis.spending) {
     const sp = analysis.spending;
     out.tiles.spending = sp.status === 'ok'
-      ? { label: 'Sustainable spending', value: gbp(amountNow * sp.multiplier), note: `${Math.round(sp.multiplier * 1000) / 10}% of the outgoings table (${basis === 'today' ? "today's money" : 'actual values'}, ${band} column) a year` }
+      ? { label: 'Sustainable spending', value: gbp(amountNow * sp.multiplier), note: `${Math.round(sp.multiplier * 1000) / 10}% of the outgoings table (${basis === 'today' ? "today's money" : 'actual values'}, ${band} column) a year, lasting to the last death` }
       : sp.status === 'above'
         ? { label: 'Sustainable spending', value: `More than ${gbp(amountNow * sp.cap)}`, note: `Funds last even at ${sp.cap * 100}% of the outgoings table` }
         : { label: 'Sustainable spending', value: 'Not possible', note: 'Dated items alone exhaust funds', alert: true };
@@ -256,7 +259,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
       if (!r) continue;
       const label = `Earliest retirement${people.length > 1 ? `: ${LABEL[p.id]}` : ''}`;
       out.tiles[`retire_${p.id}`] = r.status === 'none'
-        ? { label, value: 'Not workable', note: 'Funds run out even when retiring at the end date', alert: true }
+        ? { label, value: 'Not workable', note: 'Funds run out before the last death even when retiring at the end date', alert: true }
         : { label, value: r.now ? 'Now' : ageWords(r.age), note: `${r.now ? 'Funds last if retiring now' : monthName(ymOf(r.month))}, entered age ${p.work.retireAge}` };
     }
   }

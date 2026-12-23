@@ -1,9 +1,10 @@
 // src/analysis/whatif.js — what-if extras (spec 4.15): scenario band, market fall, goal-seeks, survival odds.
-// Version 0.1, 19 December 2026 (stage 10). Every extra is another run of the same engine in summary mode;
+// Version 0.2, 23 December 2026 (goal-seeks judged at the last projected death). Earlier: v0.1, 19 December 2026 (stage 10). Every extra is another run of the same engine in summary mode;
 // none changes the main results.
 import { run } from '../engine/run.js';
 import { monthIndex, ageInMonth } from '../core/clock.js';
 import { survivalOdds } from './survival.js';
+import { fundsLimit } from './iht.js';
 
 /** Step of the sustainable-spending search (owner: nearest 0.5%) and its cap (owner, 19 Dec 2026: 300%). */
 export const SPEND_STEP = 0.005;
@@ -22,7 +23,11 @@ export function bandOverlay({ growth, inflation }) {
 }
 
 const quick = (inputs, overlays = {}) => run(inputs, { mode: 'summary', overlays });
-const lasts = (result) => result.markers.fundsExhausted === null;
+/** Funds last if they are not exhausted by the last projected death (owner, 23 December 2026). */
+const lasts = (inputs, result) => {
+  const gone = result.markers.fundsExhausted;
+  return gone === null || gone > fundsLimit(inputs, result.horizon.startMonth, result.horizon.endMonth);
+};
 
 /** A summary of one run: when funds run out, the year-end rows for the chart band. */
 const outcome = (result) => ({ fundsExhausted: result.markers.fundsExhausted, monthly: result.monthly, horizon: result.horizon });
@@ -49,12 +54,12 @@ export function scaleOutgoings(inputs, k) {
 }
 
 /**
- * Largest multiplier on the outgoings table, in steps of 0.5%, for which there is never an unfunded shortfall.
+ * Largest multiplier on the outgoings table, in steps of 0.5%, for which funds last to the last projected death.
  * @returns {{status:'ok', multiplier:number}|{status:'above', cap:number}|{status:'none'}}
  *   'none': funds fail even with a zero table (dated items alone are too much).
  */
 export function sustainableSpending(inputs) {
-  const ok = (k) => lasts(quick(scaleOutgoings(inputs, k * SPEND_STEP)));
+  const ok = (k) => lasts(inputs, quick(scaleOutgoings(inputs, k * SPEND_STEP)));
   const top = Math.round(SPEND_CAP / SPEND_STEP);
   if (!ok(0)) return { status: 'none' };
   if (ok(top)) return { status: 'above', cap: SPEND_CAP };
@@ -70,7 +75,7 @@ export function sustainableSpending(inputs) {
 export function earliestRetirement(inputs, personId) {
   const p = inputs.people.find((q) => q.id === personId);
   const dobIdx = monthIndex(p.dob.y, p.dob.m);
-  const probe = (k) => { const c = structuredClone(inputs); c.people.find((q) => q.id === personId).work.retireAge = k / 12; return lasts(quick(c)); };
+  const probe = (k) => { const c = structuredClone(inputs); c.people.find((q) => q.id === personId).work.retireAge = k / 12; return lasts(c, quick(c)); };
   const { startMonth, endMonth } = run(inputs, { mode: 'summary' }).horizon;
   const kMin = Math.max(0, startMonth - dobIdx), kMax = endMonth - 1 - dobIdx;
   if (!probe(kMax)) return { status: 'none' };

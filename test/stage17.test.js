@@ -140,3 +140,15 @@ test('results: a scenario tile is judged at the last projected death, noting a l
   assert.ok(both().classList.contains('alert'));
   assert.match(both().textContent, /Exhausted Jul 2079/);
 });
+
+test('results: the cash reserve tile is judged at the last projected death', async () => {
+  const { root, store } = await page();
+  await store.loadExample();
+  store.setScreen('results');
+  const tile = () => [...root.querySelectorAll('.tiles .tile')].find((t) => t.textContent.startsWith('Cash reserve'));
+  assert.ok(tile().classList.contains('good'));
+  assert.match(tile().textContent, /kept to the last death \(March 2068\)\. Would be breached from September 2078 if living longer/);
+  await store.set('spouse', 'death.age', 105);
+  assert.ok(tile().classList.contains('alert'));
+  assert.match(tile().textContent, /breached from September 2078/);
+});

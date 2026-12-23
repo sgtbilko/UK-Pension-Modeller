@@ -43,6 +43,16 @@ export function lastDeath(inputs, startMonth) {
   return { id: p.id, age: at.deathAge, month: at.deathMonth };
 }
 
+/**
+ * The month up to which funds must last (spec 7.2a): the last projected death, held to the model end date. In a
+ * death run that is the survivor's. With no projected death, the model end date.
+ * @param {null|{person:string, month:number}} [death] the first death, in a death run
+ */
+export function fundsLimit(inputs, startMonth, endMonth, death = null) {
+  const last = death ? survivorDeath(inputs, death.person, death.month) : lastDeath(inputs, startMonth);
+  return last && (!death || last.month > death.month) ? Math.min(last.month, endMonth) : endMonth;
+}
+
 /** Balances and the price index at the end of the month before `month`. */
 function position(result, ctx, month) {
   const row = result.monthly[month - 1 - result.horizon.startMonth];

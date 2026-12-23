@@ -8,10 +8,15 @@ import { buildSeries } from '../src/core/series.js';
 import { monthAtAge } from '../src/core/clock.js';
 import { bandOverlay, scenarioBand, marketFall, sustainableSpending, earliestRetirement, scaleOutgoings, runWhatIf, SPEND_STEP } from '../src/analysis/whatif.js';
 import { qx, chanceAlive, survivalOdds } from '../src/analysis/survival.js';
+import { fundsLimit } from '../src/analysis/iht.js';
 
 const load = (f) => resolve(JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url), 'utf8')));
 const near = (a, b, t = 1e-9) => assert.ok(Math.abs(a - b) <= t, `${a} vs ${b}`);
-const lasts = (inputs) => run(inputs, { mode: 'summary' }).markers.fundsExhausted === null;
+// Funds last if not exhausted by the last projected death (spec 4.15, v1.14).
+const lasts = (inputs) => {
+  const r = run(inputs, { mode: 'summary' }), gone = r.markers.fundsExhausted;
+  return gone === null || gone > fundsLimit(inputs, r.horizon.startMonth, r.horizon.endMonth);
+};
 
 test('band: overlay moves only pension, shares ISA and inflation series', () => {
   const rates = load('single').household.rates;
