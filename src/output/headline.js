@@ -240,7 +240,7 @@ export function ihtView(inputs, iht, runId, basis) {
     return { tile: { label, value: 'No figure', note }, rows: null, notes: [] };
   }
   if (iht.status === 'earlier') {
-    const note = `${LABEL[iht.who]} ${be(iht.who, 'are', 'is')} not projected to outlive the first death in this run: see ${DEATH_LABEL[iht.who]}`;
+    const note = `The age at death entered for ${iht.who === 'you' ? 'you' : 'your spouse'} is not after the first death in this run`;
     return { tile: { label, value: 'No figure', note }, rows: null, notes: [] };
   }
   const v = (n) => inBasis(n, iht.priceIndex, basis);

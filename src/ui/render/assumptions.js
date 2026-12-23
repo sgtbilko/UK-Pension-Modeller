@@ -164,7 +164,7 @@ export function buildAssumptions(store) {
   updaters.push((st) => gifts.update(st));
   const deathSection = section('Death and inheritance tax',
     h('p', { class: 'tile-note' }, 'Inheritance tax is worked out on the death of the last survivor, at these ages (or the model end date if earlier). With a spouse, the results also show a run for each of you dying first.'),
-    personGrid(store, updaters, ['death.age', 'iht.lateSpousePct']),
+    personGrid(store, updaters, ['death.age', 'iht.widowed', 'iht.lateSpousePct', 'iht.lateSpouseHomePct']),
     ...householdGroup(store, updaters, 'iht'),
     gifts.el);
   root.append(

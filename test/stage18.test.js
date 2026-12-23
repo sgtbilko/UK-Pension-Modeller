@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { resolve } from '../src/schema/validate.js';
 import { run } from '../src/engine/run.js';
-import { deathRuns } from '../src/analysis/death.js';
+import { deathRuns, lifeExpectancyAge } from '../src/analysis/death.js';
 import { inheritanceTax, inheritanceTaxRuns } from '../src/analysis/iht.js';
 import { loadSettings, buildSettingsFile } from '../src/schema/settingsFile.js';
 import { DECADES, CATEGORIES } from '../src/schema/inputs.js';
-import { monthIndex } from '../src/core/clock.js';
+import { monthIndex, monthAtAge } from '../src/core/clock.js';
 
 const near = (a, b, t = 0.5) => assert.ok(Math.abs(a - b) <= t, `${a} vs ${b}`);
 const noSpend = Object.fromEntries(DECADES.map((d) => [d, Object.fromEntries(CATEGORIES.map((c) => [c.id, 0]))]));
@@ -67,8 +67,12 @@ test('gifts: count within 7 years of death only, and use the nil-rate band', () 
 test('gifts by the first to die reduce what passes on; a late spouse percentage adds, capped at one extra band', () => {
   const gift = { gifts: [{ id: 'g', giver: 'you', month: { y: 2050, m: 1 }, amount: 325000 }] };
   near(calc(raw({ household: gift })).iht.lines.nilRate, 325000);
-  near(calc(raw({ two: false, you: { iht: { lateSpousePct: 0.5 } } })).iht.lines.nilRate, 487500);
-  near(calc(raw({ spouse: { iht: { lateSpousePct: 1 } } })).iht.lines.nilRate, 650000);
+  near(calc(raw({ two: false, you: { iht: { widowed: true, lateSpousePct: 0.5 } } })).iht.lines.nilRate, 487500);
+  near(calc(raw({ spouse: { iht: { widowed: true, lateSpousePct: 1 } } })).iht.lines.nilRate, 650000);
+  // The two shares are separate, and ignored unless the box is ticked.
+  const both = calc(raw({ two: false, house: 500000, you: { ...cash(300000), iht: { widowed: true, lateSpousePct: 0.5, lateSpouseHomePct: 1 } } })).iht.lines;
+  near(both.nilRate, 487500); near(both.residence, 350000); // one extra home band, with the home worth more than that
+  near(calc(raw({ two: false, you: { iht: { lateSpousePct: 1, lateSpouseHomePct: 1 } } })).iht.lines.nilRate, 325000);
 });
 
 test('allowances rise with inflation after April 2031', () => {
@@ -84,24 +88,33 @@ test('projected death beyond the end date is held at the end date; no age under 
   assert.equal(young.status, 'noAge');
 });
 
-test('death runs: tax on the survivor’s death; no figure when the survivor is projected to die first; nothing else changes', () => {
-  const inputs = resolve(raw({ house: 600000, you: cash(400000), spouse: cash(200000) }));
+test('death runs: the survivor’s age is worked out from the first death, unless one was entered; nothing else changes', () => {
+  const inputs = resolve(raw({ house: 600000, you: cash(400000), spouse: { ...cash(200000), death: { age: null } } }));
   const result = run(inputs), deaths = deathRuns(inputs);
   const before = JSON.stringify(result.monthly);
   const all = inheritanceTaxRuns(inputs, result, deaths);
   assert.equal(JSON.stringify(result.monthly), before);
   assert.equal(all.you.status, 'ok'); assert.equal(all.you.who, 'spouse');
   near(all.you.lines.savings, 600000);
-  assert.equal(all.spouse.status, 'earlier'); assert.equal(all.spouse.who, 'you'); // You (80) die before Spouse (85)
+  // You die in January 2055: the spouse, alive then, has a longer expectancy than at the model start.
+  const later = lifeExpectancyAge(inputs.people[1], monthIndex(2055, 1));
+  assert.ok(later > lifeExpectancyAge(inputs.people[1], inputs.household.startMonth));
+  assert.equal(all.you.month, monthAtAge(inputs.people[1].dob, later));
+  // The both-alive view keeps the ages worked out at the model start.
+  assert.equal(all.both.month, Math.max(monthAtAge(inputs.people[0].dob, 80), monthAtAge(inputs.people[1].dob, lifeExpectancyAge(inputs.people[1], inputs.household.startMonth))));
+  // An entered age is never overridden: You (80, 2055) is not after the spouse's death.
+  const entered = resolve(raw({ spouse: cash(200000) }));
+  const runs = inheritanceTaxRuns(entered, run(entered), deathRuns(entered));
+  assert.equal(runs.spouse.status, 'earlier'); assert.equal(runs.spouse.who, 'you');
 });
 
 test('settings file: the new inputs and gifts round trip; an older file without them loads with defaults', () => {
-  const r = raw({ household: { iht: { descendants: false, otherAssets: 5000 }, gifts: [{ id: 'gift-1', giver: 'spouse', month: { y: 2030, m: 6 }, amount: 9000 }] }, you: { iht: { lateSpousePct: 0.25 } } });
+  const r = raw({ household: { iht: { descendants: false, otherAssets: 5000 }, gifts: [{ id: 'gift-1', giver: 'spouse', month: { y: 2030, m: 6 }, amount: 9000 }] }, you: { iht: { widowed: true, lateSpousePct: 0.25, lateSpouseHomePct: 0.75 } } });
   const file = buildSettingsFile({ raw: r }, new Date(2026, 11, 22));
   const load = (f) => loadSettings(JSON.stringify(f), { now: new Date(2026, 11, 22), defaultStartMonth: { y: 2027, m: 1 } });
   const back = load(file);
   assert.deepEqual(back.raw.household.gifts, r.household.gifts);
-  assert.equal(back.raw.household.iht.descendants, false); assert.equal(back.raw.people[0].iht.lateSpousePct, 0.25);
+  assert.equal(back.raw.household.iht.descendants, false); assert.deepEqual(back.raw.people[0].iht, { widowed: true, lateSpousePct: 0.25, lateSpouseHomePct: 0.75 });
   delete file.household.gifts;
   assert.deepEqual(load(file).raw.household.gifts, []);
 });
@@ -121,10 +134,20 @@ test('page: inputs on their screens, the tile and breakdown in every view, a sin
   assert.ok(tile()); assert.doesNotMatch(root.querySelector('.iht')?.textContent ?? '', /both-alive figures/);
   store.setScreen('savings'); assert.ok(doc.getElementById('f-household-iht-otherAssets'));
   store.setScreen('assumptions');
-  assert.ok(doc.getElementById('f-you-iht-lateSpousePct') && doc.getElementById('f-household-iht-descendants'));
+  assert.ok(doc.getElementById('f-household-iht-descendants'));
+  const box = doc.getElementById('f-you-iht-widowed'), pct = (id) => doc.getElementById(`f-you-iht-${id}`).closest('.field').hidden;
+  assert.equal(box.checked, false); assert.ok(pct('lateSpousePct') && pct('lateSpouseHomePct'));
+  box.checked = true; box.dispatchEvent(new window.Event('change'));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(!pct('lateSpousePct') && !pct('lateSpouseHomePct'));
+  assert.ok(doc.getElementById('f-spouse-iht-lateSpousePct').closest('.field').hidden);
   root.querySelector('[data-add-gift]').click();
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(store.state.raw.household.gifts.length, 1);
+  const warning = () => root.querySelector('.gift-future');
+  assert.match(warning().textContent, /dated item on Outgoings/); // a new gift starts in the model start month
+  await store.setGift('gift-1', 'month', { y: 2025, m: 3 });
+  assert.equal(warning().hidden, true);
   const amount = doc.getElementById('gift-field-gift-1-amount');
   amount.value = '50000'; amount.dispatchEvent(new window.Event('change'));
   await new Promise((r) => setTimeout(r, 0));

@@ -1,21 +1,12 @@
 # STATUS — UK Retirement Model build
 
-Updated 22 December 2026 (stage 18 built). Spec v1.4.
+Updated 23 December 2026 (stage 18 review). Spec v1.5.
 
 ## Current stage
-**Stage 18 (inheritance tax, report only; spec 4.18): built, tests pass, published; waiting for owner confirmation.** `node --test`: **271 tests, 271 pass** (11 new in `test/stage18.test.js`). `dist/index.html` is rebuilt. No further stage is planned in the build plan.
+**Stage 18 (inheritance tax, report only; spec 4.18): built, reviewed with the owner, changes made and published.** `node --test`: **271 tests, 271 pass**. `dist/index.html` is rebuilt. No further stage is planned in the build plan.
 
-## Open question
-With default ages, one of the two death views shows no inheritance tax figure: the person who dies in it is projected to outlive the other. The owner to say whether to keep this or use another rule.
-
-## Readings I chose in stage 18 (please confirm or correct)
-1. The open question above: no figure when the survivor is not projected to outlive the first death.
-2. One late-spouse percentage applies to both allowances (HMRC measures each separately).
-3. A past gift is entered in the pounds given; a future one in today's money, and also as a dated item.
-4. Testing the first death against the £2m taper, the home and other assets count half each.
-5. After a downsize or sale, the home allowance is limited to the former home's value.
-6. Other assets is on Savings; the other new inputs are on Assumptions. Inheritance tax is not in the CSV or chart.
-Checked in headless Chrome at 1280 and 390 px. Not checked: a screen reader or a real phone.
+## Stage 18 review (owner, 23 December 2026)
+All questions settled; see CHANGELOG. Not checked: a screen reader or a real phone.
 
 ## What stage 17 added
 - Fields: `db.survivorPct` (Savings), `death.serviceMultiple` (Income), `survivorShare.<line>` (column on Outgoings), `dc.annuityLife` and `death.age` (Assumptions). All hidden with the spouse off. `AWAITING_SCREEN` is gone.
@@ -47,7 +38,7 @@ Checked in headless Chrome at 1280 and 390 px. Not checked: a screen reader or a
 8. Joint rates assume a partner three years younger whatever the real gap; joint RPI rates are estimated; the figures came through a third-party site.
 
 ## Next
-Owner to confirm stage 18. Still due: revisit the outgoings table defaults (see Other open items).
+Still due: revisit the outgoings table defaults (see Other open items).
 
 ## Publishing
 **Publishing (owner, 21 December 2026):** the app is published to both `dist/index.html` on `main` and GitHub Pages (https://sgtbilko.github.io/UK-Pension-Modeller/). `.github/workflows/pages.yml` runs on every push to `main`: it runs the tests, builds from `src/` and deploys only if they pass.

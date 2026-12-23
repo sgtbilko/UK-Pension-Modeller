@@ -32,7 +32,7 @@ export const PLACEMENT = {
   },
   assumptions: {
     household: ['strategy.drawdown', 'reserve.', 'equityRelease.', 'whatIf.', 'rates.', 'startMonth', 'endAge', 'iht.descendants', 'gifts', 'gifts.'],
-    person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'iht.lateSpousePct', 'statePension.amount', 'allowances.', 'minPensionAge'],
+    person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'iht.widowed', 'iht.lateSpousePct', 'iht.lateSpouseHomePct', 'statePension.amount', 'allowances.', 'minPensionAge'],
   },
   results: { household: [], person: [] },
 };

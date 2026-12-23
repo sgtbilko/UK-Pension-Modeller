@@ -20,6 +20,7 @@ export function buildGifts(store) {
       const amount = h('input', { id: `${pre}-amount`, type: 'number', inputmode: 'decimal', step: 'any', min: '0',
         onchange: (e) => { const t = e.target.value.trim(); store.setGift(g.id, 'amount', t === '' ? undefined : Number(t)); } });
       const errs = { month: h('span', { class: 'err', role: 'alert' }), amount: h('span', { class: 'err', role: 'alert' }) };
+      const future = h('p', { class: 'warn-text gift-future', role: 'status' });
       const giverField = field('Given by', `${pre}-giver`, giver);
       giverField.hidden = !couple;
       updaters.push((st) => {
@@ -28,6 +29,10 @@ export function buildGifts(store) {
         giver.value = cur.giver ?? 'you';
         if (document.activeElement !== month) month.value = cur.month ? `${cur.month.y}-${pad(cur.month.m)}` : '';
         if (document.activeElement !== amount) amount.value = cur.amount === undefined ? '' : String(cur.amount);
+        const start = st.raw.household.startMonth;
+        const later = !!cur.month && cur.month.y * 12 + cur.month.m >= start.y * 12 + start.m;
+        future.textContent = later ? 'This gift is in the future. Also add it as a dated item on Outgoings, or the money stays in the estate and the tax is overstated.' : '';
+        future.hidden = !later;
         for (const [k, el] of [['month', month], ['amount', amount]]) {
           const e = st.errors.find((x) => x.path === `household.gifts.${i}.${k}`);
           errs[k].textContent = e ? e.message : ''; el.toggleAttribute('aria-invalid', !!e);
@@ -35,7 +40,7 @@ export function buildGifts(store) {
       });
       return h('div', { class: 'item' }, giverField, field('Month given', `${pre}-month`, month, errs.month),
         field('Amount (£)', `${pre}-amount`, amount, errs.amount),
-        h('div', { class: 'field end' }, h('button', { class: 'btn small', type: 'button', 'aria-label': 'Delete gift', onclick: () => store.removeGift(g.id) }, 'Delete')));
+        h('div', { class: 'field end' }, h('button', { class: 'btn small', type: 'button', 'aria-label': 'Delete gift', onclick: () => store.removeGift(g.id) }, 'Delete')), future);
     });
     rowsUpdate = (st) => updaters.forEach((u) => u(st));
     return rows.length ? rows : [h('p', { class: 'tile-note' }, 'No gifts entered.')];

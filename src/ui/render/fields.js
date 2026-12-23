@@ -8,7 +8,7 @@ import { monthIndex } from '../../core/clock.js';
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
 import { lifeExpectancyAge } from '../../analysis/death.js';
 
-const MONEY = 'money', AGE = 'age', PCT = 'percent', SELECT = 'select', BOOL = 'bool';
+const MONEY = 'money', AGE = 'age', PCT = 'percent', SELECT = 'select', BOOL = 'bool', CHECK = 'check';
 const YESNO = [[true, 'Yes'], [false, 'No']];
 /** Fields that only matter for a couple are hidden while the spouse switch is off. */
 const withSpouse = (eff, store) => !!store.get('household', 'includeSpouse');
@@ -58,10 +58,12 @@ export const PERSON_CARDS = [
       options: [['joint', 'Joint life'], ['single', 'Single life']], show: withSpouse,
       lock: (e) => (e('dc.method') === 'annuity' ? null : { value: e('dc.annuityLife'), note: 'Only used with an annuity.' }),
     }],
-    ['death.age', 'Projected age at death', AGE, 'Blank means ONS life expectancy. Used for inheritance tax and the death runs; cash flows in the main results are not changed.', {
+    ['death.age', 'Projected age at death', AGE, 'Blank means ONS life expectancy (for a survivor, worked out again from the first death). Used for inheritance tax and the death runs; cash flows in the main results are not changed.', {
       placeholder: (store, scope) => { const a = onsAge(store, scope); return a === null ? '' : `${a} (ONS)`; },
     }],
-    ['iht.lateSpousePct', 'Unused allowance from an earlier late spouse (%)', PCT, 'From a late husband, wife or civil partner before this household. 0% if none, 100% at most.'],
+    ['iht.widowed', 'Widowed from an earlier marriage or civil partnership', CHECK, 'Tick only if a late husband, wife or civil partner from before left part of their inheritance tax allowances unused.'],
+    ['iht.lateSpousePct', 'Late spouse\'s unused main allowance (%)', PCT, 'Share of their £325,000 band not used. 100% at most.', { show: (e) => e('iht.widowed') }],
+    ['iht.lateSpouseHomePct', 'Late spouse\'s unused home allowance (%)', PCT, 'Share of their £175,000 band not used. 100% at most.', { show: (e) => e('iht.widowed') }],
   ] },
   { id: 'db', title: 'Defined benefit pension', fields: [
     ['db.amount', 'DB pension (£ a year, today\'s money)', MONEY, 'As payable at the scheme\'s normal pension age.'],
@@ -150,6 +152,8 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
   } else if (kind === SELECT || kind === BOOL) {
     input = h('select', { id, onchange: (e) => commit(kind === BOOL ? e.target.value === 'true' : e.target.value) },
       opts.options.map(([v, text]) => h('option', { value: String(v) }, text)));
+  } else if (kind === CHECK) {
+    input = h('input', { id, type: 'checkbox', onchange: (e) => commit(e.target.checked) });
   } else {
     const placeholder = def === null || def === undefined ? '' : kind === PCT ? toPct(def) : String(def);
     input = h('input', { id, type: 'number', inputmode: 'decimal', step: kind === AGE ? '1' : 'any', min: opts.signed || kind === PCT ? undefined : '0', placeholder,
@@ -160,7 +164,7 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
   const warn = h('span', { class: 'warn-text', id: `${id}-warn` });
   input.setAttribute('aria-describedby', `${id}-err ${id}-warn${hint ? ` ${id}-hint` : ''}`);
   const newer = h('span', { class: 'badge newer', hidden: true }, 'Newer default available');
-  const wrap = h('div', { class: 'field' }, h('div', { class: 'lab' }, h('label', { for: id }, label), newer), input,
+  const wrap = h('div', { class: kind === CHECK ? 'field check' : 'field' }, h('div', { class: 'lab' }, h('label', { for: id }, label), newer), input,
     hint ? h('span', { class: 'hint', id: `${id}-hint` }, hint) : null, lockNote, warn, err);
 
   const show = () => {
@@ -177,7 +181,7 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
     wrap.hidden = opts.show ? !opts.show(eff, store) : false;
     if (opts.placeholder) input.placeholder = opts.placeholder(store, scope);
     if (lock) { input.value = String(lock.value); input.disabled = true; lockNote.textContent = lock.note; }
-    else { if (document.activeElement !== input) input.value = show(); input.disabled = false; lockNote.textContent = ''; }
+    else { if (kind === CHECK) input.checked = !!(store.get(scope, path) ?? def); else if (document.activeElement !== input) input.value = show(); input.disabled = false; lockNote.textContent = ''; }
     const pinned = store.isPinned(scope, path);
     newer.hidden = !pinned;
     newer.title = pinned ? `A newer default is available (${def === null || def === undefined ? 'none' : String(def)}); the saved value is kept. See the Assumptions screen.` : '';
@@ -214,7 +218,7 @@ export function personGrid(store, updaters, paths) {
   const grid = h('div', { class: 'pgrid' });
   const youHead = h('h3', { class: 'pcol' }, 'You'), spouseHead = h('h3', { class: 'pcol', 'data-spouse': '' }, 'Spouse');
   grid.append(youHead, spouseHead);
-  const spouseCells = [spouseHead];
+  const spouseCells = [];
   for (const path of paths) {
     const def = PERSON_DEFS[path];
     if (!def) throw new Error(`No field definition for ${path}`);
@@ -225,7 +229,8 @@ export function personGrid(store, updaters, paths) {
   updaters.push(() => {
     const on = spouseOn(store);
     grid.classList.toggle('one', !on);
-    spouseCells.forEach((c) => { c.hidden = !on; });
+    spouseHead.hidden = !on;
+    if (!on) spouseCells.forEach((c) => { c.hidden = true; }); // when on, each field keeps its own visibility
     youHead.hidden = !on; // a single person needs no column heading
   });
   return grid;

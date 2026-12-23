@@ -73,7 +73,9 @@ export const PERSON_FIELDS = [
   P('db.survivorPct', 'fraction'),
   P('death.age', 'age', { nullable: true, min: 0, max: 130 }), // used only by the death runs
   P('death.serviceMultiple', 'number'),
-  P('iht.lateSpousePct', 'fraction'), // unused allowance from an earlier late spouse (spec 4.18)
+  P('iht.widowed', 'bool'),             // widowed from an earlier marriage or civil partnership (spec 4.18)
+  P('iht.lateSpousePct', 'fraction'),     // their unused nil-rate band
+  P('iht.lateSpouseHomePct', 'fraction'), // their unused residence nil-rate band
   P('db.amount', 'money'),
   P('db.npa', 'age', { min: 0, max: 120 }),
   P('db.startAge', 'age', { nullable: true, min: 0, max: 120 }),

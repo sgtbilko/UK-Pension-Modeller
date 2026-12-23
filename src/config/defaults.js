@@ -36,6 +36,8 @@ export const PERSON_DEFAULTS = {
   'db.survivorPct': { value: 0.5, source: 'Owner, 21 Dec 2026 (stage 16)', asOf: '2026-12-21', dv: '2026-12-21' },
   'death.age': { value: null, source: 'Spec 4.17 (blank = ONS life expectancy)', asOf: '2026-12-21', dv: '2026-12-21' },
   'death.serviceMultiple': { value: 4, source: 'Owner, 21 Dec 2026 (stage 16: multiple of salary)', asOf: '2026-12-21', dv: '2026-12-21' },
+  'iht.widowed': { value: false, source: 'Owner, 23 Dec 2026 (stage 18 review)', asOf: '2026-12-23', dv: '2026-12-23' },
+  'iht.lateSpouseHomePct': { value: 0, source: 'Owner, 23 Dec 2026 (stage 18 review)', asOf: '2026-12-23', dv: '2026-12-23' },
   'iht.lateSpousePct': { value: 0, source: 'Owner, 22 Dec 2026 (stage 18)', asOf: '2026-12-22', dv: '2026-12-22' },
   'db.amount': { value: 0, source: 'Spec 3.1 (at normal pension age, today\'s money)', asOf: '2026-12-11', dv: '2026-12-11' },
   'db.npa': { value: 65, source: 'Spec 3.2', asOf: '2026-12-11', dv: '2026-12-11' },

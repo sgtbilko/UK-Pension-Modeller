@@ -130,3 +130,8 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .iht-table th{text-align:left;font-weight:400;padding:6px 12px 6px 0}.iht-table td{text-align:right;padding:6px 0;white-space:nowrap}
 .iht-table tr{border-bottom:1px solid #EEF0F4}.iht-table tr.total th,.iht-table tr.total td{font-weight:700}
 .iht .note-small{padding:0}
+.field.check{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:start}
+.field.check>input{grid-column:1;grid-row:1;width:24px;height:24px;margin:0}.field.check>.lab{grid-column:2;grid-row:1;align-self:center}
+.field.check>.hint,.field.check>.warn-text,.field.check>.err{grid-column:2}.field.check>[hidden]{display:none}
+.field.check[hidden]{display:none}
+.gift-future{grid-column:1/-1;margin:0}
