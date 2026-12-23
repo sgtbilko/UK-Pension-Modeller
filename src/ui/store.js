@@ -3,7 +3,7 @@
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
-import { buildHeadline, deathTiles, ihtView, SCENARIO_NOTES } from '../output/headline.js';
+import { buildHeadline, deathTiles, ihtView } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
 import { annualCsv, monthlyCsv } from '../output/csv.js';
 import { chartData } from '../output/chart.js';
@@ -268,19 +268,16 @@ export function createStore(now = new Date()) {
       const headline = buildHeadline(inputs, result, s.basis, analysis);
       // The scenario tiles always show every run, whichever one is being viewed.
       const headlineFor = (run) => (run === id ? headline : buildHeadline(inputs, run === 'both' ? s.results.result : deaths[run].result, s.basis));
-      const linesOf = (hd) => hd.notes.filter((n) => SCENARIO_NOTES.includes(n.kind));
+      // Each tile: what it assumes, the ages when the funds run out or the model ends, then any cash gap.
+      const lines = (tile, hd) => [...(tile.ages ? [{ kind: 'ages', text: tile.ages }] : []), ...(hd?.notes.filter((n) => n.kind === 'cashGap') ?? [])];
       const all = headlineFor('both');
-      // Each tile says why the funds run out, or how long they are modelled for, then its run's own notes.
-      const why = (hd) => (hd.exhausted ? [{ kind: 'why', text: hd.exhausted.why }] : []);
-      const overall = { ...all.tiles.exhausted, lines: [...why(all), ...linesOf(all)] };
+      const overall = { ...all.tiles.exhausted, lines: lines(all.tiles.exhausted, all) };
       delete headline.tiles.exhausted;
-      const dead = deaths ? deathTiles(inputs, deaths, s.basis) : {};
+      const dead = deaths ? deathTiles(inputs, deaths) : {};
       const scenarios = [{ id: 'both', available: true, ...overall },
         ...(deaths ? inputs.people.map((p) => {
-          const available = !!deaths[p.id].result?.death?.applied;
-          const tile = dead[`death_${p.id}`], hd = available ? headlineFor(p.id) : null;
-          const note = hd?.lasts ? `${tile.note} ${hd.lasts.modelled}` : tile.note;
-          return { id: p.id, available, ...tile, note, lines: hd ? [...why(hd), ...linesOf(hd)] : [] };
+          const available = !!deaths[p.id].result?.death?.applied, tile = dead[`death_${p.id}`];
+          return { id: p.id, available, ...tile, lines: lines(tile, available ? headlineFor(p.id) : null) };
         }) : [])];
       headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
       // The order of the tiles under the graph (spec 7.2a). Death runs have no goal-seek tiles.

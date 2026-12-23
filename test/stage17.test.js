@@ -33,15 +33,18 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   assert.equal(root.querySelector('.tabbar .view-switch').hidden, true);
   store.setScreen('results');
   // Each tile carries its own run's notes, so they are not repeated under the graph.
-  assert.match(root.querySelector('.scenario[data-run=both]').textContent, /assume you both live/);
-  assert.match(root.querySelector('.scenario[data-run=spouse]').textContent, /everything passes to You/);
+  assert.match(root.querySelector('.scenario[data-run=both]').textContent, /Results assume both alive\./);
+  assert.match(root.querySelector('.scenario[data-run=spouse]').textContent, /Results assume spouse dies first at age \d+ years/);
   assert.equal(root.querySelector('.notes .couple, .notes .reserve, .notes .cashGap'), null);
   // The cash reserve is a tile under the graph, not part of the scenario tiles.
   const reserve = () => [...root.querySelectorAll('.tiles .tile')].find((t) => t.textContent.startsWith('Cash reserve'));
   assert.ok(reserve().classList.contains(reserve().textContent.includes('Not breached') ? 'good' : 'alert'));
   assert.ok(![...root.querySelectorAll('.scenario')].some((t) => /Cash reserve/.test(t.textContent)));
-  assert.match(root.querySelector('.scenario[data-run=both]').textContent, /no longer covers outgoings/);
-  assert.match(root.querySelector('.scenario[data-run=you]').textContent, /Modelled to \w+ \d{4}, when Spouse reaches 100\./);
+  // Each tile then gives the ages when the funds run out or the model ends, and restates no assumptions.
+  for (const t of root.querySelectorAll('.scenario')) {
+    assert.match(t.textContent, /At \w+ \d{4}( \(model end\))?: (you|spouse) \d+ years/);
+    assert.doesNotMatch(t.textContent, /Equity release|central assumptions|guaranteed income/);
+  }
   assert.equal(tiles.filter((t) => t.startsWith('Spouse dies first')).length, 1);
   const both = { banner: banner(root), csv: store.csvText('annual') };
   assert.deepEqual([...root.querySelectorAll('.scenarios button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),
@@ -53,13 +56,13 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   assert.equal(root.querySelector('.scenario[data-run=both]').textContent.replace(/^✓ /, ''), tileText(root).find((t) => t.startsWith('Both alive')));
   assert.match(root.querySelector('.scenario[data-run=you]').textContent, /^✓ You die first/);
   const text = root.textContent;
-  assert.match(text, /You die first at age 60 \(Jun 2036\)\. Spouse dies at age \d+ \(\w{3}\w* \d{4}\)\./);
+  assert.match(text, /Results assume you die first at age 60 years \(Jun 2036\)\. Spouse dies at age \d+ years \(\w{3}\w* \d{4}\)\./);
   assert.doesNotMatch(text, /Sustainable spending£|Earliest retirement|Survival odds on/);
   assert.equal(root.querySelector('[data-fk=show-band]').disabled, true);
   assert.equal(tileText(root).filter((t) => /^(You die|Spouse dies)/.test(t)).length, 2);
   // Each death tile quotes both ages and dates, and is green only when the funds last.
   for (const t of [...root.querySelectorAll('.scenario')].filter((x) => /^(✓ )?(You die|Spouse dies)/.test(x.textContent))) {
-    assert.match(t.textContent, /die[s]? first at age \d+ \(\w{3}\w* \d{4}\)\. ((You die|Spouse dies) at age \d+ \(|The age at death entered for)/);
+    assert.match(t.textContent, /die[s]? first at age \d+ years \(\w{3}\w* \d{4}\)\. ((You die|Spouse dies) at age \d+ years \(|The age at death entered for)/);
     assert.equal(t.classList.contains('good'), t.textContent.includes('Funds last'));
     assert.equal(t.classList.contains('alert'), t.textContent.includes('Exhausted'));
   }

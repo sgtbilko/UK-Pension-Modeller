@@ -82,7 +82,7 @@ test('page: blank start lists what is missing; example shows results; spouse swi
   assert.match(root.textContent, /Funds exhausted at age|Funds last to the end date/);
   assert.equal(root.querySelectorAll('tbody tr').length > 40, true);
   assert.equal(root.querySelectorAll('thead th').length, 22);
-  assert.match(root.textContent, /These results assume you both live/);
+  assert.match(root.textContent, /Results assume both alive/);
   const todayText = root.querySelector('.tile-value').textContent;
 
   store.setBasis('actual');
@@ -98,7 +98,7 @@ test('page: blank start lists what is missing; example shows results; spouse swi
   store.setScreen('results');
   await store.set('household', 'includeSpouse', false);
   assert.equal(store.state.status, 'done');
-  assert.doesNotMatch(root.textContent, /These results assume you both live/);
+  assert.doesNotMatch(root.textContent, /Results assume both alive/);
   assert.match(root.querySelector('.t tbody td').textContent, /^\d+$/);
   assert.ok(todayText.length > 0);
 });

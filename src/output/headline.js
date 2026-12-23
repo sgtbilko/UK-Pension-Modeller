@@ -20,35 +20,43 @@ const be = (id, you = 'are', other = 'is') => (id === 'you' ? you : other);
 export const SCENARIO_NOTES = ['couple', 'cashGap'];
 export const DEATH_LABEL = { you: 'You die first', spouse: 'Spouse dies first' };
 
-/** Both deaths in a death run, each with age and month (spec 4.17). */
-function deathDates(inputs, id, age, month, date = monthName) {
+/** An age as written in the scenario tiles: "84 years", "99 years 4 months". */
+const yearsWords = (years, months = 0) => `${years} years${months ? ` ${months} month${months === 1 ? '' : 's'}` : ''}`;
+
+/** The second line of a scenario tile: each living person's age when the funds run out, or at the model end. */
+function agesLine(people, month, atEnd) {
+  const ages = people.map((p) => { const a = ageInMonth(p.dob, month); return `${p.id === 'you' ? 'you' : 'spouse'} ${yearsWords(a.years, a.months)}`; });
+  return `At ${shortMonthName(ymOf(month))}${atEnd ? ' (model end)' : ''}: ${ages.join(', ')}.`;
+}
+
+/** What a death run assumes: who dies first, and both ages and dates of death (spec 4.17). */
+function assumes(inputs, id, age, month) {
+  const date = (m) => shortMonthName(ymOf(m));
   const s = survivorDeath(inputs, id, month);
-  const first = `${DEATH_LABEL[id]} at age ${age} (${date(ymOf(month))})`;
-  const other = id === 'you' ? 'spouse' : 'you';
-  const [name, verb] = other === 'you' ? ['You', 'die'] : ['Spouse', 'dies'];
-  if (!s) return `${first}. ${name} ${verb} at an unknown age: no ONS life expectancy under 30`;
-  if (s.month <= month) return `${first}. The age at death entered for ${other} (${s.age}, ${date(ymOf(s.month))}) is not later, so this run does not use it`;
-  return `${first}. ${name} ${verb} at age ${s.age} (${date(ymOf(s.month))})`;
+  const first = `Results assume ${id === 'you' ? 'you die' : 'spouse dies'} first at age ${yearsWords(age)} (${date(month)}).`;
+  const [other, name, verb] = id === 'you' ? ['spouse', 'Spouse', 'dies'] : ['you', 'You', 'die'];
+  if (!s) return `${first} ${name} ${verb} at an unknown age: no ONS life expectancy under 30.`;
+  if (s.month <= month) return `${first} The age at death entered for ${other} (${yearsWords(s.age)}) is not later, so it is not used.`;
+  return `${first} ${name} ${verb} at age ${yearsWords(s.age)} (${date(s.month)}).`;
 }
 
 /**
  * One tile for each death run (spec 4.17).
  * @param {Object} deaths analysis/death.js deathRuns output
  */
-export function deathTiles(inputs, deaths, basis) {
+export function deathTiles(inputs, deaths) {
   return Object.fromEntries(inputs.people.map((p) => {
     const { age, result } = deaths[p.id], label = DEATH_LABEL[p.id];
     let tile;
     if (age === null) tile = { label, value: 'No run', note: 'No ONS life expectancy under 30: enter an age at death on Assumptions', alert: false };
-    else if (!result.death.applied) tile = { label, value: 'No effect', note: `${deathDates(inputs, p.id, age, monthAtAge(p.dob, age), shortMonthName)}. The model ends before the first death.`, alert: false };
+    else if (!result.death.applied) tile = { label, value: 'No effect', note: `${assumes(inputs, p.id, age, monthAtAge(p.dob, age))} The model ends before the first death.`, alert: false };
     else {
       const gone = result.markers.fundsExhausted;
-      const un = basis === 'today' ? result.unfundedTotal.real : result.unfundedTotal.nominal;
       tile = {
         label, alert: gone !== null, good: gone === null,
         value: gone === null ? 'Funds last' : `Exhausted ${shortMonthName(ymOf(gone))}`,
-        note: [`${deathDates(inputs, p.id, age, result.death.month, shortMonthName)}.`,
-          un > 0.5 ? `${gbp(un)} unfunded.` : null].filter(Boolean).join(' '),
+        note: assumes(inputs, p.id, age, result.death.month),
+        ages: agesLine(inputs.people.filter((x) => x.id !== p.id), gone ?? result.horizon.endMonth, gone === null),
       };
     }
     return [`death_${p.id}`, tile];
@@ -99,7 +107,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
       inputs.household.equityRelease.enabled ? '' : `Equity release is off, so the ${gbpShort(house)} house is not counted as funds.`,
     ].filter(Boolean).join(' ');
     out.exhausted = {
-      month: m, why, title: `Funds exhausted at age ${ageWords(ages[lead.id])} (${monthName(ymOf(m))})`,
+      month: m, title: `Funds exhausted at age ${ageWords(ages[lead.id])} (${monthName(ymOf(m))})`,
       text: [
         death && m >= death.month ? `That is the survivor, ${LABEL[lead.id]}.` : people.length > 1 ? `That is the younger person, ${LABEL[lead.id]}. ${others.join('. ')}.` : '',
         `At the model end date (${monthName(endYm)}) ${endOthers.join(' and ')}.`,
@@ -110,7 +118,6 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     out.exhausted = null;
     out.lasts = {
       title: `Funds last to the end date (${monthName(endYm)})`,
-      modelled: `Modelled to ${shortMonthName(endYm)}, when ${death ? LABEL[survivors[0].id] : LABEL[younger.id]} ${be(death ? survivors[0].id : younger.id, 'reach', 'reaches')} ${inputs.household.endAge}.`,
       text: `${death ? `The survivor, ${LABEL[survivors[0].id]},` : `The younger person${people.length > 1 ? `, ${LABEL[younger.id]},` : ''}`} reaches ${inputs.household.endAge} then. No funds shortfall is modelled before that date.`,
     };
   }
@@ -146,10 +153,13 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   const band = decadeKey(yrs);
   out.tiles = {
     // The overall position: on screen it is the first scenario tile (spec 7.2a).
-    exhausted: out.exhausted
-      ? { label: people.length > 1 ? 'Both alive' : 'Overall position', value: `Exhausted ${shortMonthName(ymOf(out.exhausted.month))}`, alert: true,
-        note: people.map((p) => `${LABEL[p.id]} ${ageWords(agesAt(people, out.exhausted.month)[p.id])}`).join(' · ') }
-      : { label: people.length > 1 ? 'Both alive' : 'Overall position', value: 'Funds last', alert: false, good: true, note: out.lasts.modelled },
+    exhausted: {
+      label: people.length > 1 ? 'Both alive' : 'Overall position',
+      value: out.exhausted ? `Exhausted ${shortMonthName(ymOf(out.exhausted.month))}` : 'Funds last',
+      alert: !!out.exhausted, good: !out.exhausted,
+      note: people.length > 1 ? 'Results assume both alive.' : 'Results assume you live to the end date.',
+      ages: agesLine(people, out.exhausted ? out.exhausted.month : horizon.endMonth, !out.exhausted),
+    },
     assets: assets ? {
       label: 'Total assets at retirement', value: gbpShort(assets.amount),
       note: people.length > 1
