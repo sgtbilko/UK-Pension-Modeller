@@ -82,10 +82,11 @@ export function renderResults(store) {
   const ex = hd.exhausted;
   root.append(scenarioTiles(store, v));
   const title = ex ? ex.title : hd.lasts.title;
-  root.append(h('div', { class: 'scenario-detail' }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), h('p', {}, ex ? ex.text : hd.lasts.text)));
+  // Heard by screen readers only: the tiles above show the same on screen.
+  root.append(h('div', { class: 'scenario-detail sr' }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`)));
   root.append(renderChart(store, v));
   root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
-  // The couple, cash gap and reserve notes are in the scenario tiles.
+  // The couple and cash gap notes are in the scenario tiles.
   const notes = hd.notes.filter((n) => !SCENARIO_NOTES.includes(n.kind));
   if (hd.warnings.length || notes.length) {
     root.append(h('div', { class: 'notes' }, [...hd.warnings.map((t) => ({ kind: 'warn', text: t })), ...notes]

@@ -19,7 +19,7 @@ const youngerOf = (people) => people.reduce((a, b) => (
 const agesAt = (people, month) => Object.fromEntries(people.map((p) => [p.id, ageInMonth(p.dob, month)]));
 const be = (id, you = 'are', other = 'is') => (id === 'you' ? you : other);
 /** Kinds of note that belong to one run, and are shown in its scenario tile (spec 7.2a). */
-export const SCENARIO_NOTES = ['couple', 'cashGap', 'reserve'];
+export const SCENARIO_NOTES = ['couple', 'cashGap'];
 export const DEATH_LABEL = { you: 'You die first', spouse: 'Spouse dies first' };
 
 /** Both deaths in a death run, each with age and month (spec 4.17). */
@@ -50,7 +50,6 @@ export function deathTiles(inputs, deaths, basis) {
         label, alert: gone !== null, good: gone === null,
         value: gone === null ? 'Funds last' : `Exhausted ${shortMonthName(ymOf(gone))}`,
         note: [`${deathDates(inputs, p.id, age, result.death.month, shortMonthName)}.`,
-          gone === null ? `Modelled to ${shortMonthName(ymOf(result.horizon.endMonth))}.` : null,
           un > 0.5 ? `${gbp(un)} unfunded.` : null].filter(Boolean).join(' '),
       };
     }
@@ -97,19 +96,23 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     const lead = leadAt(m);
     const others = (death && m >= death.month ? [] : people.filter((p) => p.id !== lead.id)).map((p) => `${LABEL[p.id]} will be ${ageWords(ages[p.id])}`);
     const endOthers = survivors.map((p) => `${LABEL[p.id]} ${be(p.id)} ${ageWords(endAges[p.id])}`);
+    const why = [
+      `Savings, ISAs and DC pots run out, and guaranteed income (${gbp(income)} a year) no longer covers outgoings of ${gbp(outgoings)} a year.`,
+      inputs.household.equityRelease.enabled ? '' : `Equity release is off, so the ${gbpShort(house)} house is not counted as funds.`,
+    ].filter(Boolean).join(' ');
     out.exhausted = {
-      month: m, title: `Funds exhausted at age ${ageWords(ages[lead.id])} (${monthName(ymOf(m))})`,
+      month: m, why, title: `Funds exhausted at age ${ageWords(ages[lead.id])} (${monthName(ymOf(m))})`,
       text: [
         death && m >= death.month ? `That is the survivor, ${LABEL[lead.id]}.` : people.length > 1 ? `That is the younger person, ${LABEL[lead.id]}. ${others.join('. ')}.` : '',
         `At the model end date (${monthName(endYm)}) ${endOthers.join(' and ')}.`,
-        `Savings, ISAs and DC pots run out, and guaranteed income (${gbp(income)} a year) no longer covers outgoings of ${gbp(outgoings)} a year.`,
-        inputs.household.equityRelease.enabled ? '' : `Equity release is off, so the ${gbpShort(house)} house is not counted as funds.`,
+        why,
       ].filter(Boolean).join(' '),
     };
   } else {
     out.exhausted = null;
     out.lasts = {
       title: `Funds last to the end date (${monthName(endYm)})`,
+      modelled: `Modelled to ${shortMonthName(endYm)}, when ${death ? LABEL[survivors[0].id] : LABEL[younger.id]} ${be(death ? survivors[0].id : younger.id, 'reach', 'reaches')} ${inputs.household.endAge}.`,
       text: `${death ? `The survivor, ${LABEL[survivors[0].id]},` : `The younger person${people.length > 1 ? `, ${LABEL[younger.id]},` : ''}`} reaches ${inputs.household.endAge} then. No funds shortfall is modelled before that date.`,
     };
   }
@@ -150,7 +153,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     exhausted: out.exhausted
       ? { label: people.length > 1 ? 'Both alive' : 'Overall position', value: `Exhausted ${shortMonthName(ymOf(out.exhausted.month))}`, alert: true,
         note: people.map((p) => `${LABEL[p.id]} ${ageWords(agesAt(people, out.exhausted.month)[p.id])}`).join(' · ') }
-      : { label: people.length > 1 ? 'Both alive' : 'Overall position', value: 'Funds last', alert: false, good: true, note: `Modelled to ${shortMonthName(endYm)}.` },
+      : { label: people.length > 1 ? 'Both alive' : 'Overall position', value: 'Funds last', alert: false, good: true, note: out.lasts.modelled },
     assets: assets ? {
       label: 'Total assets at retirement', value: gbpShort(assets.amount),
       note: people.length > 1
@@ -168,15 +171,24 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     },
   };
 
+  // Cash reserve (spec 4.16): always a tile under the graph, green if kept and red if breached.
+  const reserve = inputs.household.reserve;
+  const size = reserve.mode === 'months' ? `${reserve.months} months of outgoings` : `${gbp(reserve.amount)} (today's money)`;
+  const breachMonths = result.reserveBreachMonths;
+  out.tiles = {
+    reserve: reserve.mode === 'off'
+      ? { label: 'Cash reserve', value: 'Off', note: 'No cash reserve is set' }
+      : markers.reserveBreach !== null
+        ? { label: 'Cash reserve', value: 'Breached', alert: true,
+          note: `${size}: breached from ${monthName(ymOf(markers.reserveBreach))}, in ${breachMonths} month${breachMonths === 1 ? '' : 's'} in all.` }
+        : { label: 'Cash reserve', value: 'Not breached', good: true, note: `${size}: kept to the end date.` },
+    ...out.tiles,
+  };
+
   // Notes.
   const notes = [];
   if (markers.cashGap !== null) {
     notes.push({ kind: 'cashGap', text: `Cash gap from ${monthName(ymOf(markers.cashGap))} to ${monthName(ymOf(runEnd(monthly, markers.cashGap)))} while pensions or house equity are locked.` });
-  }
-  if (markers.reserveBreach !== null) {
-    const r = inputs.household.reserve;
-    const what = r.mode === 'months' ? `Cash reserve (${r.months} months of outgoings)` : `Cash reserve of ${gbp(r.amount)} (today's money)`;
-    notes.push({ kind: 'reserve', text: `${what} breached from ${monthName(ymOf(markers.reserveBreach))}, in ${result.reserveBreachMonths} month${result.reserveBreachMonths === 1 ? '' : 's'} in all.` });
   }
   if (death) {
     notes.push({ kind: 'couple', text: `On the first death everything passes to ${LABEL[survivors[0].id]}. This run uses central assumptions only: no scenario range, market fall, goal-seek or survival odds.` });

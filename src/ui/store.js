@@ -270,13 +270,17 @@ export function createStore(now = new Date()) {
       const headlineFor = (run) => (run === id ? headline : buildHeadline(inputs, run === 'both' ? s.results.result : deaths[run].result, s.basis));
       const linesOf = (hd) => hd.notes.filter((n) => SCENARIO_NOTES.includes(n.kind));
       const all = headlineFor('both');
-      const overall = { ...all.tiles.exhausted, lines: linesOf(all) };
+      // Each tile says why the funds run out, or how long they are modelled for, then its run's own notes.
+      const why = (hd) => (hd.exhausted ? [{ kind: 'why', text: hd.exhausted.why }] : []);
+      const overall = { ...all.tiles.exhausted, lines: [...why(all), ...linesOf(all)] };
       delete headline.tiles.exhausted;
       const dead = deaths ? deathTiles(inputs, deaths, s.basis) : {};
       const scenarios = [{ id: 'both', available: true, ...overall },
         ...(deaths ? inputs.people.map((p) => {
           const available = !!deaths[p.id].result?.death?.applied;
-          return { id: p.id, available, ...dead[`death_${p.id}`], lines: available ? linesOf(headlineFor(p.id)) : [] };
+          const tile = dead[`death_${p.id}`], hd = available ? headlineFor(p.id) : null;
+          const note = hd?.lasts ? `${tile.note} ${hd.lasts.modelled}` : tile.note;
+          return { id: p.id, available, ...tile, note, lines: hd ? [...why(hd), ...linesOf(hd)] : [] };
         }) : [])];
       headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
       headline.tiles.iht = headline.iht.tile;

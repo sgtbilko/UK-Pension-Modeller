@@ -36,6 +36,12 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   assert.match(root.querySelector('.scenario[data-run=both]').textContent, /assume you both live/);
   assert.match(root.querySelector('.scenario[data-run=spouse]').textContent, /everything passes to You/);
   assert.equal(root.querySelector('.notes .couple, .notes .reserve, .notes .cashGap'), null);
+  // The cash reserve is a tile under the graph, not part of the scenario tiles.
+  const reserve = () => [...root.querySelectorAll('.tiles .tile')].find((t) => t.textContent.startsWith('Cash reserve'));
+  assert.ok(reserve().classList.contains(reserve().textContent.includes('Not breached') ? 'good' : 'alert'));
+  assert.ok(![...root.querySelectorAll('.scenario')].some((t) => /Cash reserve/.test(t.textContent)));
+  assert.match(root.querySelector('.scenario[data-run=both]').textContent, /no longer covers outgoings/);
+  assert.match(root.querySelector('.scenario[data-run=you]').textContent, /Modelled to \w+ \d{4}, when Spouse reaches 100\./);
   assert.equal(tiles.filter((t) => t.startsWith('Spouse dies first')).length, 1);
   const both = { banner: banner(root), csv: store.csvText('annual') };
   assert.deepEqual([...root.querySelectorAll('.scenarios button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),

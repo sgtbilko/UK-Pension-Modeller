@@ -1,6 +1,6 @@
 # STATUS — UK Retirement Model build
 
-Updated 23 December 2026 (death view wording and green tiles, after the stage 18 review). Spec v1.9 (scenario tiles with their notes; display switch in the tab bar on Results).
+Updated 23 December 2026 (death view wording and green tiles, after the stage 18 review). Spec v1.10 (scenario tiles with their explanations; cash reserve tile; display switch in the tab bar).
 
 ## Current stage
 **Stage 18 (inheritance tax, report only; spec 4.18): built, reviewed with the owner, changes made and published.** `node --test`: **271 tests, 271 pass**. `dist/index.html` is rebuilt. No further stage is planned in the build plan.
