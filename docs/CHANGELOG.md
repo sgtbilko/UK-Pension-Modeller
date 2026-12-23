@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Amber tiles and death markers (23 December 2026), spec v1.15:** amber when funds last to the last death but not to the model end; death markers on the graph; labelled markers removed from the key.
+
 **Goal-seeks and cash reserve at the last death (23 December 2026), spec v1.14:** sustainable spending, earliest retirement and the cash reserve tile now use the same last-projected-death rule as the scenario tiles.
 
 **Tiles judged at the last death (23 December 2026), spec v1.13:** green when funds last to the last projected death, with any later run-out noted; applies to Both alive too.

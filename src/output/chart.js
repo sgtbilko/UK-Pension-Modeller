@@ -1,6 +1,7 @@
 // src/output/chart.js — data for the chart (spec 7.2a, 7.3). Version 0.2, 22 December 2026 (stage 17: death marker). Earlier: v0.1 (stage 10).
 // Plain numbers only: x is a year with a fraction (the start of a month is year + (month - 1) / 12),
 // y is in the chosen basis. The UI draws it.
+import { deathMonths } from '../analysis/iht.js';
 import { config } from '../config/config.js';
 import { monthAtAge, ymOf } from '../core/clock.js';
 import { statePensionMonth } from '../rules/statePension.js';
@@ -83,7 +84,7 @@ export function chartData(inputs, result, basis, analysis = {}) {
     }
     if (own(sp)) add('sp', sp, `${who}State Pension`, '#0B6E6E');
   }
-  if (death) add('death', death.month, death.person === 'you' ? 'You die first' : 'Spouse dies first', '#1B2333');
+  for (const d of deathMonths(inputs, horizon.startMonth, death)) add('death', d.month, many ? `${LABEL[d.id]}: death` : 'Death', '#8A1C52');
   const release = monthly.find((r) => (r.flows['property.release'] ?? 0) > 0 || (r.flows['ltm.draw'] ?? 0) > 0);
   if (release) add('release', release.month, 'Equity release', '#7A4E9E');
   if (markers.reserveBreach !== null) add('reserve', markers.reserveBreach, 'Reserve breached', '#E0703A');

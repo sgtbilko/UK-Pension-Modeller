@@ -53,6 +53,19 @@ export function fundsLimit(inputs, startMonth, endMonth, death = null) {
   return last && (!death || last.month > death.month) ? Math.min(last.month, endMonth) : endMonth;
 }
 
+/**
+ * Projected death months for the graph, not held to the model end. In a death run: the first death, then the
+ * survivor's if it is later. Anyone with no projected age is left out.
+ * @param {null|{person:string, month:number}} [death]
+ */
+export function deathMonths(inputs, startMonth, death = null) {
+  if (death) {
+    const s = survivorDeath(inputs, death.person, death.month);
+    return [{ id: death.person, month: death.month }, ...(s && s.month > death.month ? [{ id: s.id, month: s.month }] : [])];
+  }
+  return inputs.people.flatMap((p) => { const at = projected(p, startMonth, Infinity); return at ? [{ id: p.id, month: at.deathMonth }] : []; });
+}
+
 /** Balances and the price index at the end of the month before `month`. */
 function position(result, ctx, month) {
   const row = result.monthly[month - 1 - result.horizon.startMonth];

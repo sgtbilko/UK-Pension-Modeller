@@ -27,8 +27,8 @@ const yearsWords = (years, months = 0) => `${years} years${months ? ` ${months} 
 const agesWords = (people, month) => people.map((p) => { const a = ageInMonth(p.dob, month); return `${p.id === 'you' ? 'you' : 'spouse'} ${yearsWords(a.years, a.months)}`; }).join(', ');
 
 /**
- * A scenario tile's result (spec 7.2a): red only if the funds run out by the last projected death. Running out
- * later, for someone who lives longer, is noted. With no projected death the model end date is used.
+ * A scenario tile's result (spec 7.2a): red if the funds run out by the last projected death, amber if they run
+ * out later but within the model, otherwise green. With no projected death the model end date is used.
  * @param {Array} alive the people still living in this run
  * @param {number|null} gone the month the funds are exhausted
  * @param {{id:string, age:number, month:number}|null} last the last projected death
@@ -46,7 +46,9 @@ function verdict(alive, gone, last, endMonth) {
     if (gone !== null) lines.push(`Would run out in ${date(gone)} (${agesWords(alive, gone)}) if living longer.`);
     else if (early) lines.push(`They also last to the model end (${date(endMonth)}).`);
   }
-  return { value: short ? `Exhausted ${date(gone)}` : 'Funds last', alert: short, good: !short, lines };
+  // Amber: funds last to the last death but run out before the model end.
+  const warn = !short && gone !== null;
+  return { value: short ? `Exhausted ${date(gone)}` : 'Funds last', alert: short, warn, good: !short && !warn, lines };
 }
 
 /** What a death run assumes: who dies first, and both ages and dates of death (spec 4.17). */

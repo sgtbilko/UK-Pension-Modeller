@@ -63,7 +63,7 @@ function scenarioTiles(store, v) {
   const many = v.scenarios.length > 1;
   const card = (t) => {
     const on = many && v.run === t.id;
-    const cls = `scenario${t.alert ? ' alert' : t.good ? ' good' : ''}`;
+    const cls = `scenario${t.alert ? ' alert' : t.warn ? ' warn' : t.good ? ' good' : ''}`;
     const body = [h('span', { class: 'tile-label' }, `${on ? '✓ ' : ''}${t.label}`), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note),
       (t.lines ?? []).map((l) => h('span', { class: `tile-note line ${l.kind}` }, l.text))];
     return many
