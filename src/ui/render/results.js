@@ -46,6 +46,15 @@ function csvButton(store, kind, label) {
     onclick: () => downloadText(store.csvFileName(kind), `\uFEFF${store.csvText(kind)}`, 'text/csv;charset=utf-8') }, label);
 }
 
+/** The inheritance tax breakdown (spec 4.18). */
+function ihtBox(iht) {
+  return h('section', { class: 'box iht' }, h('h2', {}, 'Inheritance tax'), h('p', { class: 'tile-note' }, iht.tile.note),
+    h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Inheritance tax breakdown' },
+      h('table', { class: 'iht-table' }, h('tbody', {}, iht.rows.map((r) => h('tr', { class: r.total ? 'total' : '' },
+        h('th', { scope: 'row' }, r.name), h('td', { class: 'num' }, gbp(r.amount))))))),
+    ...iht.notes.map((n) => h('p', { class: 'note-small' }, n)));
+}
+
 /** Which run Results shows: both alive, or one of the death runs (spec 4.17). */
 function runSwitch(store, v) {
   const option = (id, label, available) => h('button', { type: 'button', 'data-run': id, 'data-fk': `run-${id}`, 'aria-pressed': String(v.run === id),
@@ -73,6 +82,7 @@ export function renderResults(store) {
   }
   root.append(h('section', { class: 'facts' }, [...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }]
     .map((f) => h('div', {}, h('span', { class: 'tile-label' }, f.label), h('span', { class: 'fact' }, f.text)))));
+  if (hd.iht.rows) root.append(ihtBox(hd.iht));
   root.append(h('section', { class: 'box' }, h('details', {},
     h('summary', {}, h('span', { class: 'sum-title' }, 'Year by year'),
       h('span', { class: 'tile-note' }, `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, both ages in the age column. Select to show.`)),

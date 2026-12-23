@@ -88,6 +88,7 @@ test('inputs: each new field is on its screen, and shows only with a spouse', as
   await store.set('household', 'includeSpouse', false);
   assert.equal(root.querySelectorAll('.out td.share input').length, 0);
   for (const [screen, id] of Object.entries(fields)) {
+    if (id === 'f-you-death-age') continue; // shown for a single person since stage 18 (inheritance tax)
     store.setScreen(screen);
     const el = doc.getElementById(id);
     assert.ok(el.closest('.field').hidden || el.closest('section').hidden, id);

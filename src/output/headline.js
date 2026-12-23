@@ -1,5 +1,5 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
-// Version 0.3, 22 December 2026 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
+// Version 0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
 import { config } from '../config/config.js';
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
@@ -224,4 +224,50 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   for (const [id, years] of aa) warnings.push(`${LABEL[id]}: pension contributions are above the annual allowance in ${years.length === 1 ? years[0] : `${years.length} tax years, from ${years[0]}`}.`);
   out.warnings = warnings;
   return out;
+}
+
+/**
+ * The inheritance tax tile and breakdown for the viewed run (spec 4.18).
+ * @param {Object} inputs resolved inputs
+ * @param {Object} iht analysis/iht.js result for the run
+ * @param {'both'|'you'|'spouse'} runId
+ */
+export function ihtView(inputs, iht, runId, basis) {
+  const label = 'Inheritance tax';
+  const couple = inputs.people.length > 1;
+  if (iht.status === 'noAge') {
+    const note = 'No ONS life expectancy under 30: enter a projected age at death on Assumptions';
+    return { tile: { label, value: 'No figure', note }, rows: null, notes: [] };
+  }
+  if (iht.status === 'earlier') {
+    const note = `${LABEL[iht.who]} ${be(iht.who, 'are', 'is')} not projected to outlive the first death in this run: see ${DEATH_LABEL[iht.who]}`;
+    return { tile: { label, value: 'No figure', note }, rows: null, notes: [] };
+  }
+  const v = (n) => inBasis(n, iht.priceIndex, basis);
+  const l = iht.lines;
+  const when = monthName(ymOf(iht.month));
+  const whose = iht.who === 'you' ? 'your' : couple ? "your spouse's" : 'your';
+  const at = iht.capped ? `at the model end date (${when}, age ${iht.age})` : `at age ${iht.age} (${when})`;
+  const tile = { label, value: gbp(v(l.tax)), note: `On ${whose} death ${at}${couple ? ', the last of you' : ''}` };
+  const rows = [
+    ['Savings and ISAs', v(l.savings)],
+    ['Pension pots', v(l.pensions)],
+    ['Home', v(l.home)],
+    l.mortgage > 0.5 ? ['Less lifetime mortgage', -v(l.mortgage)] : null,
+    ['Other assets', v(l.other)],
+    ['Estate', v(l.estate), 'total'],
+    ['Less tax-free allowance (nil-rate band)', -v(Math.min(l.nilRate, l.estate))],
+    ['Less home allowance (residence nil-rate band)', -v(l.residence)],
+    ['Taxable estate', v(l.taxable), 'total'],
+    [`Inheritance tax at ${Math.round(iht.rate * 100)}%`, v(l.tax), 'total'],
+    ['Left after tax', v(l.estate - l.tax), 'total'],
+  ].filter(Boolean).map(([name, amount, kind]) => ({ name, amount, total: kind === 'total' }));
+  const notes = [`${basis === 'today' ? "Today's money" : 'Actual values'}. Tax is only reported: it does not change any other result.`];
+  if (couple) notes.push('Nothing is due on the first death: everything passes to the surviving spouse.');
+  if (couple && runId === 'both') notes.push('This view uses the both-alive figures, so spending and pensions ignore the first death. The You die and Spouse dies views allow for it.');
+  if (!iht.pensionsIncluded) notes.push('Pension pots are not counted: this death is before 6 April 2027.');
+  if (l.gifts > 0.5) notes.push(`Gifts in the 7 years before death use ${gbp(v(l.gifts))} of the tax-free allowance. Tax on the gifts themselves is not calculated.`);
+  if (iht.heirsIncomeTax) notes.push('Death at 75 or over: heirs also pay income tax when they draw an inherited pension. This is not included.');
+  notes.push('No gifts to charity or funeral costs are allowed for.');
+  return { tile, rows, notes };
 }

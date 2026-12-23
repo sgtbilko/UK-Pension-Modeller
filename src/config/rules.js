@@ -17,6 +17,8 @@ export const SOURCES = {
   pensionAllowances: { url: 'https://adviserservices.fidelity.co.uk/technical-resources/technical-matters/pension-annual-allowance/', asOf: '2026-12-10', note: 'AA £60,000; taper from threshold £200k / adjusted £260k to £10k minimum (taper not modelled); LSA £268,275; unchanged at Budget 2026' },
   nmpa: { url: 'https://gov.uk/hmrc-internal-manuals/pensions-tax-manual/ptm062205', asOf: '2026-12-10' },
   statePension: { url: 'https://www.which.co.uk/news/article/how-much-will-the-state-pension-pay-next-year-a4s2c6E2C2Aq', asOf: '2026-12-10', note: '2027/28 £250.70 a week (DWP proposed rates, Budget 2026)' },
+  iht: { url: 'https://www.gov.uk/government/publications/inheritance-tax-thresholds', asOf: '2026-12-22', note: 'Nil-rate band £325,000, residence band £175,000, taper from £2m, fixed to 5 April 2031 (unchanged at Budget 2026); CPI indexation is the legislative default afterwards' },
+  ihtPensions: { url: 'https://www.gov.uk/government/publications/inheritance-tax-unused-pension-funds-and-death-benefits', asOf: '2026-12-22', note: 'Finance Act 2026: unused pension funds count for deaths from 6 April 2027; death-in-service excluded' },
   pta: { url: 'https://www.icaew.com/insights/tax-news/2026/nov-2026/how-will-the-pension-tax-allowance-work', asOf: '2026-12-10', note: 'Pension Tax Allowance 2027/28 to 2029/30, up to about £94. Owner decision 10 Dec 2026: not modelled.' },
 };
 
@@ -56,6 +58,16 @@ const BASE_2026 = {
   },
   statePension: { fullNewWeekly: 241.30, fullNewAnnual: 12547.60, source: ['statePension'] },
   pensionTaxAllowance: { modelled: false, source: ['pta'] },
+  inheritanceTax: {
+    rate: 0.4,
+    nilRateBand: 325000,
+    residenceNilRateBand: 175000,  // only when direct descendants inherit a home
+    taperThreshold: 2000000,       // residence band reduced by £1 for every £2 above this
+    taperRate: 0.5,
+    giftYears: 7,
+    pensionsFrom: { y: 2027, m: 4 }, // unused pension funds count for deaths from 6 April 2027
+    source: ['iht', 'ihtPensions'],
+  },
 };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -108,6 +120,9 @@ export const LATER_YEARS = {
     'ni.annual.upperEarningsLimit',
     'ni.monthly.primaryThreshold',
     'ni.monthly.upperEarningsLimit',
+    'inheritanceTax.nilRateBand',          // owner, 22 Dec 2026 (stage 18)
+    'inheritanceTax.residenceNilRateBand',
+    'inheritanceTax.taperThreshold',
   ],
   flat: [                              // fixed in cash terms (owner, spec 3.1)
     'isa.totalAllowance', 'isa.cashLimit', 'isa.cashLimit65Plus',

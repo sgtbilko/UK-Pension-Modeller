@@ -1,6 +1,6 @@
 # UK Late-Career & Retirement Finance Model: Specification v1.3
 
-Baseline specification, first written on 8 December 2026 and last updated on 22 December 2026. **Version 1.0 marks the first build as complete: stages 0 to 14 are done and the acceptance list in section 10 passes (stage 14, 20 December 2026).** **Version 1.1 (20 December 2026) records the owner's stage 15 change, made after the first build: the app is a pre-retirement planner with nothing already in payment at the start (3.0a), and the inputs side panel is replaced by input screens (7.2, 7.2a). Stage 15 was built on 21 December 2026 and the code follows this version.** The planned change in 11a is not part of versions 1.0 or 1.1 and is now build plan stage 16. **Version 1.2 (22 December 2026) adds the death of one party (4.17), designed with the owner on 21 December 2026. Stage 16 (the engine, the inputs and new annuity rates) is built; its screens and results are stage 17; inheritance tax is stage 18.** **Version 1.3 (22 December 2026) records the stage 17 screens and results (4.17), now built.** It is meant to be handed to a fresh Claude session and evolved over time. **The history of changes is in `CHANGELOG.md`;** this document holds the current rules only. Version 0.17 folded in the owner's decisions on the independent review (`UK-Retirement-Model-Spec-Review.md`). Version 0.18 applies the stage 0 verification results and the owner's stage 0 decisions. Version 0.19 applies the owner's stage 1 decisions (the missing-day date rule, required inputs and choice defaults, the bonus split, and defaults held as data). Version 0.20 adds the optional cash reserve (4.16), decided on 12 December 2026. Version 0.21 folds in the owner's decisions from stages 2 to 6 of the build (13 to 17 December 2026): the months reserve leaves out one-off items, every threshold is indexed after 2030/31, the allowance fill mechanics, tax-free cash already taken, DB already in payment, pensions in the first-year estimate, England's Stamp Duty rates, and the outgoings table in five-year bands from 70 with a Residential costs line (the separate residential costs setting is gone).
+Baseline specification, first written on 8 December 2026 and last updated on 22 December 2026. **Version 1.4 (22 December 2026) adds inheritance tax (4.18), built in stage 18.** **Version 1.0 marks the first build as complete: stages 0 to 14 are done and the acceptance list in section 10 passes (stage 14, 20 December 2026).** **Version 1.1 (20 December 2026) records the owner's stage 15 change, made after the first build: the app is a pre-retirement planner with nothing already in payment at the start (3.0a), and the inputs side panel is replaced by input screens (7.2, 7.2a). Stage 15 was built on 21 December 2026 and the code follows this version.** The planned change in 11a is not part of versions 1.0 or 1.1 and is now build plan stage 16. **Version 1.2 (22 December 2026) adds the death of one party (4.17), designed with the owner on 21 December 2026. Stage 16 (the engine, the inputs and new annuity rates) is built; its screens and results are stage 17; inheritance tax is stage 18.** **Version 1.3 (22 December 2026) records the stage 17 screens and results (4.17), now built.** It is meant to be handed to a fresh Claude session and evolved over time. **The history of changes is in `CHANGELOG.md`;** this document holds the current rules only. Version 0.17 folded in the owner's decisions on the independent review (`UK-Retirement-Model-Spec-Review.md`). Version 0.18 applies the stage 0 verification results and the owner's stage 0 decisions. Version 0.19 applies the owner's stage 1 decisions (the missing-day date rule, required inputs and choice defaults, the bonus split, and defaults held as data). Version 0.20 adds the optional cash reserve (4.16), decided on 12 December 2026. Version 0.21 folds in the owner's decisions from stages 2 to 6 of the build (13 to 17 December 2026): the months reserve leaves out one-off items, every threshold is indexed after 2030/31, the allowance fill mechanics, tax-free cash already taken, DB already in payment, pensions in the first-year estimate, England's Stamp Duty rates, and the outgoings table in five-year bands from 70 with a Residential costs line (the separate residential costs setting is gone).
 
 Items marked **(proposed)** are the spec writer's reading of a decision, or mechanics needed to carry it out. They are not owner decisions. Raise any that the owner has not yet seen at the start of the stage that depends on them.
 
@@ -35,7 +35,7 @@ Not financial advice. The app should carry a short disclaimer saying so, and say
 
 **Out of scope for v1, but design so they can be added later (see section 11)**
 - **Death of one party: survivor benefits and related inheritance considerations. This is a planned change to be completed after the app has first been built (see 11a).**
-- Marriage allowance, transfers of assets between spouses (other than the routing in 4.13), joint-account interest splits, and inheritance tax.
+- Marriage allowance, transfers of assets between spouses (other than the routing in 4.13), joint-account interest splits. (Inheritance tax is reported since v1.4, 4.18.)
 - Scottish tax rates.
 - Debts other than a lifetime mortgage (a mortgage payment can be entered as a dated spending item, 3.1c), Monte Carlo returns, and market volatility beyond the stress test in 4.15.
 
@@ -303,7 +303,7 @@ Applies when **Include spouse** is on. With it off, nothing in this section chan
 9. **Outgoings.** One shared table, column chosen by the younger person's age. A full sale changes no outgoings; dated items continue.
 10. **Markers.** Cash gap and funds exhausted are household tests (4.1).
 11. **Equivalence.** With the spouse switched off, results equal the single-person model. A spouse with zero salary, zero pensions, zero savings, a State Pension of £0 and the same date of birth as the primary person gives the same results, **within these limits**: the household's surplus routed into ISAs in a tax year does not exceed one person's ISA allowance, and taxable savings interest stays within one person's savings allowances (beyond that the spouse's own allowances lower the household's tax, rule 4 and 4.2). The exception is equity release on, where the joint LTV table applies (4.10).
-12. **Not modelled in v1:** marriage allowance, transfers of assets between spouses other than the routing above, joint-account interest splits, inheritance tax, and, in the main run, any event on the death of one party (the death runs are 4.17).
+12. **Not modelled in v1:** marriage allowance, transfers of assets between spouses other than the routing above, joint-account interest splits, any effect of inheritance tax on the cash flows (it is reported only, 4.18), and, in the main run, any event on the death of one party (the death runs are 4.17).
 
 ### 4.14 Price index and uprating (added in v0.17)
 - The engine holds one monthly **price index** I(t), with I(start) = 1, built from the monthly inflation series, and one **earnings index** built from salary growth.
@@ -370,7 +370,27 @@ Applies only with **Include spouse** on. The spouse is always treated as a husba
 
 **Inputs (stage 17, owner, 22 December 2026).** Shown only with the spouse on: DB survivor % on **Savings**; death-in-service multiple on **Income**; the survivor share of each line as a column of the **Outgoings** table (Reset table also resets it); single or joint life annuity under **Pension realisation** and age at death in a **Death of one party** section of **Assumptions**, after What-if settings, with the ONS age shown in the empty box.
 
-**Inheritance tax** is not modelled; it is stage 18.
+**Inheritance tax** is reported as in 4.18.
+
+### 4.18 Inheritance tax (added in v1.4; built in stage 18)
+**Report only** (owner): it never changes a cash flow, a balance or any other result.
+
+**When.** On the death of the last survivor. Each person has a **projected age at death** (the death.age field; blank means ONS life expectancy, none under 30), now shown for a single person too and required to be after the model start. A death after the model end date is taken at the end date. The estate is the balances at the end of the month before the death.
+
+**Views.** **Both alive:** at the later of the two projected deaths, using both-alive balances (spending and pensions ignore the first death). **You die / Spouse dies:** at the survivor's projected death in that run; if the survivor is not projected to outlive the first death, no figure is shown. A single person has the one figure.
+
+**Estate.** Taxable savings, ISAs, DC pots (own and inherited; only for deaths from April 2027), the house less any lifetime mortgage (never more than the house value), and **other assets** (one input in today's money, rising with inflation, used only here). Nothing passing to a spouse is taxed. Death-in-service is excluded; DB, annuity and State Pension add nothing.
+
+**Allowances.**
+- Nil-rate band £325,000 and residence nil-rate band £175,000; taper threshold £2m (£1 of residence allowance lost for every £2 above). Fixed to 2030/31, then rising with the price index from April 2031.
+- **Residence allowance** only if **children or grandchildren inherit** (input, default yes). Limited to the net home value, or the value of a home earlier sold or downsized from, and to the estate.
+- **Passed on by the first to die:** their unused share of each band. The home, and other assets, count half each when testing their estate against the £2m taper.
+- **Earlier late spouse:** one percentage per person (default 0) added to both bands. The extra from all predeceased spouses is capped at 100% of one band.
+- **Gifts:** a list of giver, month and amount. A gift counts if it was made before the giver's death and less than 7 years before it; it uses the nil-rate band. A past gift is in the pounds given; a future one is in today's money (and should also be entered as a dated item, so it leaves the estate).
+
+**Tax.** 40% on the estate above the allowances. Not calculated: tax on the gifts themselves, the charity rate, funeral costs, heirs' income tax on inherited pensions (a note says it applies when the last death is at 75 or over).
+
+**Screen.** A headline tile and a breakdown (estate lines, allowances, taxable, tax, left after tax) in the display basis. Inputs: other assets on **Savings**; projected age at death, late-spouse percentage, descendants and gifts in **Death and inheritance tax** on **Assumptions** (shown for a single person too). Not in the CSV downloads or chart.
 
 ---
 
@@ -654,6 +674,7 @@ The app must let the user **save all settings to a locally held file and load th
 | Annuity (stage 16) | Joint life 50% added and made the default (single life with the spouse off). All rates refreshed to Hargreaves Lansdown's; joint RPI estimated. |
 | Death screens (stage 17, 22 December 2026) | One tile per run; a view switch that changes headline, chart, table and CSV; new fields placed by topic on their screens; survivor share as a table column; no mockup. |
 | Staging (21 December 2026) | Stage 16 engine and rates; stage 17 screens and results; stage 18 inheritance tax. |
+| Inheritance tax (stage 18, 22 December 2026) | Report only; on the last survivor's projected death; all views; tile and breakdown; other assets total; gifts and late-spouse inputs; descendants default yes; allowances indexed after 2031; heirs' income tax a note (4.18). |
 | Pre-retirement planner (owner, 20 December 2026, stage 15) | Not for anyone already receiving a pension. Nothing is in payment at the start: everyone's retirement month, DB start month and State Pension month are strictly later than the model start month (an error otherwise, including the start month itself); the settings format stays 1; the tax-free cash already taken input is removed. Anything received so far this tax year (taxable income so far, tax paid so far) is on the Income screen (3.0a). |
 | Input screens (owner, 20 December 2026, stage 15) | Six full-width screens on a tab bar: About you, Income, Outgoings, Savings, Assumptions, Results; opens on About you. No side panel and no results strip on the input screens. You and Spouse side by side. All fields open. Load example and Reset join Load and Save settings in the header; no Run button (every edit re-runs). Field placement in 7.2: retirement age on About you; DC pot, DB pension and house value on Savings; minimum pension age, State Pension (its own section), Pension realisation (DC choices and drawdown strategy), cash reserve, equity release and what-if settings on Assumptions; model start month and end age on Assumptions; the Include spouse switch on About you. Assumptions sections run Pension realisation, State Pension, Cash reserve, Equity release, What-if settings, Rates, Allowances and ages, Model (choices first); moved fields keep their existing controls; a missing required field is listed on Results and its tab is marked; no new mockup; the tab bar is on its own row on a narrow window and the header controls wrap. |
 
@@ -824,7 +845,6 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 ## 11. Roadmap ideas (not v1)
 
 - An option to **refresh all default assumptions** from their sources, showing what changed.
-- **Inheritance tax** (stage 18, see 11a).
 - Other drawdown strategies: fill the basic-rate band; tax-aware sharing between spouses beyond the personal allowance fill.
 - **Contribution method** per person: net pay, relief at source, or salary sacrifice for regular contributions (not adopted in v0.17).
 - **Annuity purchase age and % of pot annuitised**, and an annuity rate adjustment (not adopted in v0.17); mortality-based annuity pricing.
@@ -834,7 +854,7 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 - Monte Carlo returns giving a probability of success (the engine already takes rates as series), and separate growth in retirement (de-risking).
 - A separate near-term inflation path (CPI is 3.6% now) alongside the long-run rate.
 - Charges and platform fees as explicit inputs; lifetime mortgage arrangement and advice fees.
-- Inheritance tax on unspent pensions from April 2027 (stage 18); money purchase annual allowance; annual allowance taper.
+- An inheritance-tax-aware drawing order (not adopted in stage 18); charity gifts and the reduced rate; money purchase annual allowance; annual allowance taper.
 - Enhanced annuities and annuity guarantees.
 - Partial retirement.
 - DB late retirement increases; DB tax-free cash (commutation); active DB accrual.
@@ -842,7 +862,7 @@ Run these against the engine before publishing. **The cash reserve is on by defa
 - Per-person views on screen (Both / You / Spouse), if household totals prove too coarse.
 
 ### 11a. Death of one party
-**Status:** designed on 21 December 2026 and now **4.17**. Stages 16 (engine) and 17 (screens and results) are built. **Stage 18, inheritance tax,** still needs its own grouped design questions: spouse exemption, nil-rate and residence nil-rate bands including transferable amounts, unspent pensions from April 2027 (which also bears on the drawdown strategy) and tax on the second death.
+**Status:** complete. Designed on 21 December 2026 and now **4.17** (stages 16 and 17) and **4.18**, inheritance tax (stage 18).
 
 ---
 

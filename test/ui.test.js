@@ -99,7 +99,7 @@ test('page: blank start lists what is missing; example shows results; spouse swi
   await store.set('household', 'includeSpouse', false);
   assert.equal(store.state.status, 'done');
   assert.doesNotMatch(root.textContent, /These results assume you both live/);
-  assert.match(root.querySelector('tbody td').textContent, /^\d+$/);
+  assert.match(root.querySelector('.t tbody td').textContent, /^\d+$/);
   assert.ok(todayText.length > 0);
 });
 

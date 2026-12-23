@@ -16,7 +16,10 @@ function labelMaps() {
   householdLabels.set('endAge', 'End age (the younger person)'); householdLabels.set('includeSpouse', 'Include spouse');
   householdLabels.set('datedItems', 'Dated spending items');
   personLabels.set('dc.annuityLife', 'Annuity: single or joint life'); personLabels.set('db.survivorPct', 'DB survivor pension');
-  personLabels.set('death.age', 'Age at death (death runs)'); personLabels.set('death.serviceMultiple', 'Death-in-service (multiple of salary)');
+  personLabels.set('death.age', 'Projected age at death');
+  personLabels.set('iht.lateSpousePct', 'Unused allowance from a late spouse');
+  householdLabels.set('iht.descendants', 'Children or grandchildren inherit'); householdLabels.set('iht.otherAssets', 'Other assets');
+  householdLabels.set('gifts', 'Gifts'); personLabels.set('death.serviceMultiple', 'Death-in-service (multiple of salary)');
   for (const c of CATEGORIES) householdLabels.set(`survivorShare.${c.id}`, `Survivor share of ${c.name}`);
   maps = { personLabels, householdLabels };
   return maps;

@@ -8,7 +8,7 @@
 //   - The display basis is saved as the display setting. Results are not saved.
 // Loading keeps saved values. A field that was not overridden and whose saved dv differs from the current one is
 // "pinned": its saved value is used, and it is offered as "Newer default available". `pins` is a Map of key → { dv }.
-import { PERSON_FIELDS, HOUSEHOLD_FIELDS, DATED_ITEM_FIELDS, PERSON_IDS } from './inputs.js';
+import { PERSON_FIELDS, HOUSEHOLD_FIELDS, DATED_ITEM_FIELDS, GIFT_FIELDS, PERSON_IDS } from './inputs.js';
 import { checkValue, getPath, setPath } from './validate.js';
 import { FORMAT_VERSION, MIGRATIONS, migrate } from './migrate.js';
 
@@ -16,9 +16,9 @@ export const FORMAT = 'uk-retirement-model-settings';
 export const APP = { name: 'UK Retirement Model', specVersion: '0.28' };
 
 const TOP_KEYS = ['format', 'formatVersion', 'app', 'specVersion', 'savedAt', 'defaultsAsOf', 'display', 'household', 'people', 'values'];
-const HOUSEHOLD_KEYS = ['startMonth', 'datedItems'];
+const HOUSEHOLD_KEYS = ['startMonth', 'datedItems', 'gifts'];
 const PERSON_KEYS = ['id', 'dob', 'sex', 'isaUsedThisYear'];
-const NOT_TRACKED = new Set(['datedItems', 'display.basis']); // saved apart from the values
+const NOT_TRACKED = new Set(['datedItems', 'gifts', 'display.basis']); // saved apart from the values
 
 /** Every optional household and person field with a default: [{ key, scope, path, field }]. */
 export function trackedFields() {
@@ -57,6 +57,7 @@ export function buildSettingsFile({ raw, pins = new Map(), basis = 'today' }, no
   const household = {};
   if (raw.household?.startMonth !== undefined) household.startMonth = structuredClone(raw.household.startMonth);
   household.datedItems = structuredClone(raw.household?.datedItems ?? []);
+  household.gifts = structuredClone(raw.household?.gifts ?? []);
   return {
     format: FORMAT, formatVersion: FORMAT_VERSION, app: APP.name, specVersion: APP.specVersion,
     savedAt: now.toISOString(), defaultsAsOf: [...TRACKED.values()].map((t) => t.field.asOf).filter(Boolean).sort().at(-1),
@@ -114,6 +115,7 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
     if (m) { reject('household.startMonth', m); report.defaulted.push('household.startMonth'); } else { raw.household.startMonth = structuredClone(hh.startMonth); report.loaded += 1; }
   }
   raw.household.datedItems = loadItems(hh.datedItems, report);
+  raw.household.gifts = loadItems(hh.gifts, report, 'gifts', GIFT_FIELDS, 'gift');
   const sm = raw.household.startMonth;
   if (sm.y * 12 + (sm.m - 1) < now.getFullYear() * 12 + now.getMonth()) {
     report.warnings.push(`The saved model start month (${sm.m}/${sm.y}) is in the past, so the balances are as at that date. Update them if they have changed.`);
@@ -171,25 +173,25 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
 
 const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Dated spending items from a file: known fields only, invalid fields rejected one by one. */
-function loadItems(list, report) {
-  if (list === undefined) { report.defaulted.push('household.datedItems'); return []; }
-  if (!Array.isArray(list)) { report.rejected.push({ key: 'household.datedItems', message: 'must be a list' }); return []; }
-  const items = [], known = DATED_ITEM_FIELDS.map((f) => f.path);
+/** Dated spending items or gifts from a file: known fields only, invalid fields rejected one by one. */
+function loadItems(list, report, name = 'datedItems', fields = DATED_ITEM_FIELDS, prefix = 'item') {
+  if (list === undefined) { report.defaulted.push(`household.${name}`); return []; }
+  if (!Array.isArray(list)) { report.rejected.push({ key: `household.${name}`, message: 'must be a list' }); return []; }
+  const items = [], known = fields.map((f) => f.path);
   list.forEach((src, i) => {
-    const tag = `household.datedItems[${i + 1}]`;
+    const tag = `household.${name}[${i + 1}]`;
     if (!isObj(src)) { report.rejected.push({ key: tag, message: 'must be an object' }); return; }
     const it = {};
     for (const k of Object.keys(src)) if (!known.includes(k)) report.ignored.push(`${tag}.${k}`);
-    for (const f of DATED_ITEM_FIELDS) {
+    for (const f of fields) {
       const v = src[f.path];
       if (v === undefined) continue;
       const m = checkValue(f, v);
       if (m) report.rejected.push({ key: `${tag}.${f.path}`, message: m }); else { it[f.path] = structuredClone(v); report.loaded += 1; }
     }
     if (it.id === undefined || items.some((x) => x.id === it.id)) {
-      let n = items.length + 1; while (items.some((x) => x.id === `item-${n}`)) n += 1;
-      it.id = `item-${n}`; report.defaulted.push(`${tag}.id`);
+      let n = items.length + 1; while (items.some((x) => x.id === `${prefix}-${n}`)) n += 1;
+      it.id = `${prefix}-${n}`; report.defaulted.push(`${tag}.id`);
     }
     items.push(it);
   });

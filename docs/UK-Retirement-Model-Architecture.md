@@ -182,6 +182,8 @@ Result {
 
 **Tax inside the solver.** The funding strategy needs the tax on a trial DC withdrawal. Rules are pure and take ytd figures as arguments, so the solver works on copies of the ytd figures and changes nothing until the final postings are applied.
 
+**Inheritance tax** (stage 18) is read-only: `analysis/iht.js` works from a finished run and posts nothing.
+
 **Events are handlers.** `engine/events.js` holds a list of `{ name, due(person, state, ctx), apply(person, state, ctx) → Posting[] }`. 11a adds a `death` handler (and transfer posting types) without touching the other phases.
 
 **Horizon.** `engine/horizon.js` returns the start month, the end month and the number of months (v1: the end month is the month in which the younger person reaches the end age; it is not modelled, because the age is reached on the first of that month). 11a replaces it with per-person end months.

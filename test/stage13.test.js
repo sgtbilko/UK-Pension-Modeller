@@ -20,7 +20,7 @@ const title = (st) => { const v = st.view(); return v.headline.exhausted ? v.hea
 
 test('every optional field with a default is saved, and nothing else (owner scope, 19 Dec 2026)', () => {
   const keys = trackedFields().map((t) => t.key);
-  const optH = HOUSEHOLD_FIELDS.filter((f) => !f.required && !['datedItems', 'display.basis'].includes(f.path));
+  const optH = HOUSEHOLD_FIELDS.filter((f) => !f.required && !['datedItems', 'gifts', 'display.basis'].includes(f.path));
   const optP = PERSON_FIELDS.filter((f) => !f.required);
   assert.equal(keys.length, optH.length + PERSON_IDS.length * optP.length);
   assert.ok(keys.includes('household.rates.inflation') && keys.includes('spouse.allowances.annual') && keys.includes('household.outgoingsTable.70-74.bills'));

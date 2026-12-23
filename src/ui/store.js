@@ -3,12 +3,13 @@
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
-import { buildHeadline, deathTiles } from '../output/headline.js';
+import { buildHeadline, deathTiles, ihtView } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
 import { annualCsv, monthlyCsv } from '../output/csv.js';
 import { chartData } from '../output/chart.js';
 import { runWhatIf } from '../analysis/whatif.js';
 import { deathRuns } from '../analysis/death.js';
+import { inheritanceTaxRuns } from '../analysis/iht.js';
 import { config } from '../config/config.js';
 import { relevantBands } from '../output/bands.js';
 import { screenOf } from './placement.js';
@@ -106,7 +107,8 @@ export function createStore(now = new Date()) {
       if (id !== runId) return; // a newer run started
       const analysis = runWhatIf(inputs, result); // extra summary runs; the main results are not touched
       const deaths = deathRuns(inputs); // null without a spouse
-      s.results = { inputs, result, analysis, deaths };
+      const iht = inheritanceTaxRuns(inputs, result, deaths);
+      s.results = { inputs, result, analysis, deaths, iht };
       s.status = 'done'; s.message = null;
     } catch (e) {
       if (id !== runId) return;
@@ -188,6 +190,20 @@ export function createStore(now = new Date()) {
       s.touched.add(`household.datedItems.${id}.${key}`);
       return run();
     },
+    /** Gifts (spec 4.18): the list lives in the raw household inputs. */
+    addGift() {
+      const list = s.raw.household.gifts ?? [];
+      let n = list.length + 1; while (list.some((g) => g.id === `gift-${n}`)) n += 1;
+      s.raw.household.gifts = [...list, { id: `gift-${n}`, giver: 'you', month: { ...s.raw.household.startMonth }, amount: 0 }];
+      return run();
+    },
+    removeGift(id) { s.raw.household.gifts = (s.raw.household.gifts ?? []).filter((g) => g.id !== id); return run(); },
+    setGift(id, key, value) {
+      const g = (s.raw.household.gifts ?? []).find((x) => x.id === id);
+      if (!g) return undefined;
+      if (value === undefined) delete g[key]; else g[key] = value;
+      return run();
+    },
     loadExample() { s.raw = structuredClone(EXAMPLE); clearLoadState(); return run(); },
     reset() { s.raw = blankInputs(now); clearLoadState(); runId++; return run(); },
     /** True when the field holds a kept older default and a newer one is available (spec 7.6). */
@@ -251,6 +267,8 @@ export function createStore(now = new Date()) {
       const analysis = both ? s.results.analysis : {}; // death runs use central assumptions only
       const headline = buildHeadline(inputs, result, s.basis, analysis);
       if (deaths) Object.assign(headline.tiles, deathTiles(inputs, deaths, s.basis));
+      headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
+      headline.tiles.iht = headline.iht.tile;
       return {
         inputs, result, run: id, deaths, headline, table: yearTable(result.monthly, s.basis, result.death),
         chart: chartData(inputs, result, s.basis, both && s.showBand ? analysis : {}),

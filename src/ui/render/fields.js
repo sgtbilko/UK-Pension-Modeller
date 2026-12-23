@@ -58,10 +58,10 @@ export const PERSON_CARDS = [
       options: [['joint', 'Joint life'], ['single', 'Single life']], show: withSpouse,
       lock: (e) => (e('dc.method') === 'annuity' ? null : { value: e('dc.annuityLife'), note: 'Only used with an annuity.' }),
     }],
-    ['death.age', 'Age at death in the death run', AGE, 'Blank means ONS life expectancy. The main results are not changed.', {
-      show: withSpouse,
+    ['death.age', 'Projected age at death', AGE, 'Blank means ONS life expectancy. Used for inheritance tax and the death runs; cash flows in the main results are not changed.', {
       placeholder: (store, scope) => { const a = onsAge(store, scope); return a === null ? '' : `${a} (ONS)`; },
     }],
+    ['iht.lateSpousePct', 'Unused allowance from an earlier late spouse (%)', PCT, 'From a late husband, wife or civil partner before this household. 0% if none, 100% at most.'],
   ] },
   { id: 'db', title: 'Defined benefit pension', fields: [
     ['db.amount', 'DB pension (£ a year, today\'s money)', MONEY, 'As payable at the scheme\'s normal pension age.'],
@@ -104,6 +104,9 @@ export const HOUSEHOLD_CARDS = [
     ['equityRelease.downsizePct', 'New home as a share of the current house value (%)', PCT, null, { show: (e) => e('equityRelease.enabled') && e('equityRelease.mode') === 'downsize' }],
     ['equityRelease.movingCosts.fixed', 'Moving costs: fixed part (£, today\'s money)', MONEY, 'Stamp Duty on the new home is added for a downsize.', { show: (e) => e('equityRelease.enabled') && e('equityRelease.mode') !== 'ltm' }],
     ['equityRelease.movingCosts.pct', 'Moving costs: share of the sale price (%)', PCT, null, { show: (e) => e('equityRelease.enabled') && e('equityRelease.mode') !== 'ltm' }],
+  ] },
+  { id: 'iht', title: 'Inheritance tax', fields: [
+    ['iht.descendants', 'Do children or grandchildren inherit?', BOOL, 'Yes gives the extra allowance for a home.', { options: YESNO }],
   ] },
   { id: 'whatif', title: 'What-if settings', fields: [
     ['whatIf.enabled.band', 'Scenario range', BOOL, null, { options: YESNO }],
@@ -191,6 +194,7 @@ const HOUSEHOLD_EXTRA = [
   ['startMonth', 'Model start month', 'month', 'Defaults to next month.'],
   ['endAge', 'End age (the younger person)', AGE],
   ['house.value', 'House value (£)', MONEY],
+  ['iht.otherAssets', 'Other assets (£, today\'s money)', MONEY, 'Property, possessions or investments not entered above. Used only for inheritance tax.'],
 ];
 const HOUSEHOLD_LIST = [...HOUSEHOLD_EXTRA, ...HOUSEHOLD_CARDS.flatMap((c) => c.fields)];
 /** Field definitions by path: [path, label, kind, hint, options]. */

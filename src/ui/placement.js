@@ -26,13 +26,13 @@ export const PLACEMENT = {
     person: [],
   },
   savings: {
-    household: ['house.value'],
+    household: ['house.value', 'iht.otherAssets'],
     person: ['savings.taxable', 'savings.cashIsa', 'savings.sharesIsa', 'isaUsedThisYear', 'dc.pot',
       'db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap', 'db.survivorPct'],
   },
   assumptions: {
-    household: ['strategy.drawdown', 'reserve.', 'equityRelease.', 'whatIf.', 'rates.', 'startMonth', 'endAge'],
-    person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'statePension.amount', 'allowances.', 'minPensionAge'],
+    household: ['strategy.drawdown', 'reserve.', 'equityRelease.', 'whatIf.', 'rates.', 'startMonth', 'endAge', 'iht.descendants', 'gifts', 'gifts.'],
+    person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'iht.lateSpousePct', 'statePension.amount', 'allowances.', 'minPensionAge'],
   },
   results: { household: [], person: [] },
 };

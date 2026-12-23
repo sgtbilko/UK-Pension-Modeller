@@ -73,6 +73,7 @@ export const PERSON_FIELDS = [
   P('db.survivorPct', 'fraction'),
   P('death.age', 'age', { nullable: true, min: 0, max: 130 }), // used only by the death runs
   P('death.serviceMultiple', 'number'),
+  P('iht.lateSpousePct', 'fraction'), // unused allowance from an earlier late spouse (spec 4.18)
   P('db.amount', 'money'),
   P('db.npa', 'age', { min: 0, max: 120 }),
   P('db.startAge', 'age', { nullable: true, min: 0, max: 120 }),
@@ -103,6 +104,9 @@ export const HOUSEHOLD_FIELDS = [
   H('endAge', 'age', { min: 0, max: 130 }),
   H('includeSpouse', 'bool'),
   H('house.value', 'money'),
+  H('iht.descendants', 'bool'),    // children or grandchildren inherit (spec 4.18)
+  H('iht.otherAssets', 'money'),   // today's money, used only for inheritance tax
+  H('gifts', 'list'),
   H('equityRelease.enabled', 'bool'),
   H('equityRelease.mode', 'enum', { values: ['ltm', 'downsize', 'sale'] }),
   H('equityRelease.trigger', 'enum', { values: ['age', 'auto'] }),
@@ -155,3 +159,11 @@ export const DATED_ITEM_DEFAULTS = Object.fromEntries(
   DATED_ITEM_FIELDS.filter((f) => 'default' in f).map((f) => [f.path, f.default]));
 
 export const PERSON_IDS = ['you', 'spouse'];
+
+/** Fields of one gift (spec 4.18). Used only for inheritance tax. */
+export const GIFT_FIELDS = [
+  { path: 'id', type: 'string', required: true },
+  { path: 'giver', type: 'enum', values: PERSON_IDS, required: true },
+  { path: 'month', type: 'month', required: true },
+  { path: 'amount', type: 'money', required: true },
+];

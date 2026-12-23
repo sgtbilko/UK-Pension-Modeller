@@ -24,7 +24,8 @@
           "m": 6
         }
       }
-    ]
+    ],
+    "gifts": []
   },
   "people": [
     {
@@ -63,6 +64,16 @@
       "value": 400000,
       "overridden": true,
       "dv": "2026-12-11"
+    },
+    "household.iht.descendants": {
+      "value": true,
+      "overridden": false,
+      "dv": "2026-12-22"
+    },
+    "household.iht.otherAssets": {
+      "value": 0,
+      "overridden": false,
+      "dv": "2026-12-22"
     },
     "household.equityRelease.enabled": {
       "value": true,
@@ -619,6 +630,41 @@
       "overridden": false,
       "dv": "2026-12-14"
     },
+    "household.survivorShare.bills": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "household.survivorShare.food": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "household.survivorShare.holidays": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "household.survivorShare.car": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "household.survivorShare.extras": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "household.survivorShare.care": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "household.survivorShare.residential": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
     "you.savings.taxable": {
       "value": 60000,
       "overridden": true,
@@ -698,6 +744,31 @@
       "value": "level",
       "overridden": false,
       "dv": "2026-12-11"
+    },
+    "you.dc.annuityLife": {
+      "value": "joint",
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "you.db.survivorPct": {
+      "value": 0.5,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "you.death.age": {
+      "value": null,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "you.death.serviceMultiple": {
+      "value": 4,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "you.iht.lateSpousePct": {
+      "value": 0,
+      "overridden": false,
+      "dv": "2026-12-22"
     },
     "you.db.amount": {
       "value": 0,
@@ -834,6 +905,31 @@
       "overridden": false,
       "dv": "2026-12-11"
     },
+    "spouse.dc.annuityLife": {
+      "value": "joint",
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "spouse.db.survivorPct": {
+      "value": 0.5,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "spouse.death.age": {
+      "value": null,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "spouse.death.serviceMultiple": {
+      "value": 4,
+      "overridden": false,
+      "dv": "2026-12-21"
+    },
+    "spouse.iht.lateSpousePct": {
+      "value": 0,
+      "overridden": false,
+      "dv": "2026-12-22"
+    },
     "spouse.db.amount": {
       "value": 8000,
       "overridden": true,
@@ -888,81 +984,6 @@
       "value": 60000,
       "overridden": false,
       "dv": "2026-12-11"
-    },
-    "household.survivorShare.bills": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.food": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.holidays": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.car": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.extras": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.care": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.residential": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "you.dc.annuityLife": {
-      "value": "joint",
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "you.db.survivorPct": {
-      "value": 0.5,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "you.death.age": {
-      "value": null,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "you.death.serviceMultiple": {
-      "value": 4,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "spouse.dc.annuityLife": {
-      "value": "joint",
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "spouse.db.survivorPct": {
-      "value": 0.5,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "spouse.death.age": {
-      "value": null,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "spouse.death.serviceMultiple": {
-      "value": 4,
-      "overridden": false,
-      "dv": "2026-12-21"
     }
   }
 }

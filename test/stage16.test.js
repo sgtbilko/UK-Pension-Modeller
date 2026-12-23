@@ -222,5 +222,6 @@ test('death runs: default age is life expectancy, an entered age wins, none with
 test('an entered age at death must be reached after the model start', () => {
   const v = validate(raw({ you: { death: { age: 55 } } }));
   assert.deepEqual(v.errors.map((e) => e.path), ['you.death.age']);
-  assert.equal(validate(raw({ you: { death: { age: 55 } }, two: false })).ok, true);
+  // Since stage 18 a single person's age at death is used for inheritance tax, so the rule applies to them too.
+  assert.deepEqual(validate(raw({ you: { death: { age: 55 } }, two: false })).errors.map((e) => e.path), ['you.death.age']);
 });

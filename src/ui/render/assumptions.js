@@ -1,5 +1,5 @@
 // src/ui/render/assumptions.js — the Assumptions screen (spec 3.2, 5.2, 7.2a item 4).
-// Version 0.5, 22 December 2026 (stage 17: annuity life and the Death of one party section). Earlier: v0.4, 22 December 2026 (after-inflation figure under each rate). Earlier: v0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
+// Version 0.6, 22 December 2026 (stage 18: inheritance tax inputs). Earlier: v0.5 (stage 17: annuity life and the Death of one party section). Earlier: v0.4, 22 December 2026 (after-inflation figure under each rate). Earlier: v0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
 // so that typing is never interrupted. Rows come from the input schema: the default, its source, as-of date and
 // default version id are read from the field, never copied here.
 // Owner decisions (19 Dec 2026): lists only the assumptions with no field elsewhere (the seven rates and the four
@@ -11,6 +11,7 @@ import { PERSON_FIELDS, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
 import { gbp } from '../../output/display.js';
 import { labelFor, formatValue } from '../labels.js';
 import { personGrid, householdField, householdGroup } from './fields.js';
+import { buildGifts } from './gifts.js';
 
 const fromPct = (t) => Number((Number(t) / 100).toFixed(10));
 const toPct = (v) => String(Number((v * 100).toFixed(8)));
@@ -159,10 +160,13 @@ export function buildAssumptions(store) {
   });
 
   const section = (title, ...kids) => h('section', { class: 'box' }, h('h2', {}, title), ...kids);
-  const deathSection = section('Death of one party',
-    h('p', { class: 'tile-note' }, 'Results show two extra runs, one for each of you dying first. These are the ages they use.'),
-    personGrid(store, updaters, ['death.age']));
-  updaters.push(() => { deathSection.hidden = !store.get('household', 'includeSpouse'); });
+  const gifts = buildGifts(store);
+  updaters.push((st) => gifts.update(st));
+  const deathSection = section('Death and inheritance tax',
+    h('p', { class: 'tile-note' }, 'Inheritance tax is worked out on the death of the last survivor, at these ages (or the model end date if earlier). With a spouse, the results also show a run for each of you dying first.'),
+    personGrid(store, updaters, ['death.age', 'iht.lateSpousePct']),
+    ...householdGroup(store, updaters, 'iht'),
+    gifts.el);
   root.append(
     newerBox.el,
     h('section', { class: 'box' },

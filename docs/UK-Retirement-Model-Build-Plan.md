@@ -79,7 +79,7 @@ Sizes are estimates: **code** is new lines of code, **tests** is the number of h
 | 15 | Pre-retirement scope and input screens | Remove "already in payment" and "tax-free cash already taken"; errors for a retirement, DB start or State Pension month not later than the model start month; replace the inputs panel with six screens (About you, Income, Outgoings, Savings, Assumptions, Results) on a tab bar, You and Spouse side by side, Load example and Reset in the header, no Run button | 3.0a, 4.2 to 4.7, 4.15, 7.2, 7.2a, 7.4a, 7.6, 10 | ~500 changed, engine net smaller | ~20 |
 | 16 | **Death of one party: engine** | Survivor runs, joint-life annuity, rates | 4.17 | done | — |
 | 17 | **Death of one party: screens and results** | Fields, tiles, view switch | 4.17, 7.2 | to be sized | to be set |
-| 18 | **Inheritance tax** | Starts with a grouped questions round | 11a | to be sized | to be set |
+| 18 | **Inheritance tax** | Report only; inputs, tile and breakdown | 4.18 | done | 11 |
 
 Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB and State Pension) are **proposed** as separate stages to keep each within one session. If calibration shows room, merge them.
 
@@ -138,7 +138,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 
 **Stage 17: Death of one party, screens and results (spec 4.17, 7.2). Built 22 December 2026.** Input fields on their screens, one headline tile per death run, a view switch for headline, chart, table and CSV, a chart death marker and the reworded couple note. Tests in `test/stage17.test.js`.
 
-**Stage 18: Inheritance tax.** Begin with grouped design questions (spec 11a).
+**Stage 18: Inheritance tax.** Built 22 December 2026 (spec 4.18).
 
 ## 4. Each stage, step by step
 

@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Stage 18 (22 December 2026, build), spec v1.4:** inheritance tax, report only (spec 4.18), designed with the owner in grouped question rounds. New `analysis/iht.js`, `ui/render/gifts.js`, `test/stage18.test.js`; IHT rules in `config/rules.js`; new inputs (other assets, descendants, late-spouse percentage, gifts). Projected age at death now applies to a single person, so it must be after the model start for them too. Settings format stays 1. 271 tests. No existing cash-flow result changes.
+
 **Stage 17 (22 December 2026, build), spec v1.3, build plan v0.16:** death of one party on screen, designed with the owner in two question rounds: one tile per death run, a view switch (headline, chart, table, CSV), new fields spread across Income, Outgoings, Savings and Assumptions, survivor share as a column of the outgoings table, the couple note reworded, no mockup. New `test/stage17.test.js`; 260 tests.
 
 **Inflation fix and after-inflation figures (22 December 2026):** after the owner's review of the inflation treatment. Fixed: today's-money **balances** were about 0.2% too high at 2.5% inflation, because a month-end balance was divided by the price index at the start of the month (`record.js` v0.6 adds `balancePriceIndex`; used by the table, chart, headline and monthly CSV). Flows, markers and the engine's results are unchanged. New: the Assumptions Rates table shows each rate after inflation (`assumptions.js` v0.4), the owner's choice over entering rates as inflation plus a margin. New `test/inflation.test.js`; 257 tests.
