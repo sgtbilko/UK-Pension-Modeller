@@ -13,8 +13,8 @@ async function page() {
   await new Promise((r) => setTimeout(r, 0));
   return { root, store, doc: dom.window.document };
 }
-const banner = (root) => root.querySelector('.banner').textContent;
-const tileText = (root) => [...root.querySelectorAll('.tile')].map((t) => t.textContent);
+const banner = (root) => root.querySelector('.scenario-detail').textContent;
+const tileText = (root) => [...root.querySelectorAll('.tile, .scenario')].map((t) => t.textContent.replace(/^✓ /, ''));
 
 test('results: one tile per death run, a view switch, and a viewed run changes headline, chart, table and CSV', async () => {
   const { root, store } = await page();
@@ -22,24 +22,29 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   store.setScreen('results');
   const tiles = tileText(root);
   assert.equal(tiles.filter((t) => t.startsWith('You die first')).length, 1);
+  // The three scenario tiles stand where the banner was, above the graph, and keep their figures whichever is chosen.
+  assert.equal(root.querySelectorAll('.scenarios > .scenario').length, 3);
+  assert.equal(root.querySelector('.banner'), null);
   // The money-basis switch is on Results, not in the title bar.
   assert.equal(root.querySelector('header [data-basis]'), null);
   assert.equal(root.querySelectorAll('.results [data-basis]').length, 2);
   assert.equal(tiles.filter((t) => t.startsWith('Spouse dies first')).length, 1);
   const both = { banner: banner(root), csv: store.csvText('annual') };
-  assert.deepEqual([...root.querySelectorAll('.run-switch button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),
+  assert.deepEqual([...root.querySelectorAll('.scenarios button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),
     [['both', 'true', false], ['you', 'false', false], ['spouse', 'false', false]]);
 
   await store.set('you', 'death.age', 60);
   root.querySelector('[data-run=you]').click();
   assert.match(banner(root), /^You die first: /);
+  assert.equal(root.querySelector('.scenario[data-run=both]').textContent.replace(/^✓ /, ''), tileText(root).find((t) => t.startsWith('Both alive')));
+  assert.match(root.querySelector('.scenario[data-run=you]').textContent, /^✓ You die first/);
   const text = root.textContent;
-  assert.match(text, /You die first at age 60 \(June 2036\)\. Spouse dies at age \d+ \([A-Z][a-z]+ \d{4}\)\./);
+  assert.match(text, /You die first at age 60 \(Jun 2036\)\. Spouse dies at age \d+ \(\w{3}\w* \d{4}\)\./);
   assert.doesNotMatch(text, /Sustainable spending£|Earliest retirement|Survival odds on/);
   assert.equal(root.querySelector('[data-fk=show-band]').disabled, true);
   assert.equal(tileText(root).filter((t) => /^(You die|Spouse dies)/.test(t)).length, 2);
   // Each death tile quotes both ages and dates, and is green only when the funds last.
-  for (const t of [...root.querySelectorAll('.tile')].filter((x) => /^(You die|Spouse dies)/.test(x.textContent))) {
+  for (const t of [...root.querySelectorAll('.scenario')].filter((x) => /^(✓ )?(You die|Spouse dies)/.test(x.textContent))) {
     assert.match(t.textContent, /die[s]? first at age \d+ \(\w{3}\w* \d{4}\)\. ((You die|Spouse dies) at age \d+ \(|The age at death entered for)/);
     assert.equal(t.classList.contains('good'), t.textContent.includes('Funds last'));
     assert.equal(t.classList.contains('alert'), t.textContent.includes('Exhausted'));
@@ -58,7 +63,8 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   root.querySelector('[data-run=spouse]').click();
   await store.set('household', 'includeSpouse', false);
   assert.equal(store.viewedRun(), 'both');
-  assert.equal(root.querySelector('.run-switch'), null);
+  assert.equal(root.querySelector('.scenarios button'), null);
+  assert.equal(root.querySelectorAll('.scenario').length, 1);
   assert.ok(!tileText(root).some((t) => /^(You die|Spouse dies)/.test(t)));
 });
 

@@ -266,11 +266,16 @@ export function createStore(now = new Date()) {
       const result = both ? s.results.result : deaths[id].result;
       const analysis = both ? s.results.analysis : {}; // death runs use central assumptions only
       const headline = buildHeadline(inputs, result, s.basis, analysis);
-      if (deaths) Object.assign(headline.tiles, deathTiles(inputs, deaths, s.basis));
+      // The scenario tiles always show every run, whichever one is being viewed.
+      const overall = both ? headline.tiles.exhausted : buildHeadline(inputs, s.results.result, s.basis).tiles.exhausted;
+      delete headline.tiles.exhausted;
+      const dead = deaths ? deathTiles(inputs, deaths, s.basis) : {};
+      const scenarios = [{ id: 'both', available: true, ...overall },
+        ...(deaths ? inputs.people.map((p) => ({ id: p.id, available: !!deaths[p.id].result?.death?.applied, ...dead[`death_${p.id}`] })) : [])];
       headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
       headline.tiles.iht = headline.iht.tile;
       return {
-        inputs, result, run: id, deaths, headline, table: yearTable(result.monthly, s.basis, result.death),
+        inputs, result, run: id, deaths, scenarios, headline, table: yearTable(result.monthly, s.basis, result.death),
         chart: chartData(inputs, result, s.basis, both && s.showBand ? analysis : {}),
       };
     },

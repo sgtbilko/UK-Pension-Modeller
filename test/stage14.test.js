@@ -337,7 +337,7 @@ test('a11y: status is not conveyed by colour alone (1.4.1): banners, notes and s
   const { root, store } = await page();
   await store.loadExample();
   store.setScreen('results');
-  const banner = root.querySelector('.banner');
+  const banner = root.querySelector('.scenario-detail');
   assert.match(banner.querySelector('h2').textContent, /Funds exhausted|Funds last/);
   for (const n of root.querySelectorAll('.note')) assert.ok(n.textContent.trim().length > 10, 'each note says what it means in words');
   const heads = [...root.querySelectorAll('.t thead th')].map((th) => th.textContent);

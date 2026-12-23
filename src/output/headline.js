@@ -144,10 +144,11 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   const yrs = ageInMonth(younger.dob, horizon.startMonth).years;
   const band = decadeKey(yrs);
   out.tiles = {
+    // The overall position: on screen it is the first scenario tile (spec 7.2a).
     exhausted: out.exhausted
-      ? { label: 'Funds exhausted', value: shortMonthName(ymOf(out.exhausted.month)), alert: true,
+      ? { label: people.length > 1 ? 'Both alive' : 'Overall position', value: `Exhausted ${shortMonthName(ymOf(out.exhausted.month))}`, alert: true,
         note: people.map((p) => `${LABEL[p.id]} ${ageWords(agesAt(people, out.exhausted.month)[p.id])}`).join(' · ') }
-      : { label: 'Funds exhausted', value: 'Not before the end date', alert: false, good: true, note: monthName(endYm) },
+      : { label: people.length > 1 ? 'Both alive' : 'Overall position', value: 'Funds last', alert: false, good: true, note: `Modelled to ${shortMonthName(endYm)}.` },
     assets: assets ? {
       label: 'Total assets at retirement', value: gbpShort(assets.amount),
       note: people.length > 1
@@ -181,7 +182,6 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     notes.push({ kind: 'couple', text: 'These results assume you both live to the end date. See the You die first and Spouse dies first results for the effect of an earlier death.' });
   }
   out.notes = notes;
-  out.deaths = death ? `${deathDates(inputs, death.person, death.age, death.month)}.` : null;
 
   // What-if extras (spec 4.15): facts under the notes, and the goal-seek tiles.
   const youngerAge = (m) => ageWords(agesAt(people, m)[younger.id]);

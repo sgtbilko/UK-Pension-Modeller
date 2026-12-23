@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Scenario tiles (23 December 2026), spec v1.8:** the view switch, headline banner and three scenario tiles are now one row of tiles above the graph that choose the run shown.
+
 **Display switch (23 December 2026), spec v1.7:** the today's money / actual values switch moved from the header to the top of Results; salary and contribution labels say today's money and rise with salary growth; a gift's amount label says today's money or pounds given.
 
 **Death view wording (23 December 2026), spec v1.6:** views renamed You die first and Spouse dies first; both ages and dates of death quoted in their tiles and banner; tiles green when funds last.

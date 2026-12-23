@@ -107,14 +107,14 @@ test('page: typing a value reruns; invalid value shows an error; reset clears', 
   const { root, store, doc } = await page();
   await store.loadExample();
   store.setScreen('results');
-  const before = root.querySelector('.banner h2').textContent;
+  const before = root.querySelector('.scenario-detail h2').textContent;
   store.setScreen('income');
   const input = doc.getElementById('f-you-work-salary');
   input.value = '30000'; input.dispatchEvent(new doc.defaultView.Event('change'));
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(store.state.raw.people[0].work.salary, 30000);
   store.setScreen('results');
-  assert.notEqual(root.querySelector('.banner h2').textContent, before);
+  assert.notEqual(root.querySelector('.scenario-detail h2').textContent, before);
   store.setScreen('about');
   const age = doc.getElementById('f-you-work-retireAge');
   age.value = '200'; age.dispatchEvent(new doc.defaultView.Event('change'));

@@ -30,10 +30,6 @@ button,input,select{font:inherit}
 .note-small{font-size:12px;color:#5B6577;line-height:1.45;padding:10px 0}
 .box{background:#fff;border:1px solid #DDE1E8;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .box h2{font-size:18px}.box ul{margin:0;padding-left:20px;line-height:1.6}.bad-box{border-color:#F0B8B2;background:#FDECEA}
-.banner{border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
-.banner h2{font-size:22px;font-weight:700}.banner p{font-size:14px;line-height:1.5}
-.banner.red{background:#FDECEA;border:1px solid #F0B8B2}.banner.red h2{color:#B42318}
-.banner.ok{background:#E3F1F0;border:1px solid #A8DAD5}.banner.ok h2{color:#0B5555}
 .tiles{display:flex;flex-wrap:wrap;gap:12px}
 .tile{flex:1 1 200px;background:#fff;border:1px solid #DDE1E8;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .tile.alert{background:#FDECEA;border-color:#F0B8B2}.tile.alert .tile-value{color:#B42318}
@@ -116,11 +112,10 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .box > .field{max-width:520px}
 
 /* Stage 17: death-run view switch and survivor share column */
-.switches{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}.view-switch{margin-left:auto}
-.run-switch,.view-switch{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid #7F8899;border-radius:10px;background:#fff;align-self:flex-start}
-.run-switch button,.view-switch button{min-height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:#3B4456;font-weight:600;font-size:13px;cursor:pointer}
-.run-switch button[aria-pressed=true],.view-switch button[aria-pressed=true]{background:#0F2A33;color:#fff;font-weight:800}
-.run-switch button:disabled{color:#8A93A3;cursor:not-allowed}
+.switches{display:flex;justify-content:flex-end}
+.view-switch{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid #7F8899;border-radius:10px;background:#fff;align-self:flex-start}
+.view-switch button{min-height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:#3B4456;font-weight:600;font-size:13px;cursor:pointer}
+.view-switch button[aria-pressed=true]{background:#0F2A33;color:#fff;font-weight:800}
 .out td.share,.out th.share{border-right:1px solid #DDE1E8}
 .out td.share input{width:72px}
 
@@ -134,3 +129,10 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .field.check>.hint,.field.check>.warn-text,.field.check>.err{grid-column:2}.field.check>[hidden]{display:none}
 .field.check[hidden]{display:none}
 .gift-future{grid-column:1/-1;margin:0}
+.scenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.scenario{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #DDE1E8;border-radius:12px;background:#fff;color:inherit;font:inherit;text-align:left}
+button.scenario{cursor:pointer}button.scenario:disabled{cursor:not-allowed;opacity:.75}
+.scenario.good{background:#E7F4EA;border-color:#A8D5B3}.scenario.good .tile-value{color:#146C2E}
+.scenario.alert{background:#FDECEA;border-color:#F0B8B2}.scenario.alert .tile-value{color:#B42318}
+.scenario[aria-pressed=true]{border-color:#0F2A33;box-shadow:inset 0 0 0 2px #0F2A33}.scenario[aria-pressed=true] .tile-label{color:#0F2A33;font-weight:800}
+.scenario-detail h2{font-size:15px;font-weight:700}.scenario-detail p{font-size:13px;line-height:1.5;color:#3B4456}

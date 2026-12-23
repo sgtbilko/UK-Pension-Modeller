@@ -1,5 +1,5 @@
 // src/ui/render/results.js — headline, tiles, notes, unfunded total and the year-by-year table (spec 7.2a, 4.11).
-// Version 0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
+// Version 0.5, 23 December 2026 (scenario tiles replace the view switch and banner). Earlier: v0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
 import { h } from '../dom.js';
 import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
@@ -55,13 +55,21 @@ function ihtBox(iht) {
     ...iht.notes.map((n) => h('p', { class: 'note-small' }, n)));
 }
 
-/** Which run Results shows: both alive, or one of the death runs (spec 4.17). */
-function runSwitch(store, v) {
-  const option = (id, label, available) => h('button', { type: 'button', 'data-run': id, 'data-fk': `run-${id}`, 'aria-pressed': String(v.run === id),
-    disabled: !available, onclick: () => store.setViewRun(id) }, `${v.run === id ? '✓ ' : ''}${label}`);
-  return h('div', { role: 'group', 'aria-label': 'Which results to show', class: 'run-switch' },
-    option('both', 'Both alive', true),
-    v.inputs.people.map((p) => option(p.id, DEATH_LABEL[p.id], !!v.deaths[p.id].result?.death?.applied)));
+/**
+ * The overall position in each run, one tile each (spec 4.17, 7.2a). With a spouse they are buttons that choose
+ * the run shown in the graph and the rest of the screen.
+ */
+function scenarioTiles(store, v) {
+  const many = v.scenarios.length > 1;
+  const card = (t) => {
+    const on = many && v.run === t.id;
+    const cls = `scenario${t.alert ? ' alert' : t.good ? ' good' : ''}`;
+    const body = [h('span', { class: 'tile-label' }, `${on ? '✓ ' : ''}${t.label}`), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note)];
+    return many
+      ? h('button', { type: 'button', class: cls, 'data-run': t.id, 'data-fk': `run-${t.id}`, 'aria-pressed': String(on), disabled: !t.available, onclick: () => store.setViewRun(t.id) }, body)
+      : h('div', { class: cls }, body);
+  };
+  return h('div', { class: 'scenarios', role: 'group', 'aria-label': many ? 'Choose which scenario the graph and results show' : 'Overall position' }, v.scenarios.map(card));
 }
 
 /** Today's money or actual values, for everything on this screen and the CSV files (spec 7.2). */
@@ -78,9 +86,10 @@ export function renderResults(store) {
   if (!v) { root.append(placeholder(st)); return root; }
   const { headline: hd, table: rows } = v;
   const ex = hd.exhausted;
-  root.append(h('div', { class: 'switches' }, v.deaths ? runSwitch(store, v) : null, basisSwitch(store)));
+  root.append(h('div', { class: 'switches' }, basisSwitch(store)));
+  root.append(scenarioTiles(store, v));
   const title = ex ? ex.title : hd.lasts.title;
-  root.append(h('section', { class: `banner ${ex ? 'red' : 'ok'}` }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), hd.deaths ? h('p', { class: 'deaths' }, hd.deaths) : null, h('p', {}, ex ? ex.text : hd.lasts.text)));
+  root.append(h('div', { class: 'scenario-detail' }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), h('p', {}, ex ? ex.text : hd.lasts.text)));
   root.append(renderChart(store, v));
   root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
   if (hd.warnings.length || hd.notes.length) {
