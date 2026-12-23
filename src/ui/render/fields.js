@@ -32,8 +32,8 @@ export const PERSON_CARDS = [
     ['isaUsedThisYear', 'ISA allowance used this tax year (£)', MONEY, 'Required. £0 if none.'],
   ] },
   { id: 'work', title: 'Work and contributions', fields: [
-    ['work.salary', 'Salary (£ a year)', MONEY], ['work.eeContrib', 'Employee pension contribution (£ a year)', MONEY],
-    ['work.erContrib', 'Employer pension contribution (£ a year)', MONEY],
+    ['work.salary', 'Salary (£ a year, today\'s money)', MONEY, 'Rises with salary growth.'], ['work.eeContrib', 'Employee pension contribution (£ a year, today\'s money)', MONEY, 'Rises with salary growth.'],
+    ['work.erContrib', 'Employer pension contribution (£ a year, today\'s money)', MONEY, 'Rises with salary growth.'],
     ['work.bonus', 'Annual bonus (£ a year, today\'s money)', MONEY, 'Paid in April and grows with salary growth.'],
     ['work.bonusToPension', 'Share of the bonus sent to pension (%)', PCT, '0% sends all of it to savings.', {
       warn: (e) => (e('work.bonus') > 0 && e('work.bonusToPension') > 0

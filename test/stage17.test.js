@@ -22,6 +22,9 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   store.setScreen('results');
   const tiles = tileText(root);
   assert.equal(tiles.filter((t) => t.startsWith('You die first')).length, 1);
+  // The money-basis switch is on Results, not in the title bar.
+  assert.equal(root.querySelector('header [data-basis]'), null);
+  assert.equal(root.querySelectorAll('.results [data-basis]').length, 2);
   assert.equal(tiles.filter((t) => t.startsWith('Spouse dies first')).length, 1);
   const both = { banner: banner(root), csv: store.csvText('annual') };
   assert.deepEqual([...root.querySelectorAll('.run-switch button')].map((b) => [b.dataset.run, b.getAttribute('aria-pressed'), b.disabled]),

@@ -32,14 +32,11 @@ export function mount(root, now = new Date()) {
   const notices = buildNotices(store), noticeHolder = h('div', { class: 'notices' });
   let noticeKey = null, lastHeadline = '';
 
-  const basisBtn = (value, label) => h('button', { type: 'button', 'data-basis': value, onclick: () => store.setBasis(value) }, label);
-  const todayBtn = basisBtn('today', "Today's money"), actualBtn = basisBtn('actual', 'Actual values');
   const sub = h('span', { class: 'sub' });
   const hdrBtn = (action, title, label, onclick) => h('button', { class: 'btn dark', type: 'button', 'data-action': action, title, onclick }, label);
   const header = h('header', { class: 'top' },
     h('div', { class: 'brand' }, h('h1', {}, 'UK Retirement Model'), sub),
     h('div', { class: 'row' },
-      h('div', { role: 'group', 'aria-label': 'Display basis', class: 'seg' }, todayBtn, actualBtn),
       hdrBtn('load', 'Load a settings file saved earlier', 'Load settings', () => loadInput.click()),
       hdrBtn('save', 'Save every setting to a file on your computer', 'Save settings', () => save()),
       hdrBtn('example', 'Fill every input with a worked household', 'Load example', () => store.loadExample()),
@@ -77,9 +74,6 @@ export function mount(root, now = new Date()) {
 
   function render(st) {
     sub.textContent = `${spouseOn() ? 'Household of two (You and Spouse)' : 'One person'} · England, Wales and NI · Not financial advice`;
-    for (const [btn, v] of [[todayBtn, 'today'], [actualBtn, 'actual']]) {
-      btn.setAttribute('aria-pressed', String(st.basis === v)); btn.textContent = `${st.basis === v ? '✓ ' : ''}${v === 'today' ? "Today's money" : 'Actual values'}`;
-    }
     const missing = new Set(store.missingRequired().map((m) => m.screen));
     for (const t of tabs) {
       const on = st.screen === t.sc.id;

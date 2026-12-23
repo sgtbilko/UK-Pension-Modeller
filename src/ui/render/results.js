@@ -64,6 +64,13 @@ function runSwitch(store, v) {
     v.inputs.people.map((p) => option(p.id, DEATH_LABEL[p.id], !!v.deaths[p.id].result?.death?.applied)));
 }
 
+/** Today's money or actual values, for everything on this screen and the CSV files (spec 7.2). */
+function basisSwitch(store) {
+  const option = (id, label) => h('button', { type: 'button', 'data-basis': id, 'data-fk': `basis-${id}`, 'aria-pressed': String(store.state.basis === id),
+    onclick: () => store.setBasis(id) }, `${store.state.basis === id ? '✓ ' : ''}${label}`);
+  return h('div', { role: 'group', 'aria-label': 'Display basis', class: 'view-switch' }, option('today', "Today's money"), option('actual', 'Actual values'));
+}
+
 /** @returns {HTMLElement} */
 export function renderResults(store) {
   const st = store.state, v = store.view();
@@ -71,7 +78,7 @@ export function renderResults(store) {
   if (!v) { root.append(placeholder(st)); return root; }
   const { headline: hd, table: rows } = v;
   const ex = hd.exhausted;
-  if (v.deaths) root.append(runSwitch(store, v));
+  root.append(h('div', { class: 'switches' }, v.deaths ? runSwitch(store, v) : null, basisSwitch(store)));
   const title = ex ? ex.title : hd.lasts.title;
   root.append(h('section', { class: `banner ${ex ? 'red' : 'ok'}` }, h('h2', {}, v.run === 'both' ? title : `${DEATH_LABEL[v.run]}: ${title}`), hd.deaths ? h('p', { class: 'deaths' }, hd.deaths) : null, h('p', {}, ex ? ex.text : hd.lasts.text)));
   root.append(renderChart(store, v));

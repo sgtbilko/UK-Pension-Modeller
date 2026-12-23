@@ -148,6 +148,7 @@ test('page: inputs on their screens, the tile and breakdown in every view, a sin
   assert.match(warning().textContent, /dated item on Outgoings/); // a new gift starts in the model start month
   await store.setGift('gift-1', 'month', { y: 2025, m: 3 });
   assert.equal(warning().hidden, true);
+  assert.equal(root.querySelector('label[for=gift-field-gift-1-amount]').textContent, 'Amount (£, pounds given)');
   const amount = doc.getElementById('gift-field-gift-1-amount');
   amount.value = '50000'; amount.dispatchEvent(new window.Event('change'));
   await new Promise((r) => setTimeout(r, 0));

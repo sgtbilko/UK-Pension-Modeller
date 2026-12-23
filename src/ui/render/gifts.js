@@ -21,6 +21,7 @@ export function buildGifts(store) {
         onchange: (e) => { const t = e.target.value.trim(); store.setGift(g.id, 'amount', t === '' ? undefined : Number(t)); } });
       const errs = { month: h('span', { class: 'err', role: 'alert' }), amount: h('span', { class: 'err', role: 'alert' }) };
       const future = h('p', { class: 'warn-text gift-future', role: 'status' });
+      const amountField = field('Amount (£)', `${pre}-amount`, amount, errs.amount);
       const giverField = field('Given by', `${pre}-giver`, giver);
       giverField.hidden = !couple;
       updaters.push((st) => {
@@ -33,13 +34,14 @@ export function buildGifts(store) {
         const later = !!cur.month && cur.month.y * 12 + cur.month.m >= start.y * 12 + start.m;
         future.textContent = later ? 'This gift is in the future. Also add it as a dated item on Outgoings, or the money stays in the estate and the tax is overstated.' : '';
         future.hidden = !later;
+        amountField.querySelector('label').textContent = later ? 'Amount (£, today\'s money)' : 'Amount (£, pounds given)';
         for (const [k, el] of [['month', month], ['amount', amount]]) {
           const e = st.errors.find((x) => x.path === `household.gifts.${i}.${k}`);
           errs[k].textContent = e ? e.message : ''; el.toggleAttribute('aria-invalid', !!e);
         }
       });
       return h('div', { class: 'item' }, giverField, field('Month given', `${pre}-month`, month, errs.month),
-        field('Amount (£)', `${pre}-amount`, amount, errs.amount),
+        amountField,
         h('div', { class: 'field end' }, h('button', { class: 'btn small', type: 'button', 'aria-label': 'Delete gift', onclick: () => store.removeGift(g.id) }, 'Delete')), future);
     });
     rowsUpdate = (st) => updaters.forEach((u) => u(st));

@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Display switch (23 December 2026), spec v1.7:** the today's money / actual values switch moved from the header to the top of Results; salary and contribution labels say today's money and rise with salary growth; a gift's amount label says today's money or pounds given.
+
 **Death view wording (23 December 2026), spec v1.6:** views renamed You die first and Spouse dies first; both ages and dates of death quoted in their tiles and banner; tiles green when funds last.
 
 **Stage 18 review (23 December 2026), spec v1.5:** the owner reviewed the stage 18 readings one at a time. Changed: in the death views the survivor's life expectancy is worked out from the first death; a previous-marriage tick box with separate main and home allowance percentages; a warning beside a future gift. Kept: both-alive view ages; home and other assets half each on the first death; the simple downsizing limit; the error for a passed age at death; no CSV or chart output.
