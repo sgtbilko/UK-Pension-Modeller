@@ -48,7 +48,7 @@ function csvButton(store, kind, label) {
 
 /** The inheritance tax breakdown (spec 4.18). */
 function ihtBox(iht) {
-  return h('section', { class: 'box iht' }, h('h2', {}, 'Inheritance tax'), h('p', { class: 'tile-note' }, iht.tile.note),
+  return h('section', { class: 'box iht' }, h('h2', {}, 'Inheritance tax'), h('p', { class: 'tile-note' }, iht.when),
     h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Inheritance tax breakdown' },
       h('table', { class: 'iht-table' }, h('tbody', {}, iht.rows.map((r) => h('tr', { class: r.total ? 'total' : '' },
         h('th', { scope: 'row' }, r.name), h('td', { class: 'num' }, gbp(r.amount))))))),

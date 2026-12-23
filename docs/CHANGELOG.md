@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Tile order (23 December 2026), spec v1.11:** tiles under the graph reordered; total assets at last death (with inheritance tax in its note) replaces the inheritance tax tile; the State Pension tile is removed.
+
 **Cash reserve tile (23 December 2026), spec v1.10:** the cash reserve is a green or red tile under the graph; the explanation lines are merged into the scenario tiles.
 
 **Tab bar switch and tile notes (23 December 2026), spec v1.9:** the display switch moved to the tab bar (Results only); the couple, cash gap and reserve notes moved into the scenario tiles.

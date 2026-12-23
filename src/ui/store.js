@@ -283,7 +283,10 @@ export function createStore(now = new Date()) {
           return { id: p.id, available, ...tile, note, lines: hd ? [...why(hd), ...linesOf(hd)] : [] };
         }) : [])];
       headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
-      headline.tiles.iht = headline.iht.tile;
+      // The order of the tiles under the graph (spec 7.2a). Death runs have no goal-seek tiles.
+      const t = { ...headline.tiles, iht: headline.iht.tile };
+      headline.tiles = Object.fromEntries(['assets', 'retire_you', 'retire_spouse', 'outgoings', 'spending', 'reserve', 'iht']
+        .filter((k) => t[k]).map((k) => [k, t[k]]));
       return {
         inputs, result, run: id, deaths, scenarios, headline, table: yearTable(result.monthly, s.basis, result.death),
         chart: chartData(inputs, result, s.basis, both && s.showBand ? analysis : {}),

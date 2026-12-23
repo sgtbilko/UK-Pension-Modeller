@@ -1,9 +1,7 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
 // Version 0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
-import { config } from '../config/config.js';
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
-import { statePensionMonth } from '../rules/statePension.js';
 import { survivorDeath } from '../analysis/iht.js';
 import { decadeKey } from '../engine/phases/cashPool.js';
 import { inBasis, monthName, shortMonthName, ageWords, gbp, gbpShort } from './display.js';
@@ -144,8 +142,6 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
       who: retiring[lastIdx].id, month: lastRetire,
     };
   }
-  const spStart = (p) => statePensionMonth(p.dob, config.tables.statePensionAge);
-  const drawsSp = people.filter((p) => !(death?.person === p.id && spStart(p) >= death.month));
   const yrs = ageInMonth(younger.dob, horizon.startMonth).years;
   const band = decadeKey(yrs);
   out.tiles = {
@@ -163,11 +159,6 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     outgoings: {
       label: 'Annual outgoings now', value: gbp(inBasis((first.flows['spend.outgoings'] ?? 0) * 12, first.priceIndex, basis)),
       note: `${basis === 'today' ? "Today's money" : 'Actual values'}, ${band} column${people.length > 1 ? ` (${LABEL[younger.id]}'s age)` : ''}`,
-    },
-    statePension: {
-      label: 'State Pension starts',
-      value: drawsSp.map((p) => shortMonthName(ymOf(spStart(p)))).join(' · '),
-      note: drawsSp.map((p) => `${LABEL[p.id]} ${ageInMonth(p.dob, statePensionMonth(p.dob, config.tables.statePensionAge)).years}, ${gbp(p.statePension.amount)} a year`).join(' · ') + " (today's money)",
     },
   };
 
@@ -261,7 +252,8 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
  * @param {'both'|'you'|'spouse'} runId
  */
 export function ihtView(inputs, iht, runId, basis) {
-  const label = 'Inheritance tax';
+  // The tile shows the estate at the last death; the tax on it is in the note (spec 4.18, 7.2a).
+  const label = 'Total assets at last death';
   const couple = inputs.people.length > 1;
   if (iht.status === 'noAge') {
     const note = 'No ONS life expectancy under 30: enter a projected age at death on Assumptions';
@@ -276,7 +268,9 @@ export function ihtView(inputs, iht, runId, basis) {
   const when = monthName(ymOf(iht.month));
   const whose = iht.who === 'you' ? 'your' : couple ? "your spouse's" : 'your';
   const at = iht.capped ? `at the model end date (${when}, age ${iht.age})` : `at age ${iht.age} (${when})`;
-  const tile = { label, value: gbp(v(l.tax)), note: `On ${whose} death ${at}${couple ? ', the last of you' : ''}` };
+  const occasion = `On ${whose} death ${at}${couple ? ', the last of you' : ''}`;
+  const tile = { label: `${label} (${LABEL[iht.who]})`, value: gbpShort(v(l.estate)),
+    note: `Inheritance tax ${gbp(v(l.tax))}, leaving ${gbp(v(l.estate - l.tax))}. ${occasion}` };
   const rows = [
     ['Savings and ISAs', v(l.savings)],
     ['Pension pots', v(l.pensions)],
@@ -297,5 +291,5 @@ export function ihtView(inputs, iht, runId, basis) {
   if (l.gifts > 0.5) notes.push(`Gifts in the 7 years before death use ${gbp(v(l.gifts))} of the tax-free allowance. Tax on the gifts themselves is not calculated.`);
   if (iht.heirsIncomeTax) notes.push('Death at 75 or over: heirs also pay income tax when they draw an inherited pension. This is not included.');
   notes.push('No gifts to charity or funeral costs are allowed for.');
-  return { tile, rows, notes };
+  return { tile, when: occasion, rows, notes };
 }
