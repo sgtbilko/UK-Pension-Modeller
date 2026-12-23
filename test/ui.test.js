@@ -79,7 +79,7 @@ test('page: blank start lists what is missing; example shows results; spouse swi
 
   await store.loadExample();
   assert.equal(store.state.status, 'done');
-  assert.match(root.textContent, /Funds exhausted at age|Funds last to the end date/);
+  assert.match(root.textContent, /Funds last to the (last death|model end)|Exhausted \w+ \d{4}/);
   assert.equal(root.querySelectorAll('tbody tr').length > 40, true);
   assert.equal(root.querySelectorAll('thead th').length, 22);
   assert.match(root.textContent, /Results assume both alive/);

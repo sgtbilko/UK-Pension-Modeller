@@ -32,6 +32,17 @@ export function survivorDeath(inputs, firstId, month) {
   return at && { id: p.id, age: at.deathAge, month: at.deathMonth, entered: p.death.age !== null && p.death.age !== undefined };
 }
 
+/**
+ * The later of the projected deaths, for the both-alive view. Null when either age is unknown.
+ * @returns {null|{id:string, age:number, month:number}}
+ */
+export function lastDeath(inputs, startMonth) {
+  const all = inputs.people.map((p) => ({ p, at: projected(p, startMonth, Infinity) }));
+  if (all.some((x) => !x.at)) return null;
+  const { p, at } = all.reduce((a, b) => (b.at.deathMonth > a.at.deathMonth ? b : a));
+  return { id: p.id, age: at.deathAge, month: at.deathMonth };
+}
+
 /** Balances and the price index at the end of the month before `month`. */
 function position(result, ctx, month) {
   const row = result.monthly[month - 1 - result.horizon.startMonth];

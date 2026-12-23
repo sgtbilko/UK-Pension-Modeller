@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Tiles judged at the last death (23 December 2026), spec v1.13:** green when funds last to the last projected death, with any later run-out noted; applies to Both alive too.
+
 **Scenario tile wording (23 December 2026), spec v1.12:** one short, consistent form for all three tiles; assumptions no longer restated.
 
 **Tile order (23 December 2026), spec v1.11:** tiles under the graph reordered; total assets at last death (with inheritance tax in its note) replaces the inheritance tax tile; the State Pension tile is removed.
