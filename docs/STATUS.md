@@ -1,9 +1,21 @@
 # STATUS — UK Retirement Model build
 
-Updated 23 December 2026 (death view wording and green tiles, after the stage 18 review). Spec v1.15 (amber tiles, death markers; goal-seeks, cash reserve and tiles judged at the last death; tile wording and order; scenario tiles with their explanations; cash reserve tile; display switch in the tab bar).
+Updated 24 December 2026. Spec v1.16.
 
 ## Current stage
-**Stage 18 (inheritance tax, report only; spec 4.18): built, reviewed with the owner, changes made and published.** `node --test`: **271 tests, 271 pass**. `dist/index.html` is rebuilt. No further stage is planned in the build plan.
+**Stage 19 (income gap warning, validation pack, documentation): built and published.** `node --test`: **300 tests, 300 pass**. `dist/index.html` is rebuilt. No further stage is planned; waiting for the owner.
+
+## Stage 19 (owner, 24 December 2026)
+- Early pension access was considered and **not** adopted: the DC pot stays locked until the later of retirement and the minimum pension age. Instead Results warns of spending that cannot be met before the first retirement (spec 4.1a).
+- Validation pack: see `VALIDATION.md`.
+- Choices I made: the warning sits above the scenario tiles, reads the both-alive run and ignores a year short by less than £1.
+
+## Waiting for review
+- Automatic equity release: extra savings can move the trigger and give a slightly worse result (owner to review later).
+- Outgoings table defaults (owner to review their own expected figures first).
+- The "please confirm" readings below for stages 9 to 14 and 17.
+- Not tested: screen reader, real phone, 400% zoom.
+- Seen, not changed: loading a one-person settings file reports the unused spouse's three required fields as missing. With no assets at all, the chart axis repeats "£1".
 
 ## Stage 18 review (owner, 23 December 2026)
 All questions settled; see CHANGELOG. Not checked: a screen reader or a real phone.
@@ -161,9 +173,7 @@ Table gets NI, dated items, unfunded shortfall, lifetime mortgage balance and sp
 2. Outgoings columns are always age bands of the younger person, never years (owner, spec v0.23); the test example is worded accordingly.
 
 ## Other open items
-- Revisit the outgoings table defaults at the end of the build (owner, 14 Dec). **The build is now finished, so this is due.**
+- Revisit the outgoings table defaults (owner, 14 Dec; deferred 24 Dec until the owner has reviewed their expected figures).
 - Annuity rates were refreshed on 21 December 2026 (see stage 16).
 - Rules-derived default version ids are bumped by hand in `defaults.js`.
 - A minimum pension age set below 55 would use the age-55 annuity rate (not confirmed).
-
-Stage 18 built (22 December 2026).

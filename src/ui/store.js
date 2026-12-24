@@ -3,6 +3,7 @@
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
 import { runModel } from '../engine/run.js';
+import { incomeGap } from '../output/incomeGap.js';
 import { buildHeadline, deathTiles, ihtView } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
 import { annualCsv, monthlyCsv } from '../output/csv.js';
@@ -266,6 +267,8 @@ export function createStore(now = new Date()) {
       const result = both ? s.results.result : deaths[id].result;
       const analysis = both ? s.results.analysis : {}; // death runs use central assumptions only
       const headline = buildHeadline(inputs, result, s.basis, analysis);
+      // Always from the main run: a death before retirement is not an input error.
+      const gap = incomeGap(inputs, s.results.result, s.basis);
       // The scenario tiles always show every run, whichever one is being viewed.
       const headlineFor = (run) => (run === id ? headline : buildHeadline(inputs, run === 'both' ? s.results.result : deaths[run].result, s.basis));
       // Each tile: what it assumes, the whether the funds last to the last projected death, then any cash gap.
@@ -280,6 +283,7 @@ export function createStore(now = new Date()) {
           return { id: p.id, available, ...tile, lines: lines(tile, available ? headlineFor(p.id) : null) };
         }) : [])];
       headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
+      headline.incomeGap = gap;
       // The order of the tiles under the graph (spec 7.2a). Death runs have no goal-seek tiles.
       const t = { ...headline.tiles, iht: headline.iht.tile };
       headline.tiles = Object.fromEntries(['assets', 'retire_you', 'retire_spouse', 'outgoings', 'spending', 'reserve', 'iht']

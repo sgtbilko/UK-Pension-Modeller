@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Income gap warning, validation pack and documentation tidy (24 December 2026, stage 19), spec v1.16:** a warning on Results when income and savings cannot cover spending before the first retirement; 17 hand-worked settings files with tests; random-household tests; statutory figures rechecked; README and VALIDATION.md added; stale passages corrected. Early pension access before retirement was considered and rejected by the owner.
+
 **Amber tiles and death markers (23 December 2026), spec v1.15:** amber when funds last to the last death but not to the model end; death markers on the graph; labelled markers removed from the key.
 
 **Goal-seeks and cash reserve at the last death (23 December 2026), spec v1.14:** sustainable spending, earliest retirement and the cash reserve tile now use the same last-projected-death rule as the scenario tiles.

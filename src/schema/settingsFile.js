@@ -13,7 +13,7 @@ import { checkValue, getPath, setPath } from './validate.js';
 import { FORMAT_VERSION, MIGRATIONS, migrate } from './migrate.js';
 
 export const FORMAT = 'uk-retirement-model-settings';
-export const APP = { name: 'UK Retirement Model', specVersion: '0.28' };
+export const APP = { name: 'UK Retirement Model', specVersion: '1.16' };
 
 const TOP_KEYS = ['format', 'formatVersion', 'app', 'specVersion', 'savedAt', 'defaultsAsOf', 'display', 'household', 'people', 'values'];
 const HOUSEHOLD_KEYS = ['startMonth', 'datedItems', 'gifts'];

@@ -99,7 +99,8 @@ export function mount(root, now = new Date()) {
     if (nk !== noticeKey) { noticeKey = nk; setChildren(noticeHolder, notices.build(st)); }
     setChildren(main, noticeHolder, prompt, screens);
     if (fk && document.activeElement?.getAttribute?.('data-fk') !== fk) screens.querySelector(`[data-fk="${fk}"]`)?.focus();
-    const headline = st.screen === 'results' ? screens.querySelector('.scenario-detail h2')?.textContent ?? '' : null;
+    const headline = st.screen === 'results'
+      ? [screens.querySelector('.income-gap'), screens.querySelector('.scenario-detail h2')].map((e) => e?.textContent ?? '').filter(Boolean).join(' ') : null;
     if (headline !== null && headline !== lastHeadline) { lastHeadline = headline; status.textContent = headline; }
   }
   store.subscribe(render);

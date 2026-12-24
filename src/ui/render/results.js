@@ -79,6 +79,7 @@ export function renderResults(store) {
   const root = h('div', { class: 'results' });
   if (!v) { root.append(placeholder(st)); return root; }
   const { headline: hd, table: rows } = v;
+  if (hd.incomeGap) root.append(h('div', { class: 'note warn income-gap' }, hd.incomeGap.text));
   root.append(scenarioTiles(store, v));
   const chosen = v.scenarios.find((x) => x.id === v.run);
   // Heard by screen readers only: the tiles above show the same on screen.

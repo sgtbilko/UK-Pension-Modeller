@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.16
+# UK Retirement Model: Staged Build Plan v0.17
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.3) and `UK-Retirement-Model-Architecture.md` (v0.9). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.16) and `UK-Retirement-Model-Architecture.md` (v0.10). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.17 (24 December 2026):** stage 19 (income gap warning, validation pack, documentation) added and built; stage 17 marked done.
 
 **Changes in v0.16 (22 December 2026):** stage 17 built.
 
@@ -78,8 +80,9 @@ Sizes are estimates: **code** is new lines of code, **tests** is the number of h
 | 14 | Finish | CSV exports from the ledger (monthly with per-person columns), accessibility pass, full acceptance run, final publish | 7.4, 10 | ~170 | all |
 | 15 | Pre-retirement scope and input screens | Remove "already in payment" and "tax-free cash already taken"; errors for a retirement, DB start or State Pension month not later than the model start month; replace the inputs panel with six screens (About you, Income, Outgoings, Savings, Assumptions, Results) on a tab bar, You and Spouse side by side, Load example and Reset in the header, no Run button | 3.0a, 4.2 to 4.7, 4.15, 7.2, 7.2a, 7.4a, 7.6, 10 | ~500 changed, engine net smaller | ~20 |
 | 16 | **Death of one party: engine** | Survivor runs, joint-life annuity, rates | 4.17 | done | — |
-| 17 | **Death of one party: screens and results** | Fields, tiles, view switch | 4.17, 7.2 | to be sized | to be set |
+| 17 | **Death of one party: screens and results** | Fields, tiles, view switch | 4.17, 7.2 | done | to be set |
 | 18 | **Inheritance tax** | Report only; inputs, tile and breakdown | 4.18 | done | 11 |
+| 19 | **Validation and tidy-up** | Income gap warning; hand-worked cases; random-household tests; rules check; documents and README | 4.1a, 10a | done | to be set |
 
 Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB and State Pension) are **proposed** as separate stages to keep each within one session. If calibration shows room, merge them.
 
