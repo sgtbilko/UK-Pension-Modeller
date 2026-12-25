@@ -1,9 +1,13 @@
 # STATUS — UK Retirement Model build
 
-Updated 24 December 2026. Spec v1.16.
+Updated 25 December 2026. Spec v1.17.
 
 ## Current stage
-**Stage 19 (income gap warning, validation pack, documentation): built and published.** `node --test`: **301 tests, 301 pass**. `dist/index.html` is rebuilt. No further stage is planned; waiting for the owner.
+**Stages 0 to 19 are built and published. Stage 20 is specified (spec 4.19, build plan) and NOT started**: the owner will start it in a new session. `node --test`: **301 tests, 301 pass**.
+
+**Start stage 20 by asking the three open questions in spec section 9.**
+
+Since stage 19: loading a one-person file no longer lists the unused spouse's fields as missing (25 December). The owner reviewed every "please confirm" reading (stages 9 to 14 and 17): all confirmed except the changes in spec 4.19. Where a reading below has since been overtaken (Run button, "tax-free cash already taken", view switch, death tiles, State Pension tile), the later spec applies.
 
 ## Stage 19 (owner, 24 December 2026)
 - Early pension access was considered and **not** adopted: the DC pot stays locked until the later of retirement and the minimum pension age. Instead Results warns of spending that cannot be met before the first retirement (spec 4.1a).
@@ -13,7 +17,6 @@ Updated 24 December 2026. Spec v1.16.
 ## Waiting for review
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (owner to review later).
 - Outgoings table defaults (owner to review their own expected figures first).
-- The "please confirm" readings below for stages 9 to 14 and 17.
 - Not tested: screen reader, real phone, 400% zoom.
 - Seen, not changed: with no assets at all, the chart axis repeats "£1".
 
@@ -25,7 +28,7 @@ All questions settled; see CHANGELOG. Not checked: a screen reader or a real pho
 - Results: one tile per death run; a view switch (`store.viewRun`) for headline, notes, tiles, chart, table and CSV; chart death marker; reworded couple note.
 - Checked in headless Chrome at 1280 and 390 px. Not checked: a screen reader or a real phone.
 
-## Readings I chose in stage 17 (please confirm or correct)
+## Readings I chose in stage 17 (reviewed by the owner, 25 December 2026; changes in spec 4.19)
 1. A dead person's age shows "–" in the table and is blank in the CSV.
 2. The chart drops the deceased's later markers; a later DB start reads "DB survivor pension".
 3. Reset table also resets the survivor shares.
@@ -72,7 +75,7 @@ Still due: revisit the outgoings table defaults (see Other open items).
 - **Accessibility pass (WCAG 2.2 AA), spec 7.4a.** Fixed: input and select borders (1.83:1 to 3.57:1), focus ring inside the dark header (1.88:1; now white), newer-default outline (2.95:1 to 4.14:1), pale chart layers (taxable, cash ISA, house were 1.6 to 2.6:1 against white; every layer now has a dark outline, 15:1), small controls (24 px minimum), no skip link (added), chart tabs without panel, roving tab stop or arrow keys (added), keyboard focus lost when the chart or scenario tick box redrew (now restored by `data-fk`), and a results-wide live region that was recreated on every redraw and so announced nothing (replaced by one polite status line carrying the headline, announced once per change).
 - **Acceptance list (spec section 10) run.** Checked by reading the test titles against each bullet: every item maps to a test. Six items no earlier test covered are in `test/acceptance.test.js`: real equals nominal at 0% inflation and growth (table), today's-money outgoings unchanged across an age band, the default outgoings step from £3,333 to £7,083 at the 80th birthday, a lifetime mortgage can only delay funds exhausted, nothing recorded before the start date (one month of growth in month one), and hidden outgoings columns surviving save and load. No acceptance test failed. Section by section: Tax and NI, First tax year and Invariants (`tax`, `config`, `core`, `dc`, `acceptance`); Dates, ISAs and savings, Shortfalls and markers, Cash reserve (`core`, `savings`, `tax`, `ui`, `acceptance`); Drawdown strategy and Pensions (`dc`, `db`, `stage6`); Equity release (`release`, `stage6`, `acceptance`); Outgoings and dated items (`savings`, `stage11`, `schema`, `acceptance`); What-if extras (`whatif`); Save, load and display (`stage13`, `stage12`, `ui`, `stage14`, `acceptance`); Two-person household (`household`, `stage14` for exports).
 
-## Readings I chose in stage 14 (please confirm or correct)
+## Readings I chose in stage 14 (reviewed by the owner, 25 December 2026; changes in spec 4.19)
 1. Annual CSV age column is text such as `56/52` (as on screen); negatives use a plain minus sign; headers are the on-screen labels.
 2. File names `uk-retirement-model-{annual|monthly}-{todays-money|actual-values}-YYYY-MM-DD.csv`; a UTF-8 byte order mark is added to the download so spreadsheets read accented names correctly (the text from `csvText` has none).
 3. The household column in the monthly CSV is the sum of the rounded You and Spouse figures, and the outgoings and dated item totals are the sums of the rounded columns beside them, so groups add up exactly; each figure is therefore within 1p per person of the engine's total (tested).
@@ -92,7 +95,7 @@ Still due: revisit the outgoings table defaults (see Other open items).
 - No engine change. Fixtures: `test/fixtures/settings-v1.json` and `settings-v1-older-defaults.json` (four fields saved at older default versions). Spec 7.6, 7.2a item 4 and section 10, the build plan and the architecture note were amended (CHANGELOG).
 - Owner decisions (19 Dec): an "assumption" is every optional field with a default (badge wherever the field lives); format 1 is the first format, no version 0 migration (mechanism tested with a constructed older file); a start date is in the past when earlier than the current calendar month.
 
-## Readings I chose in stage 13 (please confirm or correct)
+## Readings I chose in stage 13 (reviewed by the owner, 25 December 2026; changes in spec 4.19)
 1. File name `uk-retirement-model-settings-YYYY-MM-DD.json`; the layout above. The personal-details note appears after saving (as a dismissible banner), not in a dialog before it.
 2. Not tracked for default versions: the dated items' optional "inflation-linked" field (saved inside the item as the user's own entry), the display basis (saved as the display setting) and the page state (chart tab, scenario range tick box, open cards, current screen).
 3. A non-overridden entry with the current default version id but a different value: the current default is used and the entry is listed under Ignored. A non-overridden entry with an older version id is badged even if its value equals the current default.
@@ -107,7 +110,7 @@ Still due: revisit the outgoings table defaults (see Other open items).
 - `ui/main.js` v0.3, `panel.js` note, `styles.css`. No engine, schema or store change.
 - Owner decisions (19 Dec): third screen; only items with no field elsewhere; a user-set value is Overridden even if equal to the default until Reset (clearing the box also resets); DB start age below minimum pension age stays an error (spec 3.2 amended).
 
-## Readings I chose in stage 12 (please confirm or correct)
+## Readings I chose in stage 12 (reviewed by the owner, 25 December 2026; changes in spec 4.19)
 1. Rates and allowances are typed as in the inputs panel: rates as percentages, allowances in pounds. The input shows the value in use (default or override) rather than a blank placeholder.
 2. Validation messages appear under the cell (rate must be above −100%, money 0 or more); an ISA allowance below the ISA used this year is reported on the ISA used field.
 3. No "Reset all" button (spec asks for per-row reset only).
@@ -120,7 +123,7 @@ Still due: revisit the outgoings table defaults (see Other open items).
 - The couple caveat and the headline warnings (annual allowance naming the person, over 105) were already built in stage 9; the new warnings beside fields are the DB early start and the bonus salary sacrifice treatment.
 - No engine change. Owner decisions (19 Dec) are in CHANGELOG and spec 3.1a, 7.2a.
 
-## Readings I chose in stage 11 (please confirm or correct)
+## Readings I chose in stage 11 (reviewed by the owner, 25 December 2026; changes in spec 4.19)
 1. Copy: each column header (except the last visible one) has a Copy → button that copies that column's values into every visible column to its right; hidden columns are untouched. Reset table clears every override, hidden columns included. Clearing one cell goes back to its default.
 2. Add item creates a one-off of £0 starting in the model start month, so the results keep running. Changing it to annual shows "end month is required" and hides results until an end month is entered (I did not choose an end month for it).
 3. Rates and statutory allowances are now on the Assumptions screen (stage 12).
@@ -136,7 +139,7 @@ Still due: revisit the outgoings table defaults (see Other open items).
 - `output/chart.js` and `ui/render/chart.js`: SVG stacked assets, Income and outgoings tab, per-person markers, cash gap, reserve breached (orange diamond), funds exhausted, shortfall shading, scenario range tick box (off by default), colour key. `headline.js` v0.2: scenario range, market-fall note, survival odds, sustainable spending and earliest retirement tiles.
 - Owner decisions 19 Dec are in CHANGELOG and spec 4.15.
 
-## Readings I chose in stage 10 (please confirm or correct)
+## Readings I chose in stage 10 (reviewed by the owner, 25 December 2026; changes in spec 4.19)
 1. Salary growth is not moved by the band (it is a separate input); only inflation, DC and shares ISA growth move. My question wording said inflation also moves salary growth; that was wrong.
 2. Market fall: applied to the balance at the start of the growth phase in the retirement month, with that month's growth on the reduced balance.
 3. Survival odds appear only when funds are exhausted (none when they last); people under 30 at the start get no odds (table starts at 30).
@@ -153,7 +156,7 @@ Still due: revisit the outgoings table defaults (see Other open items).
 - Owner decisions (18 Dec): editable inputs are core fields only (household start, house, end age, spouse switch; per person date of birth, sex, balances, ISA used, salary, employee and employer contributions, retirement age); everything else on defaults until stage 11. Stage 10 items are left out of the headline until stage 10. The page opens as one person with required fields blank, with a Load example button (the mockup's couple). Table has all 22 approved columns.
 - Not in stage 9 (by design): chart and colour key (stage 10), what-if tiles (stage 10), CSV downloads (stage 14), Load and Save settings (stage 13, now built); these appeared as disabled buttons where the mockup has them.
 
-## Readings I chose in stage 9 (please confirm or correct)
+## Readings I chose in stage 9 (reviewed by the owner, 25 December 2026; changes in spec 4.19)
 1. Example inputs: sex (You male, Spouse female), ISA used this year (£0) and the split of the mockup's contributions (employee 5%, employer 10% of salary) are not in the mockup; I chose them.
 2. Table: DC withdrawal = planned withdrawals plus shortfall drawn from DC pots; Savings drawn = shortfall drawn from taxable, cash ISA and shares ISA; Outgoings includes Residential costs; Surplus / shortfall = surplus routed to savings minus shortfall met from pots, lifetime mortgage and unfunded (negative in a year that draws on savings); Lifetime mortgage shown as a positive balance owed. Flows are summed month by month in today's money (each month divided by its own price index); balances are year-end.
 3. Headline wording and tiles: funds-exhausted sentence quotes guaranteed income (DB, State Pension, annuity) and outgoings in the month funds run out; Annual outgoings now is the first month's outgoings table times 12; Total assets at retirement is balances (including house, net of any lifetime mortgage) in the month before the last working person retires.

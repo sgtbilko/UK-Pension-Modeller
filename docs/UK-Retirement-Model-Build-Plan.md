@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.17
+# UK Retirement Model: Staged Build Plan v0.18
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.16) and `UK-Retirement-Model-Architecture.md` (v0.10). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.17) and `UK-Retirement-Model-Architecture.md` (v0.10). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.18 (25 December 2026):** stage 20 added (changes from the review of the build readings, spec 4.19); not yet built.
 
 **Changes in v0.17 (24 December 2026):** stage 19 (income gap warning, validation pack, documentation) added and built; stage 17 marked done.
 
@@ -142,6 +144,21 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 **Stage 17: Death of one party, screens and results (spec 4.17, 7.2). Built 22 December 2026.** Input fields on their screens, one headline tile per death run, a view switch for headline, chart, table and CSV, a chart death marker and the reworded couple note. Tests in `test/stage17.test.js`.
 
 **Stage 18: Inheritance tax.** Built 22 December 2026 (spec 4.18).
+
+### Stage 20: review changes (not started; owner to start it in a new session)
+
+Scope: spec 4.19, items 1 to 9. **First ask the open questions in spec section 9.** Then build, test, rebuild `dist/`, update `VALIDATION.md`, `STATUS.md`, `CHANGELOG.md` and the spec, commit to `main`, push, check the Pages deploy and stop.
+
+Done when tests show:
+- the sentence appears in each scenario tile where money runs out; a one-off in the first month is counted once; fewer than 12 months left is totalled and says how many months;
+- the outgoings tile mentions one-offs in the first 12 months, and says nothing when there are none;
+- a past start month moves to next month with a notice; the current month and later do not move;
+- Load example starts next month;
+- the one-off flag behaves as answered;
+- house growth moves in both band runs; range and market fall are judged at the last projected death;
+- Year by year keeps its open state across a redraw.
+
+Existing tests that expect the old behaviour (saved start date warning, scenario band values, headline text) will need updating.
 
 ## 4. Each stage, step by step
 

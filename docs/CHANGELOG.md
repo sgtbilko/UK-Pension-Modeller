@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Review of the build readings (25 December 2026), spec v1.17, build plan v0.18 (documentation only):** the owner reviewed the readings from stages 9 to 14 and 17. Changes are specified in spec 4.19 as stage 20 and not yet built: the funds-exhausted sentence returns to the scenario tiles with 12-month actual figures (it was found to be no longer shown, and to multiply a one-off by 12); the outgoings tile flags one-offs; past start months move to next month; Load example starts next month; one-offs before the start are flagged; dated item wording; house growth in the scenario range; range and market fall judged at the last projected death; Year by year stays open. Everything else confirmed as built.
+
 **Missing-fields notice on loading (25 December 2026):** loading a one-person settings file no longer lists the unused spouse's required fields as missing. They are still listed when the spouse is switched on.
 
 **Income gap warning, validation pack and documentation tidy (24 December 2026, stage 19), spec v1.16:** a warning on Results when income and savings cannot cover spending before the first retirement; 17 hand-worked settings files with tests; random-household tests; statutory figures rechecked; README and VALIDATION.md added; stale passages corrected. Early pension access before retirement was considered and rejected by the owner.
