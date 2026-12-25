@@ -143,7 +143,7 @@ test('headline (stage 10): scenario range, market fall, survival, goal-seek tile
   const h = buildHeadline(inputs, res, 'today', an);
   const labels = h.facts.map((f) => f.label);
   assert.deepEqual(labels, ['Scenario range', 'Market fall at retirement', 'Survival odds on that date']);
-  assert.match(h.facts[0].text, /between age .* across the pessimistic and optimistic/i);
+  assert.match(h.facts[0].text, /at age .* in the pessimistic scenario; they last to the last death in the optimistic scenario/i);
   assert.match(h.facts[1].text, /25% fall in DC pots and stocks-and-shares ISAs/);
   assert.match(h.facts[2].text, /You \d+%, Spouse \d+%; at least one of you \d+%/);
   assert.ok(h.tiles.spending && h.tiles.retire_you && h.tiles.retire_spouse);

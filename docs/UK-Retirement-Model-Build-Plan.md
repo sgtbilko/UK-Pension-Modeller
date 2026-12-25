@@ -1,6 +1,8 @@
-# UK Retirement Model: Staged Build Plan v0.18
+# UK Retirement Model: Staged Build Plan v0.19
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.17) and `UK-Retirement-Model-Architecture.md` (v0.10). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.18) and `UK-Retirement-Model-Architecture.md` (v0.10). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+
+**Changes in v0.19 (25 December 2026):** stage 20 built.
 
 **Changes in v0.18 (25 December 2026):** stage 20 added (changes from the review of the build readings, spec 4.19); not yet built.
 
@@ -145,9 +147,9 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 
 **Stage 18: Inheritance tax.** Built 22 December 2026 (spec 4.18).
 
-### Stage 20: review changes (not started; owner to start it in a new session)
+### Stage 20: review changes (built 25 December 2026)
 
-Scope: spec 4.19, items 1 to 9. **First ask the open questions in spec section 9.** Then build, test, rebuild `dist/`, update `VALIDATION.md`, `STATUS.md`, `CHANGELOG.md` and the spec, commit to `main`, push, check the Pages deploy and stop.
+Scope: spec 4.19, items 1 to 9. The open questions were answered at the start (spec 4.19). Build, test, rebuild `dist/`, update `VALIDATION.md`, `STATUS.md`, `CHANGELOG.md` and the spec, commit to `main`, push, check the Pages deploy and stop.
 
 Done when tests show:
 - the sentence appears in each scenario tile where money runs out; a one-off in the first month is counted once; fewer than 12 months left is totalled and says how many months;

@@ -112,9 +112,9 @@ export const HOUSEHOLD_CARDS = [
   ] },
   { id: 'whatif', title: 'What-if settings', fields: [
     ['whatIf.enabled.band', 'Scenario range', BOOL, null, { options: YESNO }],
-    ['whatIf.band.pessimistic.growth', 'Pessimistic: change in DC and shares ISA growth (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],
+    ['whatIf.band.pessimistic.growth', 'Pessimistic: change in DC, shares ISA and house growth (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],
     ['whatIf.band.pessimistic.inflation', 'Pessimistic: change in inflation (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],
-    ['whatIf.band.optimistic.growth', 'Optimistic: change in DC and shares ISA growth (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],
+    ['whatIf.band.optimistic.growth', 'Optimistic: change in DC, shares ISA and house growth (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],
     ['whatIf.band.optimistic.inflation', 'Optimistic: change in inflation (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],
     ['whatIf.enabled.marketFall', 'Market fall at retirement', BOOL, null, { options: YESNO }],
     ['whatIf.marketFall.fall', 'Size of the fall (%)', PCT, 'Applied to DC pots and stocks and shares ISAs in the retirement month.', { show: (e) => e('whatIf.enabled.marketFall') }],

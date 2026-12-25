@@ -1,4 +1,4 @@
-// src/schema/settingsFile.js — saving and loading settings (spec 7.6). Version 0.1, 19 December 2026 (stage 13).
+// src/schema/settingsFile.js — saving and loading settings (spec 7.6). Version 0.2, 25 December 2026 (stage 20: a past start month moves to next month). Earlier: v0.1, 19 December 2026 (stage 13).
 // Pure functions, no screen code. The file is derived from the input schema:
 //   - Required fields (start month, and each person's date of birth, sex and ISA used this year) are saved as they are,
 //     with the dated spending items.
@@ -10,10 +10,11 @@
 // "pinned": its saved value is used, and it is offered as "Newer default available". `pins` is a Map of key → { dv }.
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS, DATED_ITEM_FIELDS, GIFT_FIELDS, PERSON_IDS } from './inputs.js';
 import { checkValue, getPath, setPath } from './validate.js';
+import { monthName } from '../output/display.js';
 import { FORMAT_VERSION, MIGRATIONS, migrate } from './migrate.js';
 
 export const FORMAT = 'uk-retirement-model-settings';
-export const APP = { name: 'UK Retirement Model', specVersion: '1.16' };
+export const APP = { name: 'UK Retirement Model', specVersion: '1.18' };
 
 const TOP_KEYS = ['format', 'formatVersion', 'app', 'specVersion', 'savedAt', 'defaultsAsOf', 'display', 'household', 'people', 'values'];
 const HOUSEHOLD_KEYS = ['startMonth', 'datedItems', 'gifts'];
@@ -118,7 +119,11 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
   raw.household.gifts = loadItems(hh.gifts, report, 'gifts', GIFT_FIELDS, 'gift');
   const sm = raw.household.startMonth;
   if (sm.y * 12 + (sm.m - 1) < now.getFullYear() * 12 + now.getMonth()) {
-    report.warnings.push(`The saved model start month (${sm.m}/${sm.y}) is in the past, so the balances are as at that date. Update them if they have changed.`);
+    // Spec 4.19 item 3: moved to the first of next month.
+    const name = (m) => monthName(m);
+    raw.household.startMonth = structuredClone(defaultStartMonth);
+    report.startMoved = true;
+    report.warnings.push(`The saved model start month (${name(sm)}) was in the past, so it has been changed to ${name(defaultStartMonth)}. Check the balances: they were entered as at ${name(sm)}.`);
   }
 
   // People: required fields.

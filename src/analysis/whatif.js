@@ -1,5 +1,5 @@
 // src/analysis/whatif.js — what-if extras (spec 4.15): scenario band, market fall, goal-seeks, survival odds.
-// Version 0.2, 23 December 2026 (goal-seeks judged at the last projected death). Earlier: v0.1, 19 December 2026 (stage 10). Every extra is another run of the same engine in summary mode;
+// Version 0.3, 25 December 2026 (stage 20: house growth moves in the band). Earlier: v0.2, 23 December 2026 (goal-seeks judged at the last projected death). Earlier: v0.1, 19 December 2026 (stage 10). Every extra is another run of the same engine in summary mode;
 // none changes the main results.
 import { run } from '../engine/run.js';
 import { monthIndex, ageInMonth } from '../core/clock.js';
@@ -13,11 +13,11 @@ export const SPEND_CAP = 3;
 const annualOf = (m) => Math.pow(1 + m, 12) - 1;
 const monthlyOf = (a) => Math.pow(1 + a, 1 / 12) - 1;
 
-/** Series overlay: growth points on DC pots and shares ISAs, inflation points (cash, house, salary growth unchanged; owner, 19 Dec 2026). */
+/** Series overlay: growth points on DC pots, shares ISAs and the house, inflation points (cash, salary growth and lifetime mortgage unchanged; owner, 25 Dec 2026). */
 export function bandOverlay({ growth, inflation }) {
   return (series) => {
     const shift = (name, d) => { series[name] = series[name].map((m) => monthlyOf(annualOf(m) + d)); };
-    shift('pension', growth); shift('sharesIsa', growth); shift('inflation', inflation);
+    shift('pension', growth); shift('sharesIsa', growth); shift('house', growth); shift('inflation', inflation);
     return series;
   };
 }

@@ -1,5 +1,5 @@
 // src/schema/validate.js — validation and resolution of inputs (spec 3, 7.6; architecture 3.1).
-// Version 0.3, 12 December 2026 (stage 2: 'number' type).
+// Version 0.4, 25 December 2026 (stage 20: dated items wholly before the start month are errors). Earlier: v0.3, 12 December 2026 (stage 2: 'number' type).
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS, DATED_ITEM_FIELDS, DATED_ITEM_DEFAULTS, PERSON_IDS, GIFT_FIELDS } from './inputs.js';
 import { isValidDate, monthIndex, ageInMonth, monthAtAge } from '../core/clock.js';
 import { statePensionMonth } from '../rules/statePension.js';
@@ -96,6 +96,11 @@ export function validate(raw) {
     if (isMonth(item.startMonth) && isMonth(item.endMonth)
       && monthIndex(item.endMonth.y, item.endMonth.m) < monthIndex(item.startMonth.y, item.startMonth.m)) {
       err(`household.datedItems.${i}.endMonth`, 'cannot be before the start month');
+    } else if (item.type === 'annual' && isMonth(item.endMonth) && monthIndex(item.endMonth.y, item.endMonth.m) < start) {
+      err(`household.datedItems.${i}.endMonth`, 'is before the model start month, so the item never applies: change it or delete the item');
+    }
+    if (item.type === 'oneoff' && isMonth(item.startMonth) && monthIndex(item.startMonth.y, item.startMonth.m) < start) {
+      err(`household.datedItems.${i}.startMonth`, 'is before the model start month: change it or delete the item');
     }
   });
   r.household.gifts.forEach((gift, i) => {

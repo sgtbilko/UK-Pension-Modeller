@@ -43,7 +43,7 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   // Each tile then gives the ages when the funds run out or the model ends, and restates no assumptions.
   for (const t of root.querySelectorAll('.scenario')) {
     assert.match(t.textContent, /At \w+ \d{4}: (you|spouse) \d+ years|Funds last to the (last death|model end) \(/);
-    assert.doesNotMatch(t.textContent, /Equity release|central assumptions|guaranteed income/);
+    assert.doesNotMatch(t.textContent, /Equity release|central assumptions/);
   }
   assert.equal(tiles.filter((t) => t.startsWith('Spouse dies first')).length, 1);
   const both = { banner: banner(root), csv: store.csvText('annual') };

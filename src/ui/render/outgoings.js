@@ -1,5 +1,5 @@
 // src/ui/render/outgoings.js — the Outgoings screen: age-band table and dated spending items (spec 3.1a, 3.1c, 7.2a item 3).
-// Version 0.3, 22 December 2026 (stage 17: survivor share column). Earlier: v0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
+// Version 0.4, 25 December 2026 (stage 20: dated item wording). Earlier: v0.3, 22 December 2026 (stage 17: survivor share column). Earlier: v0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
 // dated list only when items are added or removed, so typing is never interrupted.
 import { h } from '../dom.js';
 import { gbp } from '../../output/display.js';
@@ -102,7 +102,7 @@ export function buildOutgoings(store) {
       const start = h('input', { id: `${pre}-start`, type: 'month', onchange: (e) => store.setDatedItem(id, 'startMonth', parseMonth(e.target.value)) });
       const end = h('input', { id: `${pre}-end`, type: 'month', onchange: (e) => store.setDatedItem(id, 'endMonth', parseMonth(e.target.value) ?? null) });
       const infl = h('select', { id: `${pre}-infl`, onchange: (e) => store.setDatedItem(id, 'inflationLinked', e.target.value === 'true') },
-        h('option', { value: 'true' }, 'Yes, rises with prices'), h('option', { value: 'false' }, 'No, fixed cash amount'));
+        h('option', { value: 'true' }, 'Yes, rises with prices'), h('option', { value: 'false' }, 'No, paid as this cash amount'));
       const errs = { name: err(), amount: err(), startMonth: err(), endMonth: err() };
       const endField = lab('End month (included)', `${pre}-end`, end, errs.endMonth);
       const startLabel = h('label', { for: `${pre}-start` }, 'Month');
@@ -132,7 +132,8 @@ export function buildOutgoings(store) {
   }
   datedBox.append(
     h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Dated spending items'),
-      h('p', { class: 'tile-note' }, 'One-off or time-limited costs for the household, added on top of the table. A full sale does not change them.')),
+      h('p', { class: 'tile-note' }, 'One-off or time-limited costs for the household, added on top of the table. A full sale does not change them.'),
+      h('p', { class: 'tile-note' }, 'Enter every amount in today\'s money. An inflation-linked item is scaled up with inflation to the month it is paid, as the table above is. An item that is not inflation-linked is paid as exactly the cash amount entered.')),
       h('button', { class: 'btn primary', type: 'button', onclick: () => store.addDatedItem() }, 'Add item')),
     listHolder);
 

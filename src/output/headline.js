@@ -1,5 +1,5 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
-// Version 0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
+// Version 0.5, 25 December 2026 (stage 20: funds-exhausted sentence in the tiles, one-offs flagged, range and market fall judged at the last projected death). Earlier: v0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
 import { survivorDeath, lastDeath, fundsLimit } from '../analysis/iht.js';
@@ -84,6 +84,28 @@ export function deathTiles(inputs, deaths) {
   }));
 }
 
+/**
+ * What happens when the funds run out (spec 4.19 item 1): guaranteed income and actual spending (outgoings table and
+ * dated items, one-offs included) over the same 12 months, starting with that month, or the months left in the model.
+ */
+function fundsSentence(monthly, from, basis) {
+  const rows = monthly.filter((r) => r.month >= from && r.month < from + 12);
+  const total = (types) => rows.reduce((s, r) => s + inBasis(types.reduce((t, k) => t + (r.flows[k] ?? 0), 0), r.priceIndex, basis), 0);
+  const income = total(['income.db', 'income.sp', 'income.annuity']);
+  const spending = total(['spend.outgoings', 'spend.dated']);
+  const month = monthName(ymOf(from)), n = rows.length;
+  const span = n === 12 ? `In the 12 months from ${month}`
+    : n === 1 ? `In the 1 month left in the model (${month})` : `In the ${n} months left in the model, from ${month}`;
+  return `Savings, ISAs and DC pots run out. ${span}, guaranteed income is ${gbp(income)} and spending, one-offs included, is ${gbp(spending)}.`;
+}
+
+/** One-off items paid in the first 12 months from the model start (spec 4.19 item 2). */
+function earlyOneOffs(inputs, monthly, basis) {
+  const ids = new Set(inputs.household.datedItems.filter((it) => it.type === 'oneoff').map((it) => it.id));
+  return monthly.slice(0, 12).reduce((s, r) => s + inBasis(Object.entries(r.refs?.['spend.dated'] ?? {})
+    .reduce((t, [id, v]) => t + (ids.has(id) ? v : 0), 0), r.priceIndex, basis), 0);
+}
+
 /** Contiguous months, from `from`, in which an unfunded shortfall was recorded. */
 function runEnd(monthly, from) {
   let end = from;
@@ -116,23 +138,17 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
 
   // Headline sentence.
   if (markers.fundsExhausted !== null) {
-    const m = markers.fundsExhausted, row = byMonth.get(m), ages = agesAt(people, m);
-    const income = inBasis(((row.flows['income.db'] ?? 0) + (row.flows['income.sp'] ?? 0) + (row.flows['income.annuity'] ?? 0)) * 12, row.priceIndex, basis);
-    const outgoings = inBasis(((row.flows['spend.outgoings'] ?? 0) + (row.flows['spend.dated'] ?? 0)) * 12, row.priceIndex, basis);
-    const house = inBasis(potSum(row.balances, 'house'), row.balancePriceIndex, basis);
+    const m = markers.fundsExhausted, ages = agesAt(people, m);
     const lead = leadAt(m);
     const others = (death && m >= death.month ? [] : people.filter((p) => p.id !== lead.id)).map((p) => `${LABEL[p.id]} will be ${ageWords(ages[p.id])}`);
     const endOthers = survivors.map((p) => `${LABEL[p.id]} ${be(p.id)} ${ageWords(endAges[p.id])}`);
-    const why = [
-      `Savings, ISAs and DC pots run out, and guaranteed income (${gbp(income)} a year) no longer covers outgoings of ${gbp(outgoings)} a year.`,
-      inputs.household.equityRelease.enabled ? '' : `Equity release is off, so the ${gbpShort(house)} house is not counted as funds.`,
-    ].filter(Boolean).join(' ');
+    const sentence = fundsSentence(monthly, m, basis);
     out.exhausted = {
-      month: m, title: `Funds exhausted at age ${ageWords(ages[lead.id])} (${monthName(ymOf(m))})`,
+      month: m, sentence, title: `Funds exhausted at age ${ageWords(ages[lead.id])} (${monthName(ymOf(m))})`,
       text: [
         death && m >= death.month ? `That is the survivor, ${LABEL[lead.id]}.` : people.length > 1 ? `That is the younger person, ${LABEL[lead.id]}. ${others.join('. ')}.` : '',
         `At the model end date (${monthName(endYm)}) ${endOthers.join(' and ')}.`,
-        why,
+        sentence,
       ].filter(Boolean).join(' '),
     };
   } else {
@@ -172,6 +188,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   }
   const yrs = ageInMonth(younger.dob, horizon.startMonth).years;
   const band = decadeKey(yrs);
+  const oneOffs = earlyOneOffs(inputs, monthly, basis);
   out.tiles = {
     // The overall position: on screen it is the first scenario tile (spec 7.2a).
     exhausted: {
@@ -187,7 +204,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     } : { label: 'Total assets at retirement', value: 'After the end date', note: '' },
     outgoings: {
       label: 'Annual outgoings now', value: gbp(inBasis((first.flows['spend.outgoings'] ?? 0) * 12, first.priceIndex, basis)),
-      note: `${basis === 'today' ? "Today's money" : 'Actual values'}, ${band} column${people.length > 1 ? ` (${LABEL[younger.id]}'s age)` : ''}`,
+      note: `${basis === 'today' ? "Today's money" : 'Actual values'}, ${band} column${people.length > 1 ? ` (${LABEL[younger.id]}'s age)` : ''}${oneOffs > 0.5 ? `. Leaves out ${gbp(oneOffs)} of one-off items in the first 12 months` : ''}`,
     },
   };
 
@@ -224,18 +241,29 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   const youngerAge = (m) => ageWords(agesAt(people, m)[younger.id]);
   const who = people.length > 1 ? ` (${LABEL[younger.id]}'s age)` : '';
   const facts = [];
+  // Range and market fall are judged at the last projected death, like the tiles (spec 4.19 item 8).
+  const lastOne = lastDeath(inputs, horizon.startMonth);
+  const limitName = lastOne && lastOne.month < horizon.endMonth ? 'the last death' : 'the end date';
+  const isShort = (o) => o.fundsExhausted !== null && o.fundsExhausted <= limit;
   if (analysis.band) {
     const { pessimistic: pe, optimistic: op } = analysis.band;
-    const at = (o) => (o.fundsExhausted === null ? 'the end date (funds last)' : youngerAge(o.fundsExhausted));
-    facts.push({ label: 'Scenario range', text: pe.fundsExhausted === null && op.fundsExhausted === null
-      ? 'Funds last to the end date in both the pessimistic and optimistic scenarios.'
-      : `Funds exhausted between age ${at(pe)} and ${at(op)}${who} across the pessimistic and optimistic scenarios.` });
+    const later = [['pessimistic', pe], ['optimistic', op]].filter(([, o]) => !isShort(o) && o.fundsExhausted !== null)
+      .map(([name, o]) => `at age ${youngerAge(o.fundsExhausted)} in the ${name} scenario`);
+    const one = isShort(pe) ? [pe, 'pessimistic', 'optimistic'] : [op, 'optimistic', 'pessimistic'];
+    const main = !isShort(pe) && !isShort(op)
+      ? `Funds last to ${limitName} in both the pessimistic and optimistic scenarios.`
+      : isShort(pe) && isShort(op)
+        ? `Funds exhausted between age ${youngerAge(pe.fundsExhausted)} and ${youngerAge(op.fundsExhausted)}${who} across the pessimistic and optimistic scenarios.`
+        : `Funds exhausted at age ${youngerAge(one[0].fundsExhausted)}${who} in the ${one[1]} scenario; they last to ${limitName} in the ${one[2]} scenario.`;
+    facts.push({ label: 'Scenario range', text: later.length ? `${main} If living longer, funds would run out ${later.join(' and ')}${who}.` : main });
   }
   if (analysis.marketFall) {
     const mf = analysis.marketFall, pct = `${Math.round(mf.fall * 1000) / 10}%`;
-    facts.push({ label: 'Market fall at retirement', text: mf.fundsExhausted === null
-      ? `After a ${pct} fall in DC pots and stocks-and-shares ISAs at retirement, funds still last to the end date.`
-      : `After a ${pct} fall in DC pots and stocks-and-shares ISAs at retirement, funds are exhausted at age ${youngerAge(mf.fundsExhausted)}${who} (${monthName(ymOf(mf.fundsExhausted))}).` });
+    const when = mf.fundsExhausted === null ? '' : `at age ${youngerAge(mf.fundsExhausted)}${who} (${monthName(ymOf(mf.fundsExhausted))})`;
+    const lead = `After a ${pct} fall in DC pots and stocks-and-shares ISAs at retirement,`;
+    facts.push({ label: 'Market fall at retirement', text: isShort(mf)
+      ? `${lead} funds are exhausted ${when}.`
+      : `${lead} funds still last to ${limitName}.${when ? ` Would run out ${when} if living longer.` : ''}` });
   }
   if (analysis.survival && markers.fundsExhausted !== null) {
     const { byPerson, atLeastOne } = analysis.survival, pct = (v) => `${Math.round(v * 100)}%`;

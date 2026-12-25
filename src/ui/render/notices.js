@@ -1,5 +1,5 @@
 // src/ui/render/notices.js — banners for saving, loading and updating to newer defaults (spec 7.6, 7.2a item 4).
-// Version 0.1, 19 December 2026 (stage 13). Rebuilt only when the store's notice objects change, so an opened list stays open.
+// Version 0.2, 25 December 2026 (stage 20: start month moved). Earlier: v0.1, 19 December 2026 (stage 13). Rebuilt only when the store's notice objects change, so an opened list stays open.
 import { h } from '../dom.js';
 import { labelFor } from '../labels.js';
 
@@ -20,7 +20,7 @@ function loadBanner(store, r) {
     h('div', { class: 'row between' },
       h('strong', {}, `Settings loaded from ${r.fileName}`),
       h('button', { class: 'btn small', type: 'button', onclick: () => store.dismiss('loadReport') }, 'Dismiss')),
-    h('p', {}, 'Your saved values were kept; loading does not change your numbers. ',
+    h('p', {}, r.startMoved ? 'Your saved values were kept, apart from the model start month (see below). ' : 'Your saved values were kept; loading does not change your numbers. ',
       r.newer > 0 ? `${plural(r.newer, 'newer default is', 'newer defaults are')} available. ` : 'No newer defaults are available. ',
       h('button', { class: 'link', type: 'button', onclick: () => store.setScreen('assumptions') }, 'Open the Assumptions screen')),
     ...r.warnings.map((w) => h('p', { class: 'load-warning' }, w)),

@@ -1,13 +1,24 @@
 # STATUS — UK Retirement Model build
 
-Updated 25 December 2026. Spec v1.17.
+Updated 25 December 2026. Spec v1.18.
 
 ## Current stage
-**Stages 0 to 19 are built and published. Stage 20 is specified (spec 4.19, build plan) and NOT started**: the owner will start it in a new session. `node --test`: **301 tests, 301 pass**.
+**Stages 0 to 20 are built and published.** `node --test`: **312 tests, 312 pass**.
 
-**Start stage 20 by asking the three open questions in spec section 9.**
+**Stopped: waiting for owner confirmation before any further stage.** No further stage is planned in the build plan. Only if the owner has confirmed: ask which item under "Waiting for review" to take up, and ask its design questions first.
 
-Since stage 19: loading a one-person file no longer lists the unused spouse's fields as missing (25 December). The owner reviewed every "please confirm" reading (stages 9 to 14 and 17): all confirmed except the changes in spec 4.19. Where a reading below has since been overtaken (Run button, "tax-free cash already taken", view switch, death tiles, State Pension tile), the later spec applies.
+Where an older reading below has since been overtaken (Run button, "tax-free cash already taken", view switch, death tiles, State Pension tile, spec 4.19), the later spec applies.
+
+## Stage 20 (owner, 25 December 2026)
+- Built all nine items of spec 4.19. Tests in `test/stage20.test.js`.
+- Owner answers: any past one-off is a blocking error, as is an item ended before the start; the funds sentence also shows on "Funds last" tiles with a later run-out; range and market fall note a later run-out.
+- Changes to existing results: the scenario range now moves house growth; the range and market-fall wording is judged at the last projected death.
+- Checked in headless Chrome at 1280 and 390 px. Not checked: a screen reader or a real phone.
+
+### Readings I chose in stage 20 (please confirm)
+1. The funds sentence's figures follow the display switch, so it is left out of the screen-reader headline announcement (it is read with the tile).
+2. When only one of the two range scenarios runs out by the last death, the sentence names each scenario separately.
+3. "One-offs in the first 12 months" counts what the run actually pays, in the display basis.
 
 ## Stage 19 (owner, 24 December 2026)
 - Early pension access was considered and **not** adopted: the DC pot stays locked until the later of retirement and the minimum pension age. Instead Results warns of spending that cannot be met before the first retirement (spec 4.1a).

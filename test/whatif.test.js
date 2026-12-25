@@ -18,13 +18,14 @@ const lasts = (inputs) => {
   return gone === null || gone > fundsLimit(inputs, r.horizon.startMonth, r.horizon.endMonth);
 };
 
-test('band: overlay moves only pension, shares ISA and inflation series', () => {
+test('band: overlay moves only pension, shares ISA, house and inflation series', () => {
   const rates = load('single').household.rates;
   const base = buildSeries(rates, 24), pess = buildSeries(rates, 24, [bandOverlay({ growth: -0.02, inflation: 0.01 })]);
   near((1 + pess.pension[0]) ** 12, (1 + base.pension[0]) ** 12 - 0.02);
   near((1 + pess.sharesIsa[5]) ** 12, (1 + base.sharesIsa[5]) ** 12 - 0.02);
   near((1 + pess.inflation[0]) ** 12, (1 + base.inflation[0]) ** 12 + 0.01);
-  for (const name of ['cash', 'house', 'salaryGrowth', 'ltm']) assert.deepEqual([...pess[name]], [...base[name]]);
+  near((1 + pess.house[0]) ** 12, (1 + base.house[0]) ** 12 - 0.02);
+  for (const name of ['cash', 'salaryGrowth', 'ltm']) assert.deepEqual([...pess[name]], [...base[name]]);
 });
 
 test('band: central run equals the main run; pessimistic runs out no later than central, optimistic no earlier', () => {

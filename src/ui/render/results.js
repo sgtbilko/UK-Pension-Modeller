@@ -1,5 +1,5 @@
 // src/ui/render/results.js — headline, tiles, notes, unfunded total and the year-by-year table (spec 7.2a, 4.11).
-// Version 0.5, 23 December 2026 (scenario tiles replace the view switch and banner). Earlier: v0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
+// Version 0.6, 25 December 2026 (stage 20: Year by year stays open). Earlier: v0.5, 23 December 2026 (scenario tiles replace the view switch and banner). Earlier: v0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
 import { h } from '../dom.js';
 import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
@@ -35,7 +35,7 @@ function placeholder(st) {
     h('ul', {}, items.map((e) => {
       const [first, ...rest] = e.path.split('.'); const scope = first, path = rest.join('.');
       const tab = screenOf(scope, path);
-      const text = `${e.path.replace(/^(you|spouse)\./, (m) => `${m[0].toUpperCase()}${m.slice(1, -1)}: `).replace(/^household\.datedItems\.(\d+)\./, (_, i) => `Dated item ${+i + 1}: `)} ${e.message}`;
+      const text = `${e.path.replace(/^(you|spouse)\./, (m) => `${m[0].toUpperCase()}${m.slice(1, -1)}: `).replace(/^household\.datedItems\.(\d+)\./, (_, i) => `Dated item ${+i + 1}: `).replace(/: startMonth$/, ': month').replace(/: endMonth$/, ': end month')} ${e.message}`;
       return h('li', {}, tab ? `${text} (${screenLabel(tab)})` : text);
     })));
 }
@@ -82,8 +82,9 @@ export function renderResults(store) {
   if (hd.incomeGap) root.append(h('div', { class: 'note warn income-gap' }, hd.incomeGap.text));
   root.append(scenarioTiles(store, v));
   const chosen = v.scenarios.find((x) => x.id === v.run);
-  // Heard by screen readers only: the tiles above show the same on screen.
-  root.append(h('div', { class: 'scenario-detail sr' }, h('h2', {}, `${chosen.label}: ${chosen.value}. ${chosen.lines.map((l) => l.text).join(' ')}`)));
+  // Heard by screen readers only: the tiles above show the same on screen. The money sentence is left to the tiles,
+  // so that changing the display basis is not announced as a new result.
+  root.append(h('div', { class: 'scenario-detail sr' }, h('h2', {}, `${chosen.label}: ${chosen.value}. ${chosen.lines.filter((l) => l.kind !== 'funds').map((l) => l.text).join(' ')}`)));
   root.append(renderChart(store, v));
   root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
   // The couple and cash gap notes are in the scenario tiles.
@@ -95,9 +96,10 @@ export function renderResults(store) {
   root.append(h('section', { class: 'facts' }, [...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }]
     .map((f) => h('div', {}, h('span', { class: 'tile-label' }, f.label), h('span', { class: 'fact' }, f.text)))));
   if (hd.iht.rows) root.append(ihtBox(hd.iht));
-  root.append(h('section', { class: 'box' }, h('details', {},
-    h('summary', {}, h('span', { class: 'sum-title' }, 'Year by year'),
-      h('span', { class: 'tile-note' }, `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, both ages in the age column. Select to show.`)),
+  root.append(h('section', { class: 'box' }, h('details', { class: 'years', open: st.tableOpen, ontoggle: (e) => { st.tableOpen = e.currentTarget.open; } },
+    h('summary', { 'data-fk': 'years' }, h('span', { class: 'sum-title' }, 'Year by year'),
+      h('span', { class: 'sum-action', 'aria-hidden': 'true' }, h('span', { class: 'when-closed' }, 'Show table'), h('span', { class: 'when-open' }, 'Hide table')),
+      h('span', { class: 'tile-note' }, `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, both ages in the age column.`)),
     h('div', { class: 'row end' },
       csvButton(store, 'annual', 'Download annual CSV'),
       csvButton(store, 'monthly', 'Download monthly CSV')),

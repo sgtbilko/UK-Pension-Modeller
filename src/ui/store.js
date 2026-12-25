@@ -1,4 +1,4 @@
-// src/ui/store.js — the one store (architecture 8). Version 0.6, 22 December 2026 (stage 17: death runs and the view switch). Earlier: v0.5, 21 December 2026 (stage 15: six screens, no collapsible cards or panel). Earlier: v0.4 (stage 13: save, load, pinned older defaults, update to current defaults), v0.3 (stage 11), v0.2 (stage 10), v0.1 (stage 9).
+// src/ui/store.js — the one store (architecture 8). Version 0.7, 25 December 2026 (stage 20). Earlier: v0.6, 22 December 2026 (stage 17: death runs and the view switch). Earlier: v0.5, 21 December 2026 (stage 15: six screens, no collapsible cards or panel). Earlier: v0.4 (stage 13: save, load, pinned older defaults, update to current defaults), v0.3 (stage 11), v0.2 (stage 10), v0.1 (stage 9).
 // Holds the raw (save-file shaped) inputs, the display basis, the last results and the current screen.
 // Flow: input change → validate → run → render. Render functions read only the store.
 import { validate, resolve, getPath, setPath } from '../schema/validate.js';
@@ -45,6 +45,7 @@ export function createStore(now = new Date()) {
     raw: blankInputs(now), basis: 'today',
     touched: new Set(), errors: [], status: 'blank', results: null, message: null,
     chartTab: 'assets', showBand: false,
+    tableOpen: false,       // whether Year by year is expanded; kept when results redraw (spec 4.19 item 9)
     viewRun: 'both',        // 'both' (both alive), or 'you' / 'spouse': the death run in which that person dies
     screen: 'about',        // about, income, outgoings, savings, assumptions or results; the page opens on About you (spec 7.2)
     spousePrompt: false,    // banner shown each time the spouse switch goes on, until dismissed (owner, 19 Dec 2026)
@@ -205,7 +206,10 @@ export function createStore(now = new Date()) {
       if (value === undefined) delete g[key]; else g[key] = value;
       return run();
     },
-    loadExample() { s.raw = structuredClone(EXAMPLE); clearLoadState(); return run(); },
+    loadExample() {
+      s.raw = structuredClone(EXAMPLE); s.raw.household.startMonth = defaultStart(now); // spec 4.19 item 4
+      clearLoadState(); return run();
+    },
     reset() { s.raw = blankInputs(now); clearLoadState(); runId++; return run(); },
     /** True when the field holds a kept older default and a newer one is available (spec 7.6). */
     isPinned: (scope, path) => s.pins.has(`${scope}.${path}`),
@@ -271,8 +275,9 @@ export function createStore(now = new Date()) {
       const gap = incomeGap(inputs, s.results.result, s.basis);
       // The scenario tiles always show every run, whichever one is being viewed.
       const headlineFor = (run) => (run === id ? headline : buildHeadline(inputs, run === 'both' ? s.results.result : deaths[run].result, s.basis));
-      // Each tile: what it assumes, the whether the funds last to the last projected death, then any cash gap.
-      const lines = (tile, hd) => [...(tile.lines ?? []).map((text) => ({ kind: 'ages', text })), ...(hd?.notes.filter((n) => n.kind === 'cashGap') ?? [])];
+      // Each tile: what it assumes, whether the funds last to the last projected death, what happens when they run out, then any cash gap.
+      const lines = (tile, hd) => [...(tile.lines ?? []).map((text) => ({ kind: 'ages', text })),
+        ...(hd?.exhausted ? [{ kind: 'funds', text: hd.exhausted.sentence }] : []), ...(hd?.notes.filter((n) => n.kind === 'cashGap') ?? [])];
       const all = headlineFor('both');
       const overall = { ...all.tiles.exhausted, lines: lines(all.tiles.exhausted, all) };
       delete headline.tiles.exhausted;

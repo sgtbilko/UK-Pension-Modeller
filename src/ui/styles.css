@@ -141,3 +141,14 @@ button.scenario{cursor:pointer}button.scenario:disabled{cursor:not-allowed;opaci
 .scenario.warn[aria-pressed=true]{border-color:#0F2A33}
 .key li.mark-key{display:none}
 @media (max-width:720px){.key li.mark-key{display:flex}}
+
+/* Year by year: a bar that visibly expands and collapses (spec 4.19 item 9). */
+.years>summary{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:center;list-style:none;padding:10px 12px;border:1px solid #6B7280;border-radius:8px;background:#F3F5F8}
+.years>summary::-webkit-details-marker{display:none}
+.years>summary:hover{background:#E8ECF2}
+.years>summary::before{content:'\25B6';font-size:13px}
+.years[open]>summary::before{content:'\25BC'}
+.years>summary .sum-action{grid-column:3;grid-row:1;font-size:13px;font-weight:700;text-decoration:underline}
+.years>summary .tile-note{grid-column:2/4}
+.years .when-open,.years[open] .when-closed{display:none}
+.years[open] .when-open{display:inline}

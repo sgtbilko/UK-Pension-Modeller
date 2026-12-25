@@ -227,9 +227,9 @@ test('migrations: older formats upgrade step by step; a gap is an error; a newer
   assert.ok(n.ok); assert.match(n.report.warnings[0], /newer version/); assert.ok(n.report.ignored.includes('newField'));
 });
 
-test('a saved start month in the past warns; this month or later does not', () => {
+test('a saved start month in the past moves to next month with a notice; this month or later does not', () => {
   const withStart = (y, m) => { const f = parse(V1); f.household.startMonth = { y, m }; return load(JSON.stringify(f)).report.warnings; };
-  assert.equal(withStart(2026, 11).length, 1); assert.match(withStart(2026, 3)[0], /in the past/);
+  assert.equal(withStart(2026, 11).length, 1); assert.match(withStart(2026, 3)[0], /was in the past, so it has been changed to January 2027/);
   assert.equal(withStart(2026, 12).length, 0); assert.equal(withStart(2027, 1).length, 0);
 });
 
@@ -349,12 +349,12 @@ test('page: a bad file shows an error and keeps the inputs', async () => {
   assert.equal(store.state.status, 'done');
 });
 
-test('page: the banner lists what was rejected, defaulted and ignored; a start in the past warns', async () => {
+test('page: the banner lists what was rejected, defaulted and ignored; a start in the past is moved', async () => {
   const { store, doc, wait } = await page();
   const f = parse(V1); f.household.startMonth = { y: 2026, m: 5 }; f.extra = 1; f.values['household.rates.cash'] = { value: -9, overridden: true, dv: 'x' }; delete f.values['household.rates.house'];
   await store.loadSettingsText(JSON.stringify(f), 'mixed.json'); await wait();
   const t = doc.querySelector('.load-note').textContent;
-  assert.match(t, /in the past, so the balances are as at that date/);
+  assert.match(t, /was in the past, so it has been changed to January 2027\. Check the balances: they were entered as at May 2026/);
   assert.match(t, /Rejected, with the reason \(1\)/); assert.match(t, /Household: Cash interest rate: must be a rate above −100%/);
   assert.match(t, /Defaulted: not in the file.*\(1\)/); assert.match(t, /Household: House price growth/);
   assert.match(t, /Ignored \(1\)/);
