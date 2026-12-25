@@ -3,7 +3,7 @@
 Updated 24 December 2026. Spec v1.16.
 
 ## Current stage
-**Stage 19 (income gap warning, validation pack, documentation): built and published.** `node --test`: **300 tests, 300 pass**. `dist/index.html` is rebuilt. No further stage is planned; waiting for the owner.
+**Stage 19 (income gap warning, validation pack, documentation): built and published.** `node --test`: **301 tests, 301 pass**. `dist/index.html` is rebuilt. No further stage is planned; waiting for the owner.
 
 ## Stage 19 (owner, 24 December 2026)
 - Early pension access was considered and **not** adopted: the DC pot stays locked until the later of retirement and the minimum pension age. Instead Results warns of spending that cannot be met before the first retirement (spec 4.1a).
@@ -15,7 +15,7 @@ Updated 24 December 2026. Spec v1.16.
 - Outgoings table defaults (owner to review their own expected figures first).
 - The "please confirm" readings below for stages 9 to 14 and 17.
 - Not tested: screen reader, real phone, 400% zoom.
-- Seen, not changed: loading a one-person settings file reports the unused spouse's three required fields as missing. With no assets at all, the chart axis repeats "£1".
+- Seen, not changed: with no assets at all, the chart axis repeats "£1".
 
 ## Stage 18 review (owner, 23 December 2026)
 All questions settled; see CHANGELOG. Not checked: a screen reader or a real phone.

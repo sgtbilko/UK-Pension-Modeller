@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Missing-fields notice on loading (25 December 2026):** loading a one-person settings file no longer lists the unused spouse's required fields as missing. They are still listed when the spouse is switched on.
+
 **Income gap warning, validation pack and documentation tidy (24 December 2026, stage 19), spec v1.16:** a warning on Results when income and savings cannot cover spending before the first retirement; 17 hand-worked settings files with tests; random-household tests; statutory figures rechecked; README and VALIDATION.md added; stale passages corrected. Early pension access before retirement was considered and rejected by the owner.
 
 **Amber tiles and death markers (23 December 2026), spec v1.15:** amber when funds last to the last death but not to the model end; death markers on the graph; labelled markers removed from the key.

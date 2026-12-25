@@ -8,8 +8,6 @@ Version 0.1, 24 December 2026. This pack checks the model against figures that c
 2. Pick a file from `validation/cases/`.
 3. Compare the figure below with **Results** (tiles, headline and the year-by-year table), or with the monthly CSV.
 
-On loading, the notice says three required inputs are missing. They belong to the unused spouse and can be ignored (except V16, which has one).
-
 All cases start in April 2027, use one person born on 15 June 1970 unless stated, and set every growth and inflation rate to 0% unless stated, so **today's money and actual values are the same**. Spending is a single yearly figure on the Household Bills line. The same figures are asserted automatically by `test/validation.test.js`.
 
 `node validation/build-cases.mjs` rebuilds the files.

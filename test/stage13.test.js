@@ -359,3 +359,12 @@ test('page: the banner lists what was rejected, defaulted and ignored; a start i
   assert.match(t, /Defaulted: not in the file.*\(1\)/); assert.match(t, /Household: House price growth/);
   assert.match(t, /Ignored \(1\)/);
 });
+
+test('a one-person file does not report the unused spouse\'s fields as missing; with the spouse on it does', () => {
+  const f = parse(V1);
+  f.people = f.people.slice(0, 1);
+  const withSpouse = (on) => { f.values['household.includeSpouse'].value = on; return load(JSON.stringify(f)).report; };
+  assert.deepEqual(withSpouse(false).blank, []);
+  assert.ok(withSpouse(true).blank.includes('spouse.dob'));
+  assert.deepEqual(withSpouse(false).rejected ?? [], []);
+});

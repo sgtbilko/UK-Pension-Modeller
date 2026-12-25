@@ -137,10 +137,6 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
       if (m) reject(`${sp.id}.${f.path}`, m); else { person[f.path] = structuredClone(v); report.loaded += 1; }
     }
   }
-  for (const id of PERSON_IDS) {
-    const person = raw.people.find((p) => p.id === id);
-    for (const f of PERSON_FIELDS.filter((x) => x.required)) if (person[f.path] === undefined) report.blank.push(`${id}.${f.path}`);
-  }
 
   // Every other field with a default.
   const values = isObj(file.values) ? file.values : {};
@@ -167,6 +163,12 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
       setPath(target, t.path, structuredClone(e.value)); pins.set(t.key, { dv: typeof e.dv === 'string' ? e.dv : null });
       report.newer += 1;
     }
+  }
+  // A blank required field is reported only for people in the model: the spouse's only when the switch is on.
+  // Worked out here because the switch is one of the values read above.
+  for (const id of raw.household.includeSpouse ? PERSON_IDS : PERSON_IDS.slice(0, 1)) {
+    const person = raw.people.find((p) => p.id === id);
+    for (const f of PERSON_FIELDS.filter((x) => x.required)) if (person[f.path] === undefined) report.blank.push(`${id}.${f.path}`);
   }
   return { ok: true, raw, pins, basis, report };
 }
