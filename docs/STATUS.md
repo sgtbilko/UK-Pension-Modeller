@@ -1,9 +1,9 @@
 # STATUS — UK Retirement Model build
 
-Updated 26 December 2026. Spec v1.21 (values on the graph's lines; before it, Results screen sections and scenario tiles, spec 7.2a; owner requests after stage 20).
+Updated 26 December 2026. Spec v1.22 (tile colours; before it, values on the graph's lines, Results screen sections and scenario tiles, spec 7.2a; owner requests after stage 20).
 
 ## Current stage
-**Stages 0 to 20 are built and published.** `node --test`: **314 tests, 314 pass**.
+**Stages 0 to 20 are built and published.** `node --test`: **315 tests, 315 pass**.
 
 **Stopped: waiting for owner confirmation before any further stage.** No further stage is planned in the build plan. Only if the owner has confirmed: ask which item under "Waiting for review" to take up, and ask its design questions first.
 

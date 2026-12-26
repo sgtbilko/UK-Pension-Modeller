@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Tile colours (26 December 2026), spec v1.22:** asset tiles are red, with the reason, when funds run out by the last projected death; the outgoings tile is red when first-year spending exceeds take-home pay; otherwise green.
+
 **Values on the graph (26 December 2026), spec v1.21:** hovering near a line, or using the arrow keys, shows a dot with the tax year and value (stacked bands show their own value; scenario range lines included).
 
 **Scenario tiles (26 December 2026), spec v1.20:** tiles are green whenever funds last to the last projected death, with any "would run out if living longer" line in red (amber tiles removed); the funds-exhausted money sentence moves from the tiles to Scenario detail.

@@ -287,7 +287,7 @@ export function createStore(now = new Date()) {
           const available = !!deaths[p.id].result?.death?.applied, tile = dead[`death_${p.id}`];
           return { id: p.id, available, ...tile, lines: lines(tile, available ? headlineFor(p.id) : null) };
         }) : [])];
-      headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis);
+      headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis, headline.runsOut);
       headline.incomeGap = gap;
       // The order of the tiles under the graph (spec 7.2a). Death runs have no goal-seek tiles.
       const t = { ...headline.tiles, iht: headline.iht.tile };
