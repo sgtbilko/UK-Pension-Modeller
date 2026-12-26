@@ -4,7 +4,7 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
-**Tile colours (26 December 2026), spec v1.22:** asset tiles are red, with the reason, when funds run out by the last projected death; the outgoings tile is red when first-year spending exceeds take-home pay; otherwise green.
+**Tile colours (26 December 2026), spec v1.22:** asset tiles are red, with the reason, when funds run out by the last projected death; the outgoings tile is red when first-year spending exceeds take-home pay; otherwise green. Both asset tiles give the house value in the total.
 
 **Values on the graph (26 December 2026), spec v1.21:** hovering near a line, or using the arrow keys, shows a dot with the tax year and value (stacked bands show their own value; scenario range lines included).
 

@@ -27,3 +27,11 @@ test('tile colours: asset tiles red with a reason when funds run out before deat
   assert.ok(bad.hd.tiles.outgoings.alert);
   assert.match(bad.hd.tiles.outgoings.note, /^More than take-home pay: £[\d,]+ spending against £[\d,]+ pay/);
 });
+
+test('asset tiles give the house value in the chosen money, and say nothing without a house', () => {
+  const { hd, iht } = view(() => {});
+  assert.match(hd.tiles.assets.note, /includes house at £\d+k in today's money/);
+  assert.match(iht.note, /includes house at £\d+k in today's money/);
+  const none = view((raw) => { raw.household.house.value = 0; });
+  assert.doesNotMatch(none.hd.tiles.assets.note + none.iht.note, /house/);
+});

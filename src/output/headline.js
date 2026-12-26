@@ -1,5 +1,5 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
-// Version 0.6, 26 December 2026 (green or red on the asset and outgoings tiles). Earlier: v0.5, 25 December 2026 (stage 20: funds-exhausted sentence in the tiles, one-offs flagged, range and market fall judged at the last projected death). Earlier: v0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
+// Version 0.6, 26 December 2026 (green or red on the asset and outgoings tiles; both asset tiles give the house value). Earlier: v0.5, 25 December 2026 (stage 20: funds-exhausted sentence in the tiles, one-offs flagged, range and market fall judged at the last projected death). Earlier: v0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
 import { survivorDeath, lastDeath, fundsLimit } from '../analysis/iht.js';
@@ -123,6 +123,9 @@ function runsOutText(inputs, horizon, death, month) {
   return `Funds run out in ${monthName(ymOf(month))}, before ${before}.`;
 }
 
+/** How an asset tile says what the house is worth in its total (owner, 26 December 2026). */
+const houseWords = (value, basis) => `includes house at ${gbpShort(value)} in ${basis === 'today' ? "today's money" : 'actual values'}`;
+
 /** Contiguous months, from `from`, in which an unfunded shortfall was recorded. */
 function runEnd(monthly, from) {
   let end = from;
@@ -222,8 +225,8 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     assets: assets ? {
       label: 'Total assets at retirement', value: gbpShort(assets.amount), alert: !!out.runsOut, good: !out.runsOut,
       note: (out.runsOut ? `${out.runsOut} ` : '') + (people.length > 1
-        ? `When the last working person retires (${LABEL[assets.who]}, ${shortMonthName(ymOf(assets.month))}), incl. ${gbpShort(assets.house)} house`
-        : `At retirement (${shortMonthName(ymOf(assets.month))}), incl. ${gbpShort(assets.house)} house`),
+        ? `When the last working person retires (${LABEL[assets.who]}, ${shortMonthName(ymOf(assets.month))})`
+        : `At retirement (${shortMonthName(ymOf(assets.month))})`) + (assets.house > 0.5 ? `, ${houseWords(assets.house, basis)}` : ''),
     } : { label: 'Total assets at retirement', value: 'After the end date', note: '' },
     outgoings: {
       label: 'Annual outgoings now', value: gbp(inBasis((first.flows['spend.outgoings'] ?? 0) * 12, first.priceIndex, basis)),
@@ -354,7 +357,7 @@ export function ihtView(inputs, iht, runId, basis, runsOut = null) {
   const at = iht.capped ? `at the model end date (${when}, age ${iht.age})` : `at age ${iht.age} (${when})`;
   const occasion = `On ${whose} death ${at}${couple ? ', the last of you' : ''}`;
   const tile = { label: `${label} (${LABEL[iht.who]})`, value: gbpShort(v(l.estate)), alert: !!runsOut, good: !runsOut,
-    note: `${runsOut ? `${runsOut} ` : ''}Inheritance tax ${gbp(v(l.tax))}, leaving ${gbp(v(l.estate - l.tax))}. ${occasion}` };
+    note: `${runsOut ? `${runsOut} ` : ''}Inheritance tax ${gbp(v(l.tax))}, leaving ${gbp(v(l.estate - l.tax))}. ${occasion}${v(l.home) > 0.5 ? `, ${houseWords(v(l.home), basis)}` : ''}${l.mortgage > 0.5 ? ` less a ${gbpShort(v(l.mortgage))} lifetime mortgage` : ''}` };
   const rows = [
     ['Savings and ISAs', v(l.savings)],
     ['Pension pots', v(l.pensions)],
