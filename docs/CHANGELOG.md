@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Outgoings tile check (26 December 2026), spec v1.23:** regular spending (table and annual items) is compared with take-home pay; one-offs make the tile amber when savings are needed; red when spending cannot be covered; months after the first retirement are not compared.
+
 **Tile colours (26 December 2026), spec v1.22:** asset tiles are red, with the reason, when funds run out by the last projected death; the outgoings tile is red when first-year spending exceeds take-home pay; otherwise green. Both asset tiles give the house value in the total.
 
 **Values on the graph (26 December 2026), spec v1.21:** hovering near a line, or using the arrow keys, shows a dot with the tax year and value (stacked bands show their own value; scenario range lines included).

@@ -8,7 +8,7 @@ import { renderChart } from './chart.js';
 import { downloadText } from '../download.js';
 import { screenOf, screenLabel } from '../placement.js';
 
-const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : t.good ? ' good' : ''}` },
+const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : t.warn ? ' warn' : t.good ? ' good' : ''}` },
   h('span', { class: 'tile-label' }, t.label), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note));
 
 function table(rows) {

@@ -33,6 +33,7 @@ button,input,select{font:inherit}
 .tiles{display:flex;flex-wrap:wrap;gap:12px}
 .tile{flex:1 1 200px;background:#fff;border:1px solid #DDE1E8;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .tile.alert{background:#FDECEA;border-color:#F0B8B2}.tile.alert .tile-value{color:#B42318}
+.tile.warn{background:#FFF4D6;border-color:#EBCB78}.tile.warn .tile-value{color:#7A4E00}
 .tile.good{background:#E7F4EA;border-color:#A8D5B3}.tile.good .tile-value{color:#146C2E}
 .tile-label{font-size:12px;color:#5B6577}.tile-value{font-size:22px;font-weight:700}.tile-note{font-size:12px;color:#5B6577}
 .notes{display:flex;flex-direction:column;gap:8px}

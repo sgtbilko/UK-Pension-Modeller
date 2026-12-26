@@ -1,5 +1,5 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
-// Version 0.6, 26 December 2026 (green or red on the asset and outgoings tiles; both asset tiles give the house value). Earlier: v0.5, 25 December 2026 (stage 20: funds-exhausted sentence in the tiles, one-offs flagged, range and market fall judged at the last projected death). Earlier: v0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
+// Version 0.6, 26 December 2026 (green or red on the asset tiles; green, amber or red on the outgoings tile; both asset tiles give the house value). Earlier: v0.5, 25 December 2026 (stage 20: funds-exhausted sentence in the tiles, one-offs flagged, range and market fall judged at the last projected death). Earlier: v0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
 import { survivorDeath, lastDeath, fundsLimit } from '../analysis/iht.js';
@@ -100,20 +100,40 @@ function fundsSentence(monthly, from, basis) {
 
 /** One-off items paid in the first 12 months from the model start (spec 4.19 item 2). */
 function earlyOneOffs(inputs, monthly, basis) {
-  const ids = new Set(inputs.household.datedItems.filter((it) => it.type === 'oneoff').map((it) => it.id));
+  const ids = oneOffIdsOf(inputs);
   return monthly.slice(0, 12).reduce((s, r) => s + inBasis(Object.entries(r.refs?.['spend.dated'] ?? {})
     .reduce((t, [id, v]) => t + (ids.has(id) ? v : 0), 0), r.priceIndex, basis), 0);
 }
 
-/** Household pay reaching the bank in the first 12 months (after tax, NI and pension contributions) and all spending. */
-function firstYear(monthly, basis) {
+/**
+ * The outgoings tile's check (owner, 26 December 2026), over the first 12 months, stopping at the first retirement:
+ * red if pay and savings cannot cover spending, or regular spending (outgoings table and annual dated items) is more
+ * than take-home pay; amber if only the one-offs take spending above pay; otherwise green.
+ */
+function payCheck(inputs, monthly, basis, oneOffIds) {
+  const firstRetirement = Math.min(...inputs.people.map((p) => monthAtAge(p.dob, p.work.retireAge)));
+  const rows = monthly.slice(0, 12).filter((r) => r.month < firstRetirement);
   const total = (r, types) => types.reduce((t, k) => t + (r.flows[k] ?? 0), 0);
-  const sum = (amount) => monthly.slice(0, 12).reduce((s, r) => s + inBasis(amount(r), r.priceIndex, basis), 0);
-  return {
-    pay: sum((r) => total(r, ['income.salary', 'income.bonus']) - total(r, ['tax.income', 'tax.trueup', 'tax.ni', 'contrib.employee'])),
-    spending: sum((r) => total(r, ['spend.outgoings', 'spend.residential', 'spend.dated'])),
-  };
+  const sum = (amount) => rows.reduce((s, r) => s + inBasis(amount(r), r.priceIndex, basis), 0);
+  // Take-home pay: after tax, NI and the employee pension contribution.
+  const pay = sum((r) => total(r, ['income.salary', 'income.bonus']) - total(r, ['tax.income', 'tax.trueup', 'tax.ni', 'contrib.employee']));
+  const spending = sum((r) => total(r, ['spend.outgoings', 'spend.residential', 'spend.dated']));
+  const oneOffs = sum((r) => Object.entries(r.refs?.['spend.dated'] ?? {}).reduce((t, [id, v]) => t + (oneOffIds.has(id) ? v : 0), 0));
+  const unmet = sum((r) => r.flows.unfunded ?? 0);
+  const n = rows.length;
+  const span = n === 12 ? 'in the first 12 months'
+    : `in the ${n} month${n === 1 ? '' : 's'} before ${inputs.people.length > 1 ? 'the first of you retires' : 'you retire'}`;
+  const regular = spending - oneOffs;
+  if (unmet >= 1) return { colour: 'alert', text: `Pay and savings do not cover spending ${span}: ${gbp(unmet)} short. ` };
+  if (regular - pay > 0.5) return { colour: 'alert', text: `Regular spending of ${gbp(regular)} is more than take-home pay of ${gbp(pay)} ${span}. ` };
+  if (oneOffs > 0.5 && spending - pay > 0.5) {
+    return { colour: 'warn', text: `Savings are needed for one-offs: ${gbp(spending)} spending against ${gbp(pay)} take-home pay ${span}. ` };
+  }
+  return { colour: 'good', text: oneOffs > 0.5 ? `Take-home pay covers all spending ${span}, one-offs included. ` : '' };
 }
+
+/** The ids of the one-off dated items. */
+const oneOffIdsOf = (inputs) => new Set(inputs.household.datedItems.filter((it) => it.type === 'oneoff').map((it) => it.id));
 
 /** What a red asset tile says: when the money goes, and what it goes before. */
 function runsOutText(inputs, horizon, death, month) {
@@ -213,8 +233,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   const gone = markers.fundsExhausted;
   out.runsOut = gone !== null && gone <= fundsLimit(inputs, horizon.startMonth, horizon.endMonth, death)
     ? runsOutText(inputs, horizon, death, gone) : null;
-  const year = firstYear(monthly, basis);
-  const overspent = year.spending - year.pay > 0.5;
+  const check = payCheck(inputs, monthly, basis, oneOffIdsOf(inputs));
   out.tiles = {
     // The overall position: on screen it is the first scenario tile (spec 7.2a).
     exhausted: {
@@ -230,8 +249,8 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     } : { label: 'Total assets at retirement', value: 'After the end date', note: '' },
     outgoings: {
       label: 'Annual outgoings now', value: gbp(inBasis((first.flows['spend.outgoings'] ?? 0) * 12, first.priceIndex, basis)),
-      alert: overspent, good: !overspent,
-      note: `${overspent ? `More than take-home pay: ${gbp(year.spending)} spending against ${gbp(year.pay)} pay in the first 12 months. ` : ''}${basis === 'today' ? "Today's money" : 'Actual values'}, ${band} column${people.length > 1 ? ` (${LABEL[younger.id]}'s age)` : ''}${oneOffs > 0.5 ? `. Leaves out ${gbp(oneOffs)} of one-off items in the first 12 months` : ''}`,
+      alert: check.colour === 'alert', warn: check.colour === 'warn', good: check.colour === 'good',
+      note: `${check.text}${basis === 'today' ? "Today's money" : 'Actual values'}, ${band} column${people.length > 1 ? ` (${LABEL[younger.id]}'s age)` : ''}${oneOffs > 0.5 ? `. Leaves out ${gbp(oneOffs)} of one-off items in the first 12 months` : ''}`,
     },
   };
 
