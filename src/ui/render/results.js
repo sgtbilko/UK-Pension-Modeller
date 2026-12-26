@@ -108,7 +108,7 @@ export function renderResults(store) {
   const isGoal = (k) => k.startsWith('retire_') || k === 'spending';
   const entries = Object.entries(hd.tiles);
   root.append(h('div', { class: 'tiles' }, entries.filter(([k]) => !isGoal(k)).map(([, t]) => tile(t))));
-  // The couple and cash gap notes are in the scenario tiles.
+  // The cash gap note is in the scenario tiles.
   const notes = hd.notes.filter((n) => !SCENARIO_NOTES.includes(n.kind));
   if (hd.warnings.length || notes.length) {
     root.append(h('div', { class: 'notes' }, [...hd.warnings.map((t) => ({ kind: 'warn', text: t })), ...notes]

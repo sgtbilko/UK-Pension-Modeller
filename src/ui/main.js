@@ -74,7 +74,8 @@ export function mount(root, now = new Date()) {
   screens.setAttribute('tabindex', '-1');
   // One polite announcement per change of headline; the results themselves are redrawn silently.
   const status = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
-  root.append(skip, header, nav, status, h('main', { class: 'layout' }, main));
+  root.append(skip, header, nav, status, h('main', { class: 'layout' }, main),
+    h('footer', { class: 'disclaimer' }, 'This is not financial advice. The drawdown order and the other strategies are modelling choices, not recommendations.'));
 
   function render(st) {
     sub.textContent = `${spouseOn() ? 'Household of two (You and Spouse)' : 'One person'} · England, Wales and NI · Not financial advice`;

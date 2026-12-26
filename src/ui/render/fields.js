@@ -3,6 +3,7 @@
 // and warnings unchanged). One field row is built once and updated in place, so typing is never interrupted. The same
 // builder gives the "Newer default available" badge, the error and warning lines and the lock notes everywhere.
 // Which field is on which screen is data in ../placement.js; the screens pick their definitions from here by path.
+import { gbp } from '../../output/display.js';
 import { h } from '../dom.js';
 import { monthIndex } from '../../core/clock.js';
 import { PERSON_FIELDS, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
@@ -176,6 +177,13 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
     if (v === undefined || v === null) return '';
     return kind === PCT ? toPct(v) : String(v);
   };
+  const shownDefault = (v) => {
+    if (v === null || v === undefined) return 'none';
+    if (kind === PCT) return `${toPct(v)}%`;
+    if (kind === MONEY) return gbp(v);
+    if (kind === BOOL || kind === CHECK) return v ? 'Yes' : 'No';
+    return opts.options?.find(([id]) => id === v)?.[1] ?? String(v);
+  };
   updaters.push((st) => {
     const lock = opts.lock ? opts.lock(eff) : null;
     wrap.hidden = opts.show ? !opts.show(eff, store) : false;
@@ -184,7 +192,7 @@ function fieldRow(store, updaters, scope, [path, label, kind, hint, opts = {}]) 
     else { if (kind === CHECK) input.checked = !!(store.get(scope, path) ?? def); else if (document.activeElement !== input) input.value = show(); input.disabled = false; lockNote.textContent = ''; }
     const pinned = store.isPinned(scope, path);
     newer.hidden = !pinned;
-    newer.title = pinned ? `A newer default is available (${def === null || def === undefined ? 'none' : String(def)}); the saved value is kept. See the Assumptions screen.` : '';
+    newer.title = pinned ? `A newer default is available (${shownDefault(def)}); the saved value is kept. See the Assumptions screen.` : '';
     const text = errorFor(st, scope, path);
     err.textContent = text; input.toggleAttribute('aria-invalid', !!text);
     warn.textContent = !wrap.hidden && opts.warn && !text ? opts.warn(eff, st, scope) : '';

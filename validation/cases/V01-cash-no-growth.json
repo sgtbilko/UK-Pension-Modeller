@@ -2,7 +2,7 @@
   "format": "uk-retirement-model-settings",
   "formatVersion": 1,
   "app": "UK Retirement Model",
-  "specVersion": "0.28",
+  "specVersion": "1.24",
   "savedAt": "2026-12-24T12:00:00.000Z",
   "defaultsAsOf": "2026-12-23",
   "display": {

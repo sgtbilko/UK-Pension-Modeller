@@ -1,5 +1,7 @@
 # UK Retirement Model: Independent Review of Spec v0.16 and Build Plan v0.3
 
+**Closed. This is a historical record.** The owner accepted its main points on 10 December 2026 and they were folded into specification v0.17. The specification is the current authority.
+
 Review date: 10 December 2026. Reviewed against `UK-Retirement-Model-Spec.md` (v0.16) and `UK-Retirement-Model-Build-Plan.md` (v0.3).
 
 The review uses three lenses: (1) an independent financial adviser specialising in late-career and retirement planning, (2) a mathematician and actuary looking at the modelling and economics, and (3) a senior developer or architect looking at efficiency and room for future change. Each recommendation is rated for **value** (how much it changes the conclusions a user would draw) and **cost** (build effort and run time), and given a priority:

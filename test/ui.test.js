@@ -39,15 +39,14 @@ test('table: 22 columns; actual basis equals the annual roll-up; withdrawals spl
   near(today.reduce((s, r) => s + r.unfunded, 0), res.unfundedTotal.real, 1);
 });
 
-test('headline: funds exhausted, notes, couple caveat, single person', () => {
+test('headline: funds exhausted, notes, single person', () => {
   const inputs = couple(), res = run(inputs);
   const h = buildHeadline(inputs, res, 'today');
   assert.match(h.exhausted.title, /^Funds exhausted at age \d+( and \d+ months?)? \(\w+ \d{4}\)$/);
   assert.match(h.exhausted.text, /younger person, Spouse/);
-  assert.ok(h.notes.some((n) => n.kind === 'couple'));
+  assert.ok(!h.notes.some((n) => n.kind === 'couple')); // each scenario tile says what it assumes
   assert.equal(h.tiles.outgoings.value, '£40,000');
   const s = single(), hs = buildHeadline(s, run(s), 'actual');
-  assert.ok(!hs.notes.some((n) => n.kind === 'couple'));
   assert.doesNotMatch(hs.exhausted?.text ?? '', /younger person/);
 });
 

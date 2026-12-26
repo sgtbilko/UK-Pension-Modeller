@@ -1,13 +1,15 @@
 # Validating the results
 
-Version 0.2, 25 December 2026. This pack checks the model against figures that can be worked out without it.
+Version 0.3, 26 December 2026. This pack checks the model against figures that can be worked out without it.
 
 ## How to check a case yourself
 
 1. Open the app and choose **Load settings** in the header.
 2. Pick a file from `validation/cases/`.
-   From May 2027 the app moves a past start month to next month and says so: set **Model start month** (on Assumptions) back to **April 2027** after loading.
-3. Compare the figure below with **Results** (tiles, headline and the year-by-year table), or with the monthly CSV.
+   From May 2027 the app moves a past start month to next month and says so: set **Model start month** (on Assumptions) back to **April 2027** after loading. Until you do, a case may show an error such as "retirement must be after the model start month"; this is expected.
+3. Compare the figure below with **Results**, or with the monthly CSV. The funds-exhausted month is on the first scenario tile, the unmet total is under **Scenarios → Scenario detail**, and pots and tax are in **Year by year**.
+
+Some cases also show warnings the table does not mention (V05 shows an income gap and a cash gap, because the pension is still locked in its first two months). These are expected.
 
 All cases start in April 2027, use one person born on 15 June 1970 unless stated, and set every growth and inflation rate to 0% unless stated, so **today's money and actual values are the same**. Spending is a single yearly figure on the Household Bills line. The same figures are asserted automatically by `test/validation.test.js`.
 

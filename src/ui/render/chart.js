@@ -18,7 +18,7 @@ const W = 900, H = 380, M = { l: 64, r: 16, t: 44, b: 30 };
 
 /** A round upper limit and tick step for an axis. */
 function niceScale(max) {
-  if (max <= 0) return { top: 1, step: 0.25 };
+  if (max <= 0) return { top: 1000, step: 250 }; // nothing to show: a plain £0 to £1k axis
   const raw = max / 4, pow = 10 ** Math.floor(Math.log10(raw)), f = raw / pow;
   const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
   return { top: Math.ceil(max / step) * step, step };

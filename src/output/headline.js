@@ -17,7 +17,7 @@ const youngerOf = (people) => people.reduce((a, b) => (
 const agesAt = (people, month) => Object.fromEntries(people.map((p) => [p.id, ageInMonth(p.dob, month)]));
 const be = (id, you = 'are', other = 'is') => (id === 'you' ? you : other);
 /** Kinds of note that belong to one run, and are shown in its scenario tile (spec 7.2a). */
-export const SCENARIO_NOTES = ['couple', 'cashGap'];
+export const SCENARIO_NOTES = ['cashGap'];
 export const DEATH_LABEL = { you: 'You die first', spouse: 'Spouse dies first' };
 
 /** An age as written in the scenario tiles: "84 years", "99 years 4 months". */
@@ -275,11 +275,6 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   const notes = [];
   if (markers.cashGap !== null) {
     notes.push({ kind: 'cashGap', text: `Cash gap from ${monthName(ymOf(markers.cashGap))} to ${monthName(ymOf(runEnd(monthly, markers.cashGap)))} while pensions or house equity are locked.` });
-  }
-  if (death) {
-    notes.push({ kind: 'couple', text: `On the first death everything passes to ${LABEL[survivors[0].id]}. This run uses central assumptions only: no scenario range, market fall, goal-seek or survival odds.` });
-  } else if (people.length > 1) {
-    notes.push({ kind: 'couple', text: 'These results assume you both live to the end date.' });
   }
   out.notes = notes;
 

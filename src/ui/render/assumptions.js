@@ -29,7 +29,7 @@ export const HOUSEHOLD_ASSUMPTIONS = [
 
 /** Per-person assumptions (one value for each person). */
 export const PERSON_ASSUMPTIONS = [
-  ['allowances.isa', 'Annual ISA allowance (£)', 'money', 'Held flat in cash terms to April 2031, then rises with inflation.'],
+  ['allowances.isa', 'Annual ISA allowance (£)', 'money', 'Stays fixed in cash terms: it does not rise with inflation.'],
   ['allowances.cashIsa', 'Cash ISA limit (£)', 'money', 'Part of the annual allowance, not on top of it.'],
   ['allowances.lumpSum', 'Lump sum allowance (£)', 'money', 'Tax-free cash limit over a lifetime.'],
   ['allowances.annual', 'Pension annual allowance (£)', 'money', 'Going over it gives a warning only; the taper is not modelled.'],
@@ -185,7 +185,7 @@ export function buildAssumptions(store) {
       h('p', { class: 'tile-note' }, 'Enter each rate including inflation. The figure under it is what is left after inflation, before any tax.'),
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Rates' }, hhTable)),
     section('Allowances and ages',
-      h('p', { class: 'tile-note' }, 'The allowances are one value for each person, held flat in cash terms to April 2031 and then rising with inflation. Spouse values are kept while the spouse switch is off.'),
+      h('p', { class: 'tile-note' }, 'There is one value for each person. The allowances stay fixed in cash terms: they do not rise with inflation. Spouse values are kept while the spouse switch is off.'),
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Allowances' }, personTable),
       personGrid(store, updaters, ['minPensionAge'])),
     section('Model', householdField(store, updaters, 'startMonth'), householdField(store, updaters, 'endAge')));

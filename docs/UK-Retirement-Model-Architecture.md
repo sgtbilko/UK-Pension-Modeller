@@ -1,10 +1,10 @@
-# UK Retirement Model: Architecture Note v0.10
+# UK Retirement Model: Architecture Note v0.11
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.16) and `UK-Retirement-Model-Build-Plan.md` (v0.17). v0.10 (24 December 2026) adds `output/incomeGap.js`, `validation/` and the validation and random-household tests. Drafted 10 December 2026 at the owner's request; v0.2 updated 11 December 2026 at the end of stage 1; v0.3 updated 12 December 2026 in the spec fix chat (defaults moved to `config/defaults.js`); v0.4 updated later the same day for the cash reserve (spec 4.16); v0.5 updated 17 December 2026 in the spec fix chat with the code and decisions of stages 2 to 6. v0.7 updated 20 December 2026 at the end of stage 14: the ledger also totals by posting ref and withdrawals by source account (`monthRefTotals`, `monthWithdrawnByAccount`), outgoings are posted per category (ref = category id) and dated items per item id, and monthly rows carry `refs` and `withdrawnByAccount`; `output/csv.js` makes both CSV files from the rows. v0.8 updated 20 December 2026 for the stage 15 specification (pre-retirement scope and input screens): the notes marked "stage 15" below describe the target; the code follows v0.7 until stage 15 is built. v0.9 (stage 16): a death run is `run(inputs, { overlays: { death: { person, age } } })`; `engine/death.js` says who is alive and who holds an inherited pot (the DC money stays in the deceased's account and the survivor draws and is taxed on it); `deathEvent` in `engine/events.js` runs before the other events; `horizon` takes the survivor's id; `analysis/death.js` makes both runs. Stage 17: the store holds `viewRun` (both, you or spouse); `view()` builds headline, table and chart from that run's result. Changes are recorded in `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v1.24) and `UK-Retirement-Model-Build-Plan.md` (v0.20). It describes the code as built. The history of changes is in `CHANGELOG.md`.
 
-**Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. **Required reading for stages 1 to 7**; stages 9 to 14 read sections 2, 3 and 8 only. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
+**Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
 
-It deliberately does **not** decide the UI components or look (the mockups do that), the Monte Carlo design, or the 11a design. It only leaves room for them.
+It deliberately does **not** decide the look (the mockups and spec 7.2a do that) or the Monte Carlo design. It only leaves room for them.
 
 ---
 
@@ -25,18 +25,23 @@ src/
                      defaults.js (every input default: value, source, as-of date, default version id)
   core/          L1  clock.js, series.js, indices.js, ledger.js, money.js,
                      ruleSets.js (the loader: rules for a tax year)
-  schema/        L2  inputs.js (the input schema: field rules), validate.js, migrate.js
+  schema/        L2  inputs.js (the input schema: field rules), validate.js, migrate.js, settingsFile.js
   model/         L2  accounts.js (pot registry, account ids), state.js (initial state from inputs)
-  rules/         L3  incomeTax.js, ni.js, savingsTax.js, isa.js, statePension.js,
+  rules/         L3  incomeTax.js, ni.js, savingsTax.js, statePension.js,
                      db.js, dc.js, annuity.js, equityRelease.js
   strategy/      L4  drawdown.js, funding.js, routing.js
   solver/        L4  bisect.js
-  engine/        L5  phases/*.js, step.js, run.js, horizon.js, events.js, release.js
-  analysis/      L6  whatif.js (band, stress, goal-seek), survival.js
-  output/        L6  annual.js, monthly.js, csv.js, headline.js, display.js
+  engine/        L5  phases/*.js, step.js, run.js, horizon.js, events.js, release.js, death.js
+  analysis/      L6  whatif.js (band, market fall, goal-seek), survival.js, death.js (death runs), iht.js
+  output/        L6  annual.js (used by the command line and tests), table.js, bands.js, chart.js,
+                     csv.js, headline.js, incomeGap.js, display.js
   cli/           L7  run.js
-  ui/            L7  store.js, main.js, render/*.js   (from stage 9; from stage 15 one module per screen plus a shared field builder, spec 7.2)
-test/            one test file per module (or per layer for core), plus fixtures/ (JSON scenarios)
+  ui/            L7  main.js, store.js, placement.js (which field is on which screen), dom.js,
+                     download.js, labels.js, page.html, styles.css,
+                     render/ fields.js, about.js, income.js, outgoings.js, savings.js, assumptions.js,
+                             gifts.js, results.js, chart.js, chartHover.js, notices.js
+test/            unit, acceptance, validation and random-household tests, plus fixtures/
+validation/      settings files with hand-worked answers, and build-cases.mjs
 build.js         joins src/ (except cli/) into one index.html
 ```
 
@@ -46,8 +51,6 @@ build.js         joins src/ (except cli/) into one index.html
 - **The engine (L5)** sequences phases and applies postings. It holds no tax or pension logic of its own. **It never reads defaults:** resolved inputs are passed in.
 - **Output (L6)** reads results. Today's money is applied here (`display.js`), never in the engine.
 - **The UI (L7)** never imports from `engine/phases`, `rules` or `strategy`. It calls only `engine/run.js`, `analysis/*`, `output/*` and `schema/*`.
-
-**Which stage builds what:** stage 0 builds `config/`; stage 1 builds `core/`, `schema/inputs.js` and `validate.js`, `model/`, the engine skeleton (`step.js`, `run.js`, `horizon.js`, `events.js`, phases `startOfMonth` and `record`), and a minimal `output/annual.js` and `cli/run.js` so every stage has a command-line copy; the spec fix chat of 12 December added `config/defaults.js`; stage 2 the savings phases and `strategy/routing` and `funding`, including the cash reserve (spec 4.16, with its household fields in `schema/inputs.js` and defaults in `config/defaults.js`); stage 3 `rules/incomeTax`, `ni` and `savingsTax`; stage 4 `rules/dc`, `solver/` and `strategy/drawdown`; stage 5 `rules/db` and `statePension`; stage 6 `rules/annuity` and `equityRelease` and `engine/release.js` (facility room, sale triggers, downsize and sale postings); stage 7 the household parts of `strategy/`; stages 9 to 14 the rest of `output/`, `analysis/`, `schema/migrate.js` and `settingsFile.js` (stage 13: the format version, the migration table, the settings file builder and loader, as pure functions) and `ui/` (stage 13 adds `ui/labels.js` and `ui/render/notices.js`).
 
 ## 3. Core data shapes
 
@@ -71,6 +74,9 @@ Inputs {
     outgoingsTable: { [band]: { bills, food, holidays, car, extras, care, residential } },   // bands '20s' … '60s', '70-74' … '95-99', '100+'
     datedItems: [ { id, name, type: 'annual'|'oneoff', amount, startMonth, endMonth, inflationLinked } ],
     house: { value },
+    iht: { descendants, otherAssets },
+    gifts: [ { id, giver: 'you'|'spouse', month, amount } ],
+    survivorShare: { [line]: fraction },
     equityRelease: { enabled, mode: 'ltm'|'downsize'|'sale', trigger: 'age'|'auto', triggerAge,
                      downsizePct, movingCosts: { fixed, pct } },   // no residential costs field: it is an outgoings table line (spec 3.1a)
     rates: { inflation, salaryGrowth, cash, sharesIsa, pension, house, ltm },
@@ -83,8 +89,10 @@ Inputs {
     id: 'you'|'spouse', dob: { y, m, d }, sex: 'male'|'female',
     savings: { taxable, cashIsa, sharesIsa }, isaUsedThisYear, soFar: { income, taxPaid } /* each may be null */,
     work: { salary, eeContrib, erContrib, bonus, bonusToPension /* share sent to pension, 0 = all to savings */, retireAge },
-    dc: { pot, method: 'drawdown'|'annuity', takeLumpSum, lumpSumTaken /* tax-free cash taken before the start */, annuityType: 'level'|'linked' },
-    db: { amount, npa, startAge, earlyReductionPct, revalCap, increaseCap },
+    dc: { pot, method: 'drawdown'|'annuity', takeLumpSum, annuityType: 'level'|'linked', annuityLife: 'joint'|'single' },
+    db: { amount, npa, startAge, earlyReductionPct, revalCap, increaseCap, survivorPct },
+    death: { age /* blank = ONS life expectancy */, serviceMultiple },
+    iht: { widowed, lateSpousePct, lateSpouseHomePct },
     statePension: { amount }, minPensionAge,
     allowances: { isa, cashIsa, lumpSum, annual }
   } ]
@@ -98,7 +106,7 @@ Context {
   inputs, horizon: { startMonth, endMonth, months },
   rules(taxYear) → RuleSet,                 // core/ruleSets.js over config/config.js
   tables,                                   // config.tables: State Pension age, SDLT, annuity rates, LTV
-  pensions: { [id]: { dbStart, spStart, dbFactor, earlier, revaluation, increase } },   // see below
+  pensions: { [id]: { dbStart, spStart, dbFactor, revaluation, increase } },   // see below
   series: { inflation[], salaryGrowth[], cash[], sharesIsa[], pension[], house[], ltm[] },  // monthly, by offset
   index: { price, earnings },               // { start, end, at(month) }, I(start) = 1
   accounts: AccountRegistry,
@@ -108,7 +116,7 @@ Context {
   mode: 'detail' | 'summary'
 }
 ```
-**`ctx.pensions[id]`** (built by `engine/run.js`, one entry per person) holds the DB start month (the month the start age is reached; from stage 15 always later than the model start, spec 3.0a), the State Pension start month (from the date of birth and the State Pension age table; also later than the start from stage 15), the DB factor (the early-retirement factor; stage 15 removes the factor of 1 for a DB already in payment before the start), the DB revaluation and increase indices (the price index, or capped), and `earlier`: the annual-equivalent pension income received in the months of the first tax year before the model start (stage 15 removes it, because no pension starts before the model start, spec 4.2). The tax phase and the allowance fill read it (spec 4.2, 4.5a, 4.7).
+**`ctx.pensions[id]`** (built by `engine/run.js`, one entry per person) holds the DB start month (the month the start age is reached), the State Pension start month (from the date of birth and the State Pension age table), the DB early-retirement factor, and the DB revaluation and increase indices (the price index, or capped). Both start months are later than the model start (spec 3.0a). The tax phase and the allowance fill read it (spec 4.2, 4.5a, 4.7).
 
 Series are arrays indexed by months since the start. v1 fills them with constants. Scenarios and stresses are **overlays** applied when the context is built, so the engine never knows which run it is in.
 
@@ -127,7 +135,7 @@ Funding tiers in v1: 1 taxable, 2 cash ISA, 3 shares ISA, 4 DC (from access date
 ```
 Posting { month, from, to, amount /* > 0 */, type, owner, ref? }
 ```
-**Posting types** (stable names, extended only by adding; held in `core/ledger.js`): `income.salary`, `income.bonus`, `income.db`, `income.sp`, `income.annuity`, `income.interest`, `contrib.employee`, `contrib.employer`, `contrib.sacrifice`, `tax.income`, `tax.ni`, `tax.trueup`, `spend.outgoings` (the whole table, including its Residential costs line), `spend.dated`, `spend.residential` (kept so names stay stable; no longer posted since stage 6), `route.surplus`, `fund.withdraw`, `dc.planned`, `dc.lumpSum`, `dc.annuityPurchase`, `isa.topup`, `growth`, `ltm.draw`, `ltm.interest`, `property.release`, `property.costs`, `unfunded`.
+**Posting types** (stable names, extended only by adding; held in `core/ledger.js`): `income.salary`, `income.bonus`, `income.db`, `income.sp`, `income.annuity`, `income.interest`, `contrib.employee`, `contrib.employer`, `contrib.sacrifice`, `tax.income`, `tax.ni`, `tax.trueup`, `spend.outgoings` (the whole table, including its Residential costs line), `spend.dated`, `spend.residential` (kept so names stay stable; no longer posted since stage 6), `route.surplus`, `fund.withdraw`, `dc.planned`, `dc.lumpSum`, `dc.annuityPurchase`, `isa.topup`, `growth`, `ltm.draw`, `ltm.interest`, `property.release`, `property.costs`, `unfunded`, `death.transfer`, `death.inService`.
 
 The **ledger** (`core/ledger.js`) opens with the input balances (not postings), applies postings, keeps balances, and checks every month: the change in internal balances equals external inflows minus outflows, and no internal account goes below zero except a liability. It rejects malformed postings (amount not above zero, unknown type, no owner). **Totals are net** (stage 3): a `growth` posting into an external account (a loss) and a `tax.*` posting out of an external account (a refund) subtract from that type's total, so growth and tax totals are net of losses and refunds. The lifetime mortgage no-negative-equity write-off is posted as `growth` into `household:ltm`. In **detail mode** it keeps every posting; in **summary mode** it keeps only running totals; the `record` phase keeps only year-end (March) and final rows.
 
@@ -162,7 +170,7 @@ Result {
   postings?: [ ... ]    // detail mode only
 }
 ```
-`output/annual.js` rolls `monthly` up to tax years; `output/csv.js` writes both CSVs; `output/headline.js` builds the headline text.
+`output/table.js` builds the year-by-year table, `output/chart.js` the graph data, `output/csv.js` both CSVs and `output/headline.js` the tiles and headline text. `output/annual.js` serves the command line and tests.
 
 ## 4. The monthly step
 
@@ -171,7 +179,7 @@ Result {
 | # | Phase | Does | Spec |
 |---|---|---|---|
 | 1 | `startOfMonth` | Tax year rollover in April (reset ytd and ISA use, set uprating reference months) | 4.14, 4.8 |
-| 2 | `events` | Runs each handler in `engine/events.js` for each person: `retirement`, `dcAccess` (lump sum, annuity purchase; until stage 15 neither if tax-free cash was already taken, a case stage 15 removes), `dbStart`, `statePensionStart` (status only: the income phase pays), and `equitySale` (an age-triggered downsize or full sale, once, on the younger person's age, never before 55) | 4.5–4.10 |
+| 2 | `events` | Runs each handler in `engine/events.js` for each person: `retirement`, `dcAccess` (lump sum, annuity purchase), `dbStart`, `statePensionStart` (status only: the income phase pays), and `equitySale` (an age-triggered downsize or full sale, once, on the younger person's age, never before 55) | 4.5–4.10 |
 | 3 | `income` | Salary, bonus, DB, State Pension (from the start months in `ctx.pensions`), annuity (taxed, counted in `ytd.pensionIncome`), interest; employee and employer contributions. Exports `pensionsToCome` for the allowance fill | 4.3, 4.4, 4.7, 4.9, 4.12 |
 | 4 | `plannedDrawdown` | Calls the drawdown strategy (allowance fill) each month, passing the income so far, the first-year "so far" figures and the pension income still to come | 4.5a |
 | 5 | `tax` | PAYE-style provisional income tax (with the first-year estimate, which leaves pensions unscaled) and monthly NI per person. NI stops from the month containing the person's State Pension age (`rules/statePension`) | 4.2 |
@@ -184,9 +192,11 @@ Result {
 
 **Inheritance tax** (stage 18) is read-only: `analysis/iht.js` works from a finished run and posts nothing.
 
-**Events are handlers.** `engine/events.js` holds a list of `{ name, due(person, state, ctx), apply(person, state, ctx) → Posting[] }`. 11a adds a `death` handler (and transfer posting types) without touching the other phases.
+**Events are handlers.** `engine/events.js` holds a list of `{ name, due(person, state, ctx), apply(person, state, ctx) → Posting[] }`; the death handler runs before the others.
 
-**Horizon.** `engine/horizon.js` returns the start month, the end month and the number of months (v1: the end month is the month in which the younger person reaches the end age; it is not modelled, because the age is reached on the first of that month). 11a replaces it with per-person end months.
+**Death runs** (spec 4.17). A death run is `run(inputs, { overlays: { death: { person, age } } })`. `engine/death.js` says who is alive and who holds an inherited pot (the DC money stays in the deceased's account and the survivor draws and is taxed on it). `analysis/death.js` makes both runs.
+
+**Horizon.** `engine/horizon.js` returns the start month, the end month and the number of months. The end month is the month in which the younger person reaches the end age (it is not modelled, because the age is reached on the first of that month). In a death run it takes the survivor's id.
 
 ## 5. Extension points
 
@@ -195,8 +205,8 @@ Result {
 | Drawdown strategy | `strategy/drawdown.js` | fillPersonalAllowance, savingsFirst | Fill basic-rate band; inheritance-tax-aware order |
 | Funding order and sharing | `strategy/funding.js` + registry tiers | Five tiers, pro rata within a tier | Tax-aware sharing between spouses |
 | Surplus routing | `strategy/routing.js` + registry order | Household rule (4.13) | Route to the lower-taxed spouse |
-| Event handlers | `engine/events.js` | Retirement, DC access, DB, State Pension, NI stop, equity release | Death of one party (11a), partial retirement |
-| Horizon | `engine/horizon.js` | Younger person's end age | Per-person end ages (11a) |
+| Event handlers | `engine/events.js` | Death, retirement, DC access, DB, State Pension, NI stop, equity release | Partial retirement |
+| Horizon | `engine/horizon.js` | Younger person's end age (the survivor's in a death run) | Per-person end ages |
 | Rules by tax year | `config/rules.js` + `core/ruleSets.js` | 2026/27 onward, freeze then index | Future Budgets; a Scottish rule set |
 | Input defaults | `config/defaults.js` | One entry per optional input; statutory ones read from `rules.js` | Refresh-from-source option (spec 11) |
 | Pot registry | `model/accounts.js` | Taxable, cash ISA, shares ISA, DC, house, LTM | General investment account, Lifetime ISA |
@@ -217,7 +227,7 @@ A future need that does not fit one of these points should be raised with the ow
 ## 7. Testing structure
 
 - **Unit tests** per module (rules first: tax, NI, State Pension age, DB, annuity, moving costs).
-- **Scenario fixtures:** JSON input files in `test/fixtures/` (single, couple, annuity, lifetime mortgage, full sale, cash gap), used by both the CLI and the engine tests. They use the raw (save-file) shape, so they double as save-file fixtures.
+- **Fixtures:** `test/fixtures/` holds a single and a couple input file (used by the command line and the engine tests) and two saved settings files.
 - **Invariant check** after every engine test run: ledger reconciliation, no negative asset balances, markers never earlier than their definition allows.
 - **Regression:** zero-spouse equals single person; summary mode gives the same markers and year-end balances as detail mode.
 - **Defaults:** every optional schema field has an entry in `config/defaults.js` and no entry is left over; statutory defaults equal the 2026-27 rules values.
@@ -225,14 +235,14 @@ A future need that does not fit one of these points should be raised with the ow
 ## 8. Interface structure (from stage 9)
 
 - One **store** holds the current inputs (schema-shaped, with override flags), the display basis and the last results.
-- Flow: input change → `schema/validate` → `runModel(inputs)` → `analysis/*` → render. Render functions read only the store.
-- **Screens (stage 15, spec 7.2):** the store holds the current `screen` (one of About you, Income, Outgoings, Savings, Assumptions, Results; the page opens on About you). Each input screen is built once by its own module under `ui/render/`, using one shared field builder (so ids, labels, hints, warnings, the "Newer default available" badge and the keep-focus-while-typing rule are written once) and a two-column You and Spouse layout. Every edit calls the same run as before; there is no Run button. The field placement table in spec 7.2 is the single source for which field is on which screen (**proposed:** held as data beside the schema so a test can check each field appears on exactly one screen).
+- Flow: input change → `schema/validate` → `runModel(inputs)` → `analysis/*` → render. Render functions read only the store. The store also holds `viewRun` (both, you or spouse), and `view()` builds headline, table and chart from that run.
+- **Screens (spec 7.2):** the store holds the current `screen` (one of About you, Income, Outgoings, Savings, Assumptions, Results; the page opens on About you). Each input screen is built once by its own module under `ui/render/`, using one shared field builder (so ids, labels, hints, warnings, the "Newer default available" badge and the keep-focus-while-typing rule are written once) and a two-column You and Spouse layout. Every edit calls the same run as before; there is no Run button. The field placement table in spec 7.2 is held as data in `ui/placement.js`, and a test checks each field appears on exactly one screen.
 - `runModel` (in `engine/run.js`) is an async call, so it can move to a Web Worker later with no change to the UI.
 - Today's money and actual values are applied by `output/display.js` for every number shown or exported.
 
 ## 9. Performance budget
 
-To be measured in stages 2 and 4, then checked in stage 10 (stage 1 skeleton, about 590 months: 2.5 ms detail, 0.6 ms summary):
+Targets:
 - One detail run (one person, about 600 months): under 50 ms.
 - One summary run: under 20 ms.
 - The full what-if set (band, stress, two goal-seeks of about 25 runs each, survival lookup): under 1 second.

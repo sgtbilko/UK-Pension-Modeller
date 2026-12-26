@@ -1,34 +1,6 @@
-# UK Retirement Model: Staged Build Plan v0.19
+# UK Retirement Model: Staged Build Plan v0.20
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.18) and `UK-Retirement-Model-Architecture.md` (v0.10). The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
-
-**Changes in v0.19 (25 December 2026):** stage 20 built.
-
-**Changes in v0.18 (25 December 2026):** stage 20 added (changes from the review of the build readings, spec 4.19); not yet built.
-
-**Changes in v0.17 (24 December 2026):** stage 19 (income gap warning, validation pack, documentation) added and built; stage 17 marked done.
-
-**Changes in v0.16 (22 December 2026):** stage 17 built.
-
-**Changes in v0.15 (22 December 2026):** the death-of-one-party change is split: stage 16 (engine, done), stage 17 (screens and results), stage 18 (inheritance tax).
-
-**Changes in v0.14 (20 December 2026):** a new **stage 15, pre-retirement scope and input screens**, inserted after the first build at the owner's request (spec 3.0a, 7.2, 7.2a). The planned change for the death of one party (spec 11a) is renumbered **stage 16**.
-
-**Changes in v0.13 (20 December 2026):** stage 14 done: the CSV layouts, precision, accessibility standard (WCAG 2.2 AA) and the meaning of final publish (the rebuilt `dist/index.html` on main) are owner decisions recorded in spec 7.4 and 7.4a; the first build is complete.
-
-**Changes in v0.12 (19 December 2026):** stage 13 notes: format 1 is the first settings format (no version 0 migration); every optional field with a default carries the override flag and default version id; the "newer default" badges show on every screen.
-
-**Changes in v0.11 (19 December 2026):** the end-of-stage step rebuilds `dist/index.html` before the commit, and `dist/` is no longer git-ignored.
-
-**Changes in v0.10 (19 December 2026):** stage 12 lists only the rates and the four statutory allowances (the other assumptions stay in the inputs panel and on the Outgoings screen), on a third screen; Default and Overridden badges only, "Newer default available" moves to stage 13.
-
-**Changes in v0.9 (19 December 2026):** stage 11 also covers the bonus inputs, the State Pension amount and the drawdown strategy; the outgoings table and dated items are on a separate Outgoings screen. Rates and statutory allowances stay for stage 12.
-
-**Changes in v0.8 (17 December 2026):** files live in the GitHub repo, not the Project docs (section 2 and section 4 step 4); the stage 2 to 6 decisions folded in (spec v0.21). Stage 6 now has no separate residential costs setting: Residential costs is a line in the outgoings table, a full sale changes no outgoings, and the SDLT treatment is settled. Stage 10's sustainable-spending goal-seek scales the whole outgoings table, including that line. Stage 11's outgoings table has five-year bands from 70 and the extra line, and the equity release inputs lose the residential costs field. Stage 11 also shows the tax-free cash already taken input beside the lump sum choice.
-
-**Changes in v0.7 (12 December 2026):** stage 2 now also builds the optional cash reserve (spec 4.16); the header versions are brought up to date; stale references corrected (the 29 February rule is now the missing-day rule, the bonus has a percentage split, the Pension Tax Allowance is not modelled, and the age-65 cash limit no longer exists). Stages 9, 10 and 11 gain the reserve's headline note, chart marker and input.
-
-**Changes in v0.6 (10 December 2026):** stages renumbered as whole numbers, with no lettered parts, before any build work started. Old to new: 0→0, 1a→1, 1b→2, 2→3, 3a→4, 3b→5, 4→6, 4b→7, 4c→8, 5→9, 6→10, 7→11, 8→12, 9→13, 10→14, 11+→15+. Any later insertion is handled by renumbering, not by letters. The earlier version notes moved to `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v1.24) and `UK-Retirement-Model-Architecture.md` (v0.11). All stages (0 to 20) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
 
 It describes how to build the app in small stages. Each stage ends with a **working, tested copy** and is sized to fit inside one session on the Claude free plan.
 
@@ -53,7 +25,7 @@ It describes how to build the app in small stages. Each stage ends with a **work
 
 | File | Purpose |
 |---|---|
-| `STATUS.md` | The only file every stage reads first. Current stage, what is done, test results, known gaps, decisions taken, and the exact prompt for the next stage. Kept under 60 lines. |
+| `STATUS.md` | The only file every stage reads first. Current stage, what is done, test results, known gaps, decisions taken, and the exact prompt for the next stage. |
 | `UK-Retirement-Model-Architecture.md` | Module map, data shapes, monthly phases and extension points. Code follows its layout. |
 | `src/*.js`, `test/*.js` | The code and tests, laid out as in the architecture note (held in the GitHub repo https://github.com/sgtbilko/UK-Pension-Modeller, one file per module, each with a version and date header). |
 | `build.js` | Joins the modules into one `index.html` (from stage 9). |
@@ -84,9 +56,10 @@ Sizes are estimates: **code** is new lines of code, **tests** is the number of h
 | 14 | Finish | CSV exports from the ledger (monthly with per-person columns), accessibility pass, full acceptance run, final publish | 7.4, 10 | ~170 | all |
 | 15 | Pre-retirement scope and input screens | Remove "already in payment" and "tax-free cash already taken"; errors for a retirement, DB start or State Pension month not later than the model start month; replace the inputs panel with six screens (About you, Income, Outgoings, Savings, Assumptions, Results) on a tab bar, You and Spouse side by side, Load example and Reset in the header, no Run button | 3.0a, 4.2 to 4.7, 4.15, 7.2, 7.2a, 7.4a, 7.6, 10 | ~500 changed, engine net smaller | ~20 |
 | 16 | **Death of one party: engine** | Survivor runs, joint-life annuity, rates | 4.17 | done | — |
-| 17 | **Death of one party: screens and results** | Fields, tiles, view switch | 4.17, 7.2 | done | to be set |
+| 17 | **Death of one party: screens and results** | Fields, scenario tiles | 4.17, 7.2 | done | — |
 | 18 | **Inheritance tax** | Report only; inputs, tile and breakdown | 4.18 | done | 11 |
-| 19 | **Validation and tidy-up** | Income gap warning; hand-worked cases; random-household tests; rules check; documents and README | 4.1a, 10a | done | to be set |
+| 19 | **Validation and tidy-up** | Income gap warning; hand-worked cases; random-household tests; rules check; documents and README | 4.1a, 10a | done | — |
+| 20 | **Review changes** | The changes from the owner's review of the build readings | 4.19 | done | — |
 
 Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB and State Pension) are **proposed** as separate stages to keep each within one session. If calibration shows room, merge them.
 
@@ -152,7 +125,7 @@ Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB 
 Scope: spec 4.19, items 1 to 9. The open questions were answered at the start (spec 4.19). Build, test, rebuild `dist/`, update `VALIDATION.md`, `STATUS.md`, `CHANGELOG.md` and the spec, commit to `main`, push, check the Pages deploy and stop.
 
 Done when tests show:
-- the sentence appears in each scenario tile where money runs out; a one-off in the first month is counted once; fewer than 12 months left is totalled and says how many months;
+- the funds-exhausted sentence appears where money runs out (since moved to Scenario detail, spec 7.2a); a one-off in the first month is counted once; fewer than 12 months left is totalled and says how many months;
 - the outgoings tile mentions one-offs in the first 12 months, and says nothing when there are none;
 - a past start month moves to next month with a notice; the current month and later do not move;
 - Load example starts next month;
@@ -199,7 +172,3 @@ Existing tests that expect the old behaviour (saved start date warning, scenario
 | Spec and code drift apart | Spec changes recorded in `STATUS.md`, applied to the spec and `CHANGELOG.md` at the end of the stage. |
 | Mockups do not match the household and v0.17 layout | Stage 8 updates and gets them approved before any screen is built. |
 | The reserve changes the funding order that later stages extend | The reserve split lives in `strategy/funding.js` from stage 2; stages 4, 6 and 7 add their tiers around it and keep the reserve tests. |
-
-## 7. Suggested first prompt
-
-> Do stage 0 from the build plan: verify the items in section 9 of the spec, create `config.js` with sources, as-of dates and rules by tax year, and create `STATUS.md`. Keep replies short. When the stage is finished, stop and ask me to confirm before proceeding to stage 1.

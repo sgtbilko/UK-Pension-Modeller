@@ -39,6 +39,13 @@ export function labelFor(key) {
   return `${WHO[scope] ?? scope}: ${label ?? path}`;
 }
 
+/** The on-screen name of a choice, for example 'Fill personal allowance' for fillPersonalAllowance. */
+function optionLabel(path, v) {
+  const fields = [...PERSON_CARDS, ...HOUSEHOLD_CARDS].flatMap((c) => c.fields);
+  const options = fields.find((f) => f[0] === path)?.[4]?.options ?? [];
+  return options.find(([id]) => id === v)?.[1] ?? String(v);
+}
+
 const PCT_TYPES = new Set(['rate', 'fraction', 'delta']);
 const pct = (v) => `${Number((v * 100).toFixed(4))}%`;
 
@@ -48,6 +55,6 @@ export function formatValue(field, v) {
   if (field.type === 'money') return gbp(v);
   if (PCT_TYPES.has(field.type)) return field.type === 'delta' ? `${Number((v * 100).toFixed(4))} points` : pct(v);
   if (field.type === 'bool') return v ? 'Yes' : 'No';
-  if (field.type === 'enum') return String(v);
+  if (field.type === 'enum') return optionLabel(field.path, v);
   return String(v);
 }
