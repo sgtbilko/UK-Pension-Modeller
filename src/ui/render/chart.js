@@ -1,9 +1,10 @@
 // src/ui/render/chart.js — the hand-built SVG chart, tabs, band tick box and colour key (spec 7.2a, 7.3).
-// Version 0.4, 23 December 2026 (markers labelled on the graph only, in as many rows as needed). Earlier: v0.3, 22 December 2026 (stage 17: no scenario range on a death run). Earlier: v0.2, 20 December 2026 (stage 14: tab pattern with panel and arrow keys, outlined areas). Earlier: v0.1 (stage 10). Draws what output/chart.js gives it.
+// Version 0.5, 26 December 2026 (dot and value on hover, chartHover.js). Earlier: v0.4, 23 December 2026 (markers labelled on the graph only, in as many rows as needed). Earlier: v0.3, 22 December 2026 (stage 17: no scenario range on a death run). Earlier: v0.2, 20 December 2026 (stage 14: tab pattern with panel and arrow keys, outlined areas). Earlier: v0.1 (stage 10). Draws what output/chart.js gives it.
 import { h } from '../dom.js';
 import { LAYERS } from '../../output/chart.js';
 import { gbpShort, monthName } from '../../output/display.js';
 import { ymOf } from '../../core/clock.js';
+import { withHover } from './chartHover.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 function s(tag, attrs = {}, ...kids) {
@@ -100,7 +101,13 @@ function assetsSvg(data) {
     bandEls.push(s('path', { d: o.map((q, i) => `${i ? 'L' : 'M'}${X(q.x)} ${Y(q.total)}`).join(' ') + ' ' + [...p].reverse().map((q) => `L${X(q.x)} ${Y(q.total)}`).join(' ') + ' Z', fill: '#1B2333', opacity: 0.1 }),
       line(o, '5 3'), line(p, '5 3'));
   }
-  return [...g, ...back, ...layers, ...bandEls, ...front];
+  const line = (id, label, colour, arr, y, value, hideZero) => ({ id, label, colour, hideZero,
+    points: arr.map((p, i) => ({ x: X(p.x), y: Y(y(p, i)), value: value(p, i), year: pts[i].taxYear })) });
+  // Each band's line is its top edge in the stack; the value is the band's own.
+  const edge = LAYERS.map((l, k) => line(l.id, l.label, l.colour, pts, (p) => LAYERS.slice(0, k + 1).reduce((t, m) => t + p.layers[m.id], 0), (p) => p.layers[l.id], true));
+  const range = data.band ? [['optimistic', 'Optimistic scenario total'], ['pessimistic', 'Pessimistic scenario total']]
+    .map(([id, label]) => line(id, label, '#FFFFFF', data.band[id], (p) => p.total, (p) => p.total)) : [];
+  return { els: [...g, ...back, ...layers, ...bandEls, ...front], lines: [...edge, ...range] };
 }
 
 function incomeSvg(data) {
@@ -108,10 +115,12 @@ function incomeSvg(data) {
   const { X, Y, g } = frame(data, Math.max(...data.points.map((p) => Math.max(p.netIncome, p.outgoings))), marks.top);
   const path = (key) => data.points.map((p, i) => `${i ? 'L' : 'M'}${X(p.x)} ${Y(Math.max(0, p[key]))}`).join(' ');
   const { back, front } = overlays(data, X, Y, marks);
-  return [...g, ...back,
+  const line = (key, label, colour) => ({ id: key, label, colour, points: data.points.map((p) => ({ x: X(p.x), y: Y(Math.max(0, p[key])), value: p[key], year: p.taxYear })) });
+  const els = [...g, ...back,
     s('path', { d: path('outgoings'), fill: 'none', stroke: '#B25E09', 'stroke-width': 2.5 }, s('title', {}, 'Outgoings')),
     s('path', { d: path('netIncome'), fill: 'none', stroke: '#0B6E6E', 'stroke-width': 2.5 }, s('title', {}, 'Net income')),
     ...front];
+  return { els, lines: [line('netIncome', 'Net income', '#0B6E6E'), line('outgoings', 'Outgoings and dated items', '#B25E09')] };
 }
 
 /** @returns {HTMLElement} the chart box: tabs, band tick box, SVG, colour key */
@@ -126,10 +135,12 @@ export function renderChart(store, v) {
   };
   const tabBtn = (id, label) => h('button', { type: 'button', role: 'tab', id: `chart-tab-${id}`, 'data-fk': `chart-tab-${id}`, 'aria-selected': String(tab === id),
     'aria-controls': 'chart-panel', tabindex: tab === id ? '0' : '-1', class: 'tab', onkeydown: onKey, onclick: () => store.setChartTab(id) }, label);
+  const canBand = v.run === 'both' && !!st.results?.analysis?.band; // death runs have no scenario range
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'chart', 'aria-label': tab === 'assets'
     ? `Chart of household assets by year, ${v.headline.basisName}. ${v.headline.exhausted ? v.headline.exhausted.title : v.headline.lasts.title}.`
     : `Chart of net income against outgoings by year, ${v.headline.basisName}.` });
-  (tab === 'assets' ? assetsSvg(data) : incomeSvg(data)).forEach((e) => svg.append(e));
+  const { els, lines } = tab === 'assets' ? assetsSvg(data) : incomeSvg(data);
+  els.forEach((e) => svg.append(e));
   const items = tab === 'assets'
     ? LAYERS.map((l) => h('li', {}, h('span', { class: 'sw', style: { background: l.colour } }), l.label))
     : [h('li', {}, h('span', { class: 'sw', style: { background: '#0B6E6E' } }), 'Net income (income and withdrawals less tax and NI)'), h('li', {}, h('span', { class: 'sw', style: { background: '#B25E09' } }), 'Outgoings and dated items')];
@@ -141,12 +152,11 @@ export function renderChart(store, v) {
   const extras = [data.cashGap.length ? h('li', {}, h('span', { class: 'sw', style: { background: '#E5A100', opacity: 0.4 } }), 'Cash gap') : null,
     data.shortfall.length ? h('li', {}, h('span', { class: 'sw', style: { background: '#B42318', opacity: 0.4 } }), 'Unfunded shortfall') : null,
     tab === 'assets' && data.band ? h('li', {}, h('span', { class: 'sw', style: { background: '#1B2333', opacity: 0.25 } }), 'Scenario range (pessimistic to optimistic)') : null];
-  const canBand = v.run === 'both' && !!st.results?.analysis?.band; // death runs have no scenario range
   return h('section', { class: 'box chart-box' },
     h('div', { class: 'row between' },
       h('div', { role: 'tablist', 'aria-label': 'Chart view', class: 'tabs' }, tabBtn('assets', 'Assets'), tabBtn('income', 'Income and outgoings')),
       tab === 'assets' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', 'data-fk': 'show-band', checked: st.showBand && canBand, disabled: !canBand, onchange: (e) => store.setShowBand(e.target.checked) }), 'Show scenario range') : null),
     h('div', { role: 'tabpanel', id: 'chart-panel', 'aria-labelledby': `chart-tab-${tab}` },
-      svg,
+      withHover(svg, lines, W, H),
       h('ul', { class: 'key', 'aria-label': 'Colour key' }, items, extras, marks)));
 }

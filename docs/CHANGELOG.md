@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Values on the graph (26 December 2026), spec v1.21:** hovering near a line, or using the arrow keys, shows a dot with the tax year and value (stacked bands show their own value; scenario range lines included).
+
 **Scenario tiles (26 December 2026), spec v1.20:** tiles are green whenever funds last to the last projected death, with any "would run out if living longer" line in red (amber tiles removed); the funds-exhausted money sentence moves from the tiles to Scenario detail.
 
 **Results screen sections (26 December 2026), spec v1.19:** earliest retirement and sustainable spending tiles move into a Scenarios section under the graph; the scenario detail and the inheritance tax breakdown are collapsible like Year by year; all collapsible sections are closed by default.

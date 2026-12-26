@@ -47,6 +47,9 @@ button,input,select{font:inherit}
 .tab[aria-selected=true]{background:#fff;color:#0F2A33;font-weight:700;box-shadow:0 0 0 1px #DDE1E8}
 .check{display:flex;gap:8px;align-items:center;font-size:13px}.check input{width:24px;height:24px}
 .chart{width:100%;height:auto;display:block}
+.chart-hover{position:relative}
+.chart-tip{position:absolute;display:flex;flex-direction:column;gap:2px;padding:6px 10px;background:#fff;border:1px solid #5B6577;border-radius:6px;box-shadow:0 2px 8px rgba(27,35,51,.18);font-size:12px;line-height:1.4;white-space:nowrap;color:#1B2333;z-index:1}
+.chart-tip[hidden]{display:none}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:12px;color:#3B4456}.key li{display:flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px}.sw.line{height:0;width:18px;border-radius:0;border-top:2px dashed}
 summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{font-size:16px;font-weight:700}
