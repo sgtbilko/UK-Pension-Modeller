@@ -275,9 +275,9 @@ export function createStore(now = new Date()) {
       const gap = incomeGap(inputs, s.results.result, s.basis);
       // The scenario tiles always show every run, whichever one is being viewed.
       const headlineFor = (run) => (run === id ? headline : buildHeadline(inputs, run === 'both' ? s.results.result : deaths[run].result, s.basis));
-      // Each tile: what it assumes, whether the funds last to the last projected death, what happens when they run out, then any cash gap.
-      const lines = (tile, hd) => [...(tile.lines ?? []).map((text) => ({ kind: 'ages', text })),
-        ...(hd?.exhausted ? [{ kind: 'funds', text: hd.exhausted.sentence }] : []), ...(hd?.notes.filter((n) => n.kind === 'cashGap') ?? [])];
+      // Each tile: what it assumes, whether the funds last to the last projected death, then any cash gap.
+      const lines = (tile, hd) => [...(tile.lines ?? []).map((text) => ({ kind: text.startsWith('Would run out') ? 'later' : 'ages', text })),
+        ...(hd?.notes.filter((n) => n.kind === 'cashGap') ?? [])];
       const all = headlineFor('both');
       const overall = { ...all.tiles.exhausted, lines: lines(all.tiles.exhausted, all) };
       delete headline.tiles.exhausted;

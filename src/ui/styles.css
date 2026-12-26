@@ -137,8 +137,7 @@ button.scenario{cursor:pointer}button.scenario:disabled{cursor:not-allowed;opaci
 .view-switch button{min-height:30px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:#D5E0E6;font-weight:600;font-size:13px;cursor:pointer}
 .view-switch button[aria-pressed=true]{background:#fff;color:#0F2A33;font-weight:800}
 .scenario .line{padding-top:6px;border-top:1px solid rgba(15,42,51,.15)}.scenario .line.cashGap{color:#7A4E00}
-.scenario.warn{background:#FFF4D6;border-color:#EBCB78}.scenario.warn .tile-value{color:#7A4E00}
-.scenario.warn[aria-pressed=true]{border-color:#0F2A33}
+.scenario .line.later{color:#B42318;font-weight:700}
 .key li.mark-key{display:none}
 @media (max-width:720px){.key li.mark-key{display:flex}}
 

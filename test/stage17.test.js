@@ -63,7 +63,7 @@ test('results: one tile per death run, a view switch, and a viewed run changes h
   // Each death tile quotes both ages and dates, and is green only when the funds last.
   for (const t of [...root.querySelectorAll('.scenario')].filter((x) => /^(✓ )?(You die|Spouse dies)/.test(x.textContent))) {
     assert.match(t.textContent, /die[s]? first at age \d+ years \(\w{3}\w* \d{4}\)\. ((You die|Spouse dies) at age \d+ years \(|The age at death entered for)/);
-    assert.equal(t.classList.contains('good') || t.classList.contains('warn'), t.textContent.includes('Funds last'));
+    assert.equal(t.classList.contains('good'), t.textContent.includes('Funds last'));
     assert.equal(t.classList.contains('warn'), t.textContent.includes('Would run out'));
     assert.equal(t.classList.contains('alert'), t.textContent.includes('Exhausted'));
   }
@@ -137,8 +137,8 @@ test('results: a scenario tile is judged at the last projected death, noting a l
   await store.loadExample();
   store.setScreen('results');
   const both = () => root.querySelector('.scenario[data-run=both]');
-  // The example runs out in July 2079, long after both projected deaths: amber.
-  assert.ok(both().classList.contains('warn') && !both().classList.contains('good'));
+  // The example runs out in July 2079, long after both projected deaths: green, with the later run-out in red.
+  assert.ok(both().classList.contains('good') && both().querySelector('.line.later'));
   assert.match(both().textContent, /Funds lastResults assume both alive\.Funds last to the last death \(spouse at 88 years, Mar 2068\)\.Would run out in Jul 2079 \(you 103 years 1 month, spouse 99 years 4 months\) if living longer\./);
   // With a death after that month the same run is short.
   await store.set('spouse', 'death.age', 105);

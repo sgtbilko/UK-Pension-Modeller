@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Scenario tiles (26 December 2026), spec v1.20:** tiles are green whenever funds last to the last projected death, with any "would run out if living longer" line in red (amber tiles removed); the funds-exhausted money sentence moves from the tiles to Scenario detail.
+
 **Results screen sections (26 December 2026), spec v1.19:** earliest retirement and sustainable spending tiles move into a Scenarios section under the graph; the scenario detail and the inheritance tax breakdown are collapsible like Year by year; all collapsible sections are closed by default.
 
 **Review changes built (25 December 2026, stage 20), spec v1.18, build plan v0.19:** the funds-exhausted sentence is back, inside each scenario tile where money runs out, with 12-month actual figures; the outgoings tile flags early one-offs; a past start month moves to next month on loading; Load example starts next month; dated items wholly before the start month are errors; clearer dated item wording; house growth moves in the scenario range; range and market fall are judged at the last projected death and note a later run-out; Year by year stays open and looks expandable. Owner answers at the start of the stage: blocking error for any past one-off and for items ended before the start; sentence also on "Funds last" tiles with a later run-out; later run-out noted in the range and market-fall wording.

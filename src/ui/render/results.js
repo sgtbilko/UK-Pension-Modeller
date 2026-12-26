@@ -59,7 +59,7 @@ function fold(st, key, title, note, ...content) {
  * The scenario section under the graph: the goal-seek tiles, always shown, then the what-if detail, collapsible.
  */
 function scenarioSection(st, hd, goals) {
-  const facts = [...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }];
+  const facts = [...(hd.exhausted ? [{ label: 'When the money runs out', text: hd.exhausted.sentence }] : []), ...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }];
   return h('section', { class: 'box whatif' }, h('h2', {}, 'Scenarios'),
     goals.length ? h('div', { class: 'tiles goals' }, goals.map(tile)) : null,
     fold(st, 'scenarios', 'Scenario detail', `${facts.map((f) => f.label).join(', ')}.`,
@@ -83,7 +83,7 @@ function scenarioTiles(store, v) {
   const many = v.scenarios.length > 1;
   const card = (t) => {
     const on = many && v.run === t.id;
-    const cls = `scenario${t.alert ? ' alert' : t.warn ? ' warn' : t.good ? ' good' : ''}`;
+    const cls = `scenario${t.alert ? ' alert' : t.good ? ' good' : ''}`;
     const body = [h('span', { class: 'tile-label' }, `${on ? '✓ ' : ''}${t.label}`), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note),
       (t.lines ?? []).map((l) => h('span', { class: `tile-note line ${l.kind}` }, l.text))];
     return many
@@ -102,9 +102,8 @@ export function renderResults(store) {
   if (hd.incomeGap) root.append(h('div', { class: 'note warn income-gap' }, hd.incomeGap.text));
   root.append(scenarioTiles(store, v));
   const chosen = v.scenarios.find((x) => x.id === v.run);
-  // Heard by screen readers only: the tiles above show the same on screen. The money sentence is left to the tiles,
-  // so that changing the display basis is not announced as a new result.
-  root.append(h('div', { class: 'scenario-detail sr' }, h('h2', {}, `${chosen.label}: ${chosen.value}. ${chosen.lines.filter((l) => l.kind !== 'funds').map((l) => l.text).join(' ')}`)));
+  // Heard by screen readers only: the tiles above show the same on screen.
+  root.append(h('div', { class: 'scenario-detail sr' }, h('h2', {}, `${chosen.label}: ${chosen.value}. ${chosen.lines.map((l) => l.text).join(' ')}`)));
   root.append(renderChart(store, v));
   const isGoal = (k) => k.startsWith('retire_') || k === 'spending';
   const entries = Object.entries(hd.tiles);

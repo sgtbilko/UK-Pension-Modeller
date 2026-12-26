@@ -46,9 +46,8 @@ function verdict(alive, gone, last, endMonth) {
     if (gone !== null) lines.push(`Would run out in ${date(gone)} (${agesWords(alive, gone)}) if living longer.`);
     else if (early) lines.push(`They also last to the model end (${date(endMonth)}).`);
   }
-  // Amber: funds last to the last death but run out before the model end.
-  const warn = !short && gone !== null;
-  return { value: short ? `Exhausted ${date(gone)}` : 'Funds last', alert: short, warn, good: !short && !warn, lines };
+  // Green whenever funds last to the last death; a later run-out is picked out in the text instead (owner, 26 December 2026).
+  return { value: short ? `Exhausted ${date(gone)}` : 'Funds last', alert: short, good: !short, lines };
 }
 
 /** What a death run assumes: who dies first, and both ages and dates of death (spec 4.17). */

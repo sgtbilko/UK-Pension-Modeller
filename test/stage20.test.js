@@ -45,22 +45,19 @@ test('funds sentence: fewer than 12 months left are totalled and counted', () =>
   assert.ok(hd.exhausted.sentence.includes(`is £${(left * 2000).toLocaleString('en-GB')}.`));
 });
 
-test('funds sentence: in each scenario tile where money runs out, in either display basis', async () => {
-  const s = createStore(NOW);
-  await s.loadSettingsText(JSON.stringify({ format: 'uk-retirement-model-settings', formatVersion: 1 }));
-  await s.loadExample();
-  const check = () => {
-    for (const t of s.view().scenarios) {
-      const out = t.lines.some((l) => l.kind === 'ages' && /^At |Would run out/.test(l.text));
-      assert.equal(t.lines.filter((l) => l.kind === 'funds').length, out ? 1 : 0, t.id);
-    }
-  };
-  check();
-  await s.set('you', 'savings.taxable', 0);
-  await s.set('household', 'outgoingsTable.50s.bills', 60000);
-  await s.set('household', 'outgoingsTable.60s.bills', 60000);
-  check();
-  assert.ok(s.view().scenarios.every((t) => t.lines.some((l) => l.kind === 'funds')));
+test('tiles: green while funds last to the last death, a later run-out in red; the money sentence is under Scenarios', async () => {
+  const dom = new JSDOM('<!doctype html><div id="app"></div>', { pretendToBeVisual: true });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, Node: dom.window.Node });
+  const { mount } = await import('../src/ui/main.js');
+  const root = dom.window.document.getElementById('app'), store = mount(root, NOW);
+  await store.loadExample(); store.setScreen('results');
+  const both = () => store.view().scenarios[0];
+  assert.ok(both().good && !both().alert && both().lines.some((l) => l.kind === 'later'));
+  const tile = () => root.querySelector('.scenario');
+  assert.ok(tile().classList.contains('good'));
+  assert.match(tile().querySelector('.line.later').textContent, /^Would run out in .* if living longer\.$/);
+  assert.doesNotMatch(root.querySelector('.scenarios').textContent, /guaranteed income/);
+  assert.match(root.querySelector('.fold-scenarios').textContent, /When the money runs out.*guaranteed income is £/);
 });
 
 test('outgoings tile: flags one-offs in the first 12 months only', () => {
