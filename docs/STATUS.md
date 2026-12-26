@@ -1,6 +1,6 @@
 # STATUS — UK Retirement Model build
 
-Updated 25 December 2026. Spec v1.18.
+Updated 26 December 2026. Spec v1.19 (Results screen sections, spec 7.2a; owner request after stage 20).
 
 ## Current stage
 **Stages 0 to 20 are built and published.** `node --test`: **312 tests, 312 pass**.

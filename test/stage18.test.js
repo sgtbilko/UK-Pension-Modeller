@@ -131,8 +131,8 @@ test('page: inputs on their screens, the tile and breakdown in every view, a sin
   assert.ok(tile()); assert.match(root.querySelector('.iht').textContent, /Nothing is due on the first death/);
   // The tiles under the graph, in order; the last shows total assets with the tax in its note.
   const labels = [...root.querySelectorAll('.tiles .tile-label')].map((x) => x.textContent);
-  assert.deepEqual(labels, ['Total assets at retirement', 'Earliest retirement: You', 'Earliest retirement: Spouse', 'Annual outgoings now',
-    'Sustainable spending', 'Cash reserve', 'Total assets at last death (Spouse)']);
+  assert.deepEqual(labels, ['Total assets at retirement', 'Annual outgoings now', 'Cash reserve', 'Total assets at last death (Spouse)',
+    'Earliest retirement: You', 'Earliest retirement: Spouse', 'Sustainable spending']);
   assert.match(tile().textContent, /Inheritance tax £[\d,]+, leaving £[\d,]+\. On your spouse's death/);
   assert.match(root.querySelector('.iht').textContent, /both-alive figures/);
   root.querySelector('[data-run=you]').click();

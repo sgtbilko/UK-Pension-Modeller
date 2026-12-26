@@ -1,5 +1,5 @@
 // src/ui/render/results.js — headline, tiles, notes, unfunded total and the year-by-year table (spec 7.2a, 4.11).
-// Version 0.6, 25 December 2026 (stage 20: Year by year stays open). Earlier: v0.5, 23 December 2026 (scenario tiles replace the view switch and banner). Earlier: v0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
+// Version 0.7, 26 December 2026 (goal-seek tiles in a Scenarios section; detail and inheritance tax collapsible). Earlier: v0.6, 25 December 2026 (stage 20: Year by year stays open). Earlier: v0.5, 23 December 2026 (scenario tiles replace the view switch and banner). Earlier: v0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
 import { h } from '../dom.js';
 import { COLUMNS } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
@@ -46,13 +46,33 @@ function csvButton(store, kind, label) {
     onclick: () => downloadText(store.csvFileName(kind), `\uFEFF${store.csvText(kind)}`, 'text/csv;charset=utf-8') }, label);
 }
 
+/** A collapsible section: closed until opened, and then kept that way when results redraw. */
+function fold(st, key, title, note, ...content) {
+  return h('details', { class: `fold fold-${key}`, open: !!st.open[key], ontoggle: (e) => { st.open[key] = e.currentTarget.open; } },
+    h('summary', { 'data-fk': key }, h('span', { class: 'sum-title' }, title),
+      h('span', { class: 'sum-action', 'aria-hidden': 'true' }, h('span', { class: 'when-closed' }, 'Show'), h('span', { class: 'when-open' }, 'Hide')),
+      h('span', { class: 'tile-note' }, note)),
+    ...content);
+}
+
+/**
+ * The scenario section under the graph: the goal-seek tiles, always shown, then the what-if detail, collapsible.
+ */
+function scenarioSection(st, hd, goals) {
+  const facts = [...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }];
+  return h('section', { class: 'box whatif' }, h('h2', {}, 'Scenarios'),
+    goals.length ? h('div', { class: 'tiles goals' }, goals.map(tile)) : null,
+    fold(st, 'scenarios', 'Scenario detail', `${facts.map((f) => f.label).join(', ')}.`,
+      h('div', { class: 'facts' }, facts.map((f) => h('div', {}, h('span', { class: 'tile-label' }, f.label), h('span', { class: 'fact' }, f.text))))));
+}
+
 /** The inheritance tax breakdown (spec 4.18). */
-function ihtBox(iht) {
-  return h('section', { class: 'box iht' }, h('h2', {}, 'Inheritance tax'), h('p', { class: 'tile-note' }, iht.when),
+function ihtBox(st, iht) {
+  return h('section', { class: 'box iht' }, fold(st, 'iht', 'Inheritance tax', iht.when,
     h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Inheritance tax breakdown' },
       h('table', { class: 'iht-table' }, h('tbody', {}, iht.rows.map((r) => h('tr', { class: r.total ? 'total' : '' },
         h('th', { scope: 'row' }, r.name), h('td', { class: 'num' }, gbp(r.amount))))))),
-    ...iht.notes.map((n) => h('p', { class: 'note-small' }, n)));
+    ...iht.notes.map((n) => h('p', { class: 'note-small' }, n))));
 }
 
 /**
@@ -86,20 +106,19 @@ export function renderResults(store) {
   // so that changing the display basis is not announced as a new result.
   root.append(h('div', { class: 'scenario-detail sr' }, h('h2', {}, `${chosen.label}: ${chosen.value}. ${chosen.lines.filter((l) => l.kind !== 'funds').map((l) => l.text).join(' ')}`)));
   root.append(renderChart(store, v));
-  root.append(h('div', { class: 'tiles' }, Object.values(hd.tiles).map(tile)));
+  const isGoal = (k) => k.startsWith('retire_') || k === 'spending';
+  const entries = Object.entries(hd.tiles);
+  root.append(h('div', { class: 'tiles' }, entries.filter(([k]) => !isGoal(k)).map(([, t]) => tile(t))));
   // The couple and cash gap notes are in the scenario tiles.
   const notes = hd.notes.filter((n) => !SCENARIO_NOTES.includes(n.kind));
   if (hd.warnings.length || notes.length) {
     root.append(h('div', { class: 'notes' }, [...hd.warnings.map((t) => ({ kind: 'warn', text: t })), ...notes]
       .map((n) => h('div', { class: `note ${n.kind}` }, n.text))));
   }
-  root.append(h('section', { class: 'facts' }, [...hd.facts, { label: 'Total unfunded shortfall', text: hd.unfunded.text }]
-    .map((f) => h('div', {}, h('span', { class: 'tile-label' }, f.label), h('span', { class: 'fact' }, f.text)))));
-  if (hd.iht.rows) root.append(ihtBox(hd.iht));
-  root.append(h('section', { class: 'box' }, h('details', { class: 'years', open: st.tableOpen, ontoggle: (e) => { st.tableOpen = e.currentTarget.open; } },
-    h('summary', { 'data-fk': 'years' }, h('span', { class: 'sum-title' }, 'Year by year'),
-      h('span', { class: 'sum-action', 'aria-hidden': 'true' }, h('span', { class: 'when-closed' }, 'Show table'), h('span', { class: 'when-open' }, 'Hide table')),
-      h('span', { class: 'tile-note' }, `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, both ages in the age column.`)),
+  root.append(scenarioSection(st, hd, entries.filter(([k]) => isGoal(k)).map(([, t]) => t)));
+  if (hd.iht.rows) root.append(ihtBox(st, hd.iht));
+  root.append(h('section', { class: 'box' }, fold(st, 'years', 'Year by year',
+    `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, both ages in the age column.`,
     h('div', { class: 'row end' },
       csvButton(store, 'annual', 'Download annual CSV'),
       csvButton(store, 'monthly', 'Download monthly CSV')),

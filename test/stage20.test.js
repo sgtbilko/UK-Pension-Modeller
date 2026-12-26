@@ -129,7 +129,7 @@ test('page: Year by year stays open when results redraw; dated item wording is o
   const doc = dom.window.document, root = doc.getElementById('app'), store = mount(root, NOW);
   const wait = () => new Promise((r) => setTimeout(r, 20));
   await store.loadExample(); store.setScreen('results');
-  const years = () => root.querySelector('details.years');
+  const years = () => root.querySelector('details.fold-years');
   assert.equal(years().open, false);
   years().querySelector('summary').click(); await wait();
   assert.equal(years().open, true);
@@ -138,7 +138,16 @@ test('page: Year by year stays open when results redraw; dated item wording is o
   years().querySelector('summary').click(); await wait();
   store.setBasis('actual'); await wait();
   assert.equal(years().open, false);
-  assert.match(root.textContent, /Show table/);
+  assert.match(years().querySelector('summary').textContent, /Show/);
+  // Every collapsible section starts closed; the goal-seek tiles stay outside the fold, in Scenarios.
+  assert.deepEqual([...root.querySelectorAll('details.fold')].map((d) => d.open), [false, false, false]);
+  const goals = [...root.querySelectorAll('.whatif .tiles.goals .tile-label')].map((x) => x.textContent);
+  assert.deepEqual(goals, ['Earliest retirement: You', 'Earliest retirement: Spouse', 'Sustainable spending']);
+  assert.ok(!root.querySelector('details .tiles'));
+  root.querySelector('details.fold-iht').querySelector('summary').click(); await wait();
+  store.setBasis('today'); await wait();
+  assert.equal(root.querySelector('details.fold-iht').open, true);
+  assert.equal(root.querySelector('details.fold-scenarios').open, false);
   store.setScreen('outgoings');
   assert.match(root.textContent, /Enter every amount in today's money\. An inflation-linked item is scaled up/);
 });

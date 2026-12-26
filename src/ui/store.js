@@ -45,7 +45,7 @@ export function createStore(now = new Date()) {
     raw: blankInputs(now), basis: 'today',
     touched: new Set(), errors: [], status: 'blank', results: null, message: null,
     chartTab: 'assets', showBand: false,
-    tableOpen: false,       // whether Year by year is expanded; kept when results redraw (spec 4.19 item 9)
+    open: {},               // which collapsible sections of Results are expanded (all closed at first); kept when results redraw
     viewRun: 'both',        // 'both' (both alive), or 'you' / 'spouse': the death run in which that person dies
     screen: 'about',        // about, income, outgoings, savings, assumptions or results; the page opens on About you (spec 7.2)
     spousePrompt: false,    // banner shown each time the spouse switch goes on, until dismissed (owner, 19 Dec 2026)
