@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Income tax review (27 December 2026):** at the owner's request. Income tax and NI for full tax years matched a separately written calculator; that check is now `test/taxAudit.test.js`. The salary, bonus, DB and State Pension inputs now say "before tax", and the employee contribution hint says it is taken before income tax. No calculation changed. Two points are recorded as open in `STATUS.md`.
+
 **Owner answers to the consistency pass questions (27 December 2026), spec v1.25:** the outgoings tile counts all income after tax; scenario tiles show both ages at the last death; the lump sum note about cash that does not fit in ISAs is on screen. Confirmed as built: the stage 19 income gap warning choices, the stage 20 scenario range and one-off readings, and the age-55 annuity rate for a minimum pension age below 55.
 
 **Consistency pass (26 December 2026), spec v1.24, build plan v0.20, architecture v0.11:** at the owner's request (default outgoings not reviewed). App: the Assumptions screen no longer says the ISA, cash ISA, lump sum and annual allowances rise with inflation (they are fixed, as the model already had it); the disclaimer of spec 1 is on every screen; choices and rates show their on-screen names in the newer-default list and tooltip; an empty graph no longer repeats "£1"; unused couple notes and styles removed; settings files now record spec 1.24. Documents: superseded wording removed from the spec and the Results screen described in one place; architecture note, build plan, README, validation instructions and STATUS brought up to date.

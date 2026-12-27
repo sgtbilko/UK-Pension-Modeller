@@ -33,9 +33,9 @@ export const PERSON_CARDS = [
     ['isaUsedThisYear', 'ISA allowance used this tax year (£)', MONEY, 'Required. £0 if none.'],
   ] },
   { id: 'work', title: 'Work and contributions', fields: [
-    ['work.salary', 'Salary (£ a year, today\'s money)', MONEY, 'Rises with salary growth.'], ['work.eeContrib', 'Employee pension contribution (£ a year, today\'s money)', MONEY, 'Rises with salary growth.'],
+    ['work.salary', 'Salary before tax (£ a year, today\'s money)', MONEY, 'Your gross salary; the model works out tax and NI. Rises with salary growth.'], ['work.eeContrib', 'Employee pension contribution (£ a year, today\'s money)', MONEY, 'The full amount taken from your pay before income tax. Rises with salary growth.'],
     ['work.erContrib', 'Employer pension contribution (£ a year, today\'s money)', MONEY, 'Rises with salary growth.'],
-    ['work.bonus', 'Annual bonus (£ a year, today\'s money)', MONEY, 'Paid in April and grows with salary growth.'],
+    ['work.bonus', 'Annual bonus before tax (£ a year, today\'s money)', MONEY, 'Paid in April and grows with salary growth.'],
     ['work.bonusToPension', 'Share of the bonus sent to pension (%)', PCT, '0% sends all of it to savings.', {
       warn: (e) => (e('work.bonus') > 0 && e('work.bonusToPension') > 0
         ? 'The pension share is treated as salary sacrifice (no income tax, and no NI until 5 April 2029). From 6 April 2029 only the first £2,000 a year of salary sacrifice is free of NI. This depends on your employer offering salary sacrifice.' : ''),
@@ -45,7 +45,7 @@ export const PERSON_CARDS = [
   { id: 'retire', title: 'Retirement choices', fields: [
     ['work.retireAge', 'Retirement age', AGE],
     ['minPensionAge', 'Minimum pension age', AGE],
-    ['statePension.amount', 'State Pension (£ a year, today\'s money)', MONEY, 'Enter the amount on your gov.uk State Pension forecast. Blank uses the full new State Pension.'],
+    ['statePension.amount', 'State Pension before tax (£ a year, today\'s money)', MONEY, 'Enter the amount on your gov.uk State Pension forecast. Blank uses the full new State Pension.'],
     ['dc.method', 'How you take your DC pension', SELECT, null, { options: [['drawdown', 'Drawdown'], ['annuity', 'Annuity']] }],
     ['dc.takeLumpSum', 'Take the 25% tax-free lump sum', BOOL, 'Any of it that does not fit in ISAs is held in taxable savings, earning the cash rate.', {
       options: YESNO,
@@ -67,7 +67,7 @@ export const PERSON_CARDS = [
     ['iht.lateSpouseHomePct', 'Late spouse\'s unused home allowance (%)', PCT, 'Share of their £175,000 band not used. 100% at most.', { show: (e) => e('iht.widowed') }],
   ] },
   { id: 'db', title: 'Defined benefit pension', fields: [
-    ['db.amount', 'DB pension (£ a year, today\'s money)', MONEY, 'As payable at the scheme\'s normal pension age.'],
+    ['db.amount', 'DB pension before tax (£ a year, today\'s money)', MONEY, 'As payable at the scheme\'s normal pension age.'],
     ['db.npa', 'Scheme normal pension age', AGE],
     ['db.startAge', 'Age you start taking it', AGE, 'Blank means the scheme normal pension age.', {
       warn: (e, st, scope) => {
