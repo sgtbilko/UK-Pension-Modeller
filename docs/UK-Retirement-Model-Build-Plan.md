@@ -1,6 +1,6 @@
 # UK Retirement Model: Staged Build Plan v0.20
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.24) and `UK-Retirement-Model-Architecture.md` (v0.11). All stages (0 to 20) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.25) and `UK-Retirement-Model-Architecture.md` (v0.11). All stages (0 to 20) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
 
 It describes how to build the app in small stages. Each stage ends with a **working, tested copy** and is sized to fit inside one session on the Claude free plan.
 

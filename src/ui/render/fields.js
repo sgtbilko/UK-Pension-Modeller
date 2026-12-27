@@ -47,7 +47,7 @@ export const PERSON_CARDS = [
     ['minPensionAge', 'Minimum pension age', AGE],
     ['statePension.amount', 'State Pension (£ a year, today\'s money)', MONEY, 'Enter the amount on your gov.uk State Pension forecast. Blank uses the full new State Pension.'],
     ['dc.method', 'How you take your DC pension', SELECT, null, { options: [['drawdown', 'Drawdown'], ['annuity', 'Annuity']] }],
-    ['dc.takeLumpSum', 'Take the 25% tax-free lump sum', BOOL, null, {
+    ['dc.takeLumpSum', 'Take the 25% tax-free lump sum', BOOL, 'Any of it that does not fit in ISAs is held in taxable savings, earning the cash rate.', {
       options: YESNO,
       lock: (e) => (e('dc.method') === 'annuity' ? { value: true, note: 'Always taken with an annuity.' } : null),
     }],

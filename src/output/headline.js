@@ -41,7 +41,7 @@ function verdict(alive, gone, last, endMonth) {
   if (short) lines.push(`At ${date(gone)}: ${agesWords(alive, gone)}.`);
   else {
     lines.push(early
-      ? `Funds last to the last death (${last.id === 'you' ? 'you' : 'spouse'} at ${yearsWords(last.age)}, ${date(last.month)}).`
+      ? `Funds last to the last death (${date(last.month)}): ${agesWords(alive, last.month)}.`
       : `Funds last to the model end (${date(endMonth)}): ${agesWords(alive, endMonth)}.`);
     if (gone !== null) lines.push(`Would run out in ${date(gone)} (${agesWords(alive, gone)}) if living longer.`);
     else if (early) lines.push(`They also last to the model end (${date(endMonth)}).`);
@@ -108,15 +108,15 @@ function earlyOneOffs(inputs, monthly, basis) {
 /**
  * The outgoings tile's check (owner, 26 December 2026), over the first 12 months, stopping at the first retirement:
  * red if pay and savings cannot cover spending, or regular spending (outgoings table and annual dated items) is more
- * than take-home pay; amber if only the one-offs take spending above pay; otherwise green.
+ * than income after tax; amber if only the one-offs take spending above it; otherwise green.
  */
 function payCheck(inputs, monthly, basis, oneOffIds) {
   const firstRetirement = Math.min(...inputs.people.map((p) => monthAtAge(p.dob, p.work.retireAge)));
   const rows = monthly.slice(0, 12).filter((r) => r.month < firstRetirement);
   const total = (r, types) => types.reduce((t, k) => t + (r.flows[k] ?? 0), 0);
   const sum = (amount) => rows.reduce((s, r) => s + inBasis(amount(r), r.priceIndex, basis), 0);
-  // Take-home pay: after tax, NI and the employee pension contribution.
-  const pay = sum((r) => total(r, ['income.salary', 'income.bonus']) - total(r, ['tax.income', 'tax.trueup', 'tax.ni', 'contrib.employee']));
+  // All income (pay, pensions and taxable interest), less tax, NI and the employee pension contribution.
+  const income = sum((r) => total(r, ['income.salary', 'income.bonus', 'income.db', 'income.sp', 'income.annuity', 'income.interest']) - total(r, ['tax.income', 'tax.trueup', 'tax.ni', 'contrib.employee']));
   const spending = sum((r) => total(r, ['spend.outgoings', 'spend.residential', 'spend.dated']));
   const oneOffs = sum((r) => Object.entries(r.refs?.['spend.dated'] ?? {}).reduce((t, [id, v]) => t + (oneOffIds.has(id) ? v : 0), 0));
   const unmet = sum((r) => r.flows.unfunded ?? 0);
@@ -125,11 +125,11 @@ function payCheck(inputs, monthly, basis, oneOffIds) {
     : `in the ${n} month${n === 1 ? '' : 's'} before ${inputs.people.length > 1 ? 'the first of you retires' : 'you retire'}`;
   const regular = spending - oneOffs;
   if (unmet >= 1) return { colour: 'alert', text: `Pay and savings do not cover spending ${span}: ${gbp(unmet)} short. ` };
-  if (regular - pay > 0.5) return { colour: 'alert', text: `Regular spending of ${gbp(regular)} is more than take-home pay of ${gbp(pay)} ${span}. ` };
-  if (oneOffs > 0.5 && spending - pay > 0.5) {
-    return { colour: 'warn', text: `Savings are needed for one-offs: ${gbp(spending)} spending against ${gbp(pay)} take-home pay ${span}. ` };
+  if (regular - income > 0.5) return { colour: 'alert', text: `Regular spending of ${gbp(regular)} is more than income after tax of ${gbp(income)} ${span}. ` };
+  if (oneOffs > 0.5 && spending - income > 0.5) {
+    return { colour: 'warn', text: `Savings are needed for one-offs: ${gbp(spending)} spending against ${gbp(income)} income after tax ${span}. ` };
   }
-  return { colour: 'good', text: oneOffs > 0.5 ? `Take-home pay covers all spending ${span}, one-offs included. ` : '' };
+  return { colour: 'good', text: oneOffs > 0.5 ? `Income after tax covers all spending ${span}, one-offs included. ` : '' };
 }
 
 /** The ids of the one-off dated items. */

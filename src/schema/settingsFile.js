@@ -14,7 +14,7 @@ import { monthName } from '../output/display.js';
 import { FORMAT_VERSION, MIGRATIONS, migrate } from './migrate.js';
 
 export const FORMAT = 'uk-retirement-model-settings';
-export const APP = { name: 'UK Retirement Model', specVersion: '1.24' };
+export const APP = { name: 'UK Retirement Model', specVersion: '1.25' };
 
 const TOP_KEYS = ['format', 'formatVersion', 'app', 'specVersion', 'savedAt', 'defaultsAsOf', 'display', 'household', 'people', 'values'];
 const HOUSEHOLD_KEYS = ['startMonth', 'datedItems', 'gifts'];

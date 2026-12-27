@@ -139,7 +139,7 @@ test('results: a scenario tile is judged at the last projected death, noting a l
   const both = () => root.querySelector('.scenario[data-run=both]');
   // The example runs out in July 2079, long after both projected deaths: green, with the later run-out in red.
   assert.ok(both().classList.contains('good') && both().querySelector('.line.later'));
-  assert.match(both().textContent, /Funds lastResults assume both alive\.Funds last to the last death \(spouse at 88 years, Mar 2068\)\.Would run out in Jul 2079 \(you 103 years 1 month, spouse 99 years 4 months\) if living longer\./);
+  assert.match(both().textContent, /Funds lastResults assume both alive\.Funds last to the last death \(Mar 2068\): you \d+ years( \d+ months?)?, spouse 88 years\.Would run out in Jul 2079 \(you 103 years 1 month, spouse 99 years 4 months\) if living longer\./);
   // With a death after that month the same run is short.
   await store.set('spouse', 'death.age', 105);
   assert.ok(both().classList.contains('alert'));

@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Owner answers to the consistency pass questions (27 December 2026), spec v1.25:** the outgoings tile counts all income after tax; scenario tiles show both ages at the last death; the lump sum note about cash that does not fit in ISAs is on screen. Confirmed as built: the stage 19 income gap warning choices, the stage 20 scenario range and one-off readings, and the age-55 annuity rate for a minimum pension age below 55.
+
 **Consistency pass (26 December 2026), spec v1.24, build plan v0.20, architecture v0.11:** at the owner's request (default outgoings not reviewed). App: the Assumptions screen no longer says the ISA, cash ISA, lump sum and annual allowances rise with inflation (they are fixed, as the model already had it); the disclaimer of spec 1 is on every screen; choices and rates show their on-screen names in the newer-default list and tooltip; an empty graph no longer repeats "£1"; unused couple notes and styles removed; settings files now record spec 1.24. Documents: superseded wording removed from the spec and the Results screen described in one place; architecture note, build plan, README, validation instructions and STATUS brought up to date.
 
 **Outgoings tile check (26 December 2026), spec v1.23:** regular spending (table and annual items) is compared with take-home pay; one-offs make the tile amber when savings are needed; red when spending cannot be covered; months after the first retirement are not compared.
