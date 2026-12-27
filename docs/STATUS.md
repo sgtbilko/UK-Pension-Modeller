@@ -1,14 +1,14 @@
 # STATUS — England Retirement Model build
 
-Updated 27 December 2026. Spec v1.27. Earlier stage notes are in `CHANGELOG.md`.
+Updated 27 December 2026. Spec v1.28 (app built to v1.27). Earlier stage notes are in `CHANGELOG.md`.
 
 ## Current state
-**Stages 0 to 20 are built and published.** `node --test`: **324 tests, 324 pass**. No further stage is planned.
+**Stages 0 to 20 are built and published.** `node --test`: **324 tests, 324 pass**. Stages 21 and 22 (home and care plan, spec 4.20) are specified and not built.
 
 **Stopped: waiting for the owner.** Ask design questions before starting any new work.
 
 ## Open: questions for the owner
-None.
+The questions in spec section 9, before stage 21.
 
 ## Held by the owner
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (review later).

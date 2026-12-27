@@ -1,6 +1,6 @@
-# England Late-Career & Retirement Finance Model: Specification v1.27
+# England Late-Career & Retirement Finance Model: Specification v1.28
 
-Baseline specification, first written on 8 December 2026 and last updated on 27 December 2026. **Version 1.27 (27 December 2026): the April bonus is in the first-year estimate; planned DC draws use the salary and bonus estimate; the graph never counts interest twice.** **Version 1.26 (27 December 2026): an England calculator; first part year estimated from the entered salary; employee contribution above salary is an error; income tax by person and the table adds up; graph net income as the outgoings tile.** **Version 1.25 (27 December 2026): the outgoings tile counts all income; both ages on the scenario tiles; lump sum note; earlier readings confirmed.** **Version 1.24 (26 December 2026): consistency pass: superseded wording removed and the Results screen described in one place (7.2a).** **Version 1.23 (26 December 2026): outgoings tile compares regular spending with pay, amber for one-offs (7.2a).** **Version 1.22 (26 December 2026): green and red asset and outgoings tiles (7.2a).** **Version 1.21 (26 December 2026): dot and value on the graph's lines (7.2a).** **Version 1.20 (26 December 2026): scenario tile colours and the funds sentence (7.2a).** **Version 1.19 (26 December 2026): Results screen sections (7.2a).** **Version 1.18 (25 December 2026): stage 20 built (4.19).** **Version 1.17 (25 December 2026): changes from the review of the build readings, specified in 4.19 for stage 20 and not yet built.** **Version 1.16 (24 December 2026): income gap warning before retirement (4.1a); validation pack (10a).** **Version 1.15 (23 December 2026): amber scenario tiles; death markers on the graph; labelled markers left out of the colour key (7.2a).** **Version 1.14 (23 December 2026): sustainable spending, earliest retirement and the cash reserve tile are judged at the last projected death (4.15, 4.16, 7.2a).** **Version 1.13 (23 December 2026): the scenario tiles judge the funds at the last projected death (7.2a).** **Version 1.12 (23 December 2026): shorter, consistent wording in the scenario tiles (7.2a).** **Version 1.11 (23 December 2026): tiles under the graph reordered; total assets at last death replaces the inheritance tax tile; no State Pension tile (7.2a).** **Version 1.10 (23 December 2026): the cash reserve is its own tile under the graph; the explanation text is inside the scenario tiles (7.2a).** **Version 1.9 (23 December 2026): the display switch is in the tab bar, shown on Results only; each scenario tile carries its couple, cash gap and cash reserve notes (7.2a).** **Version 1.8 (23 December 2026): the overall position is shown as scenario tiles that also choose what the graph shows (7.2a).** **Version 1.7 (23 December 2026) moves the display switch to Results and labels salary and contributions as today's money.** **Version 1.6 (23 December 2026): the death views are named You die first and Spouse dies first, quote both ages and dates of death, and tiles are green when funds last (4.17).** **Version 1.5 (23 December 2026) records the owner's stage 18 review (4.18).** **Version 1.4 (22 December 2026) adds inheritance tax (4.18), built in stage 18.** **Version 1.0 marks the first build as complete: stages 0 to 14 are done and the acceptance list in section 10 passes (stage 14, 20 December 2026).** **Version 1.1 (20 December 2026) records the owner's stage 15 change, made after the first build: the app is a pre-retirement planner with nothing already in payment at the start (3.0a), and the inputs side panel is replaced by input screens (7.2, 7.2a). Stage 15 was built on 21 December 2026 and the code follows this version.** The planned change in 11a is not part of versions 1.0 or 1.1 and is now build plan stage 16. **Version 1.2 (22 December 2026) adds the death of one party (4.17), designed with the owner on 21 December 2026. Stage 16 (the engine, the inputs and new annuity rates) is built; its screens and results are stage 17; inheritance tax is stage 18.** **Version 1.3 (22 December 2026) records the stage 17 screens and results (4.17), now built.** It is meant to be handed to a fresh Claude session and evolved over time. **The history of changes is in `CHANGELOG.md`;** this document holds the current rules only. Version 0.17 folded in the owner's decisions on the independent review (`UK-Retirement-Model-Spec-Review.md`). Version 0.18 applies the stage 0 verification results and the owner's stage 0 decisions. Version 0.19 applies the owner's stage 1 decisions (the missing-day date rule, required inputs and choice defaults, the bonus split, and defaults held as data). Version 0.20 adds the optional cash reserve (4.16), decided on 12 December 2026. Version 0.21 folds in the owner's decisions from stages 2 to 6 of the build (13 to 17 December 2026): the months reserve leaves out one-off items, every threshold is indexed after 2030/31, the allowance fill mechanics, tax-free cash already taken, DB already in payment, pensions in the first-year estimate, England's Stamp Duty rates, and the outgoings table in five-year bands from 70 with a Residential costs line (the separate residential costs setting is gone).
+Baseline specification, first written on 8 December 2026 and last updated on 27 December 2026. **Version 1.28 (27 December 2026): home and care plan specified in 4.20 for stages 21 and 22, not yet built.** **Version 1.27 (27 December 2026): the April bonus is in the first-year estimate; planned DC draws use the salary and bonus estimate; the graph never counts interest twice.** **Version 1.26 (27 December 2026): an England calculator; first part year estimated from the entered salary; employee contribution above salary is an error; income tax by person and the table adds up; graph net income as the outgoings tile.** **Version 1.25 (27 December 2026): the outgoings tile counts all income; both ages on the scenario tiles; lump sum note; earlier readings confirmed.** **Version 1.24 (26 December 2026): consistency pass: superseded wording removed and the Results screen described in one place (7.2a).** **Version 1.23 (26 December 2026): outgoings tile compares regular spending with pay, amber for one-offs (7.2a).** **Version 1.22 (26 December 2026): green and red asset and outgoings tiles (7.2a).** **Version 1.21 (26 December 2026): dot and value on the graph's lines (7.2a).** **Version 1.20 (26 December 2026): scenario tile colours and the funds sentence (7.2a).** **Version 1.19 (26 December 2026): Results screen sections (7.2a).** **Version 1.18 (25 December 2026): stage 20 built (4.19).** **Version 1.17 (25 December 2026): changes from the review of the build readings, specified in 4.19 for stage 20 and not yet built.** **Version 1.16 (24 December 2026): income gap warning before retirement (4.1a); validation pack (10a).** **Version 1.15 (23 December 2026): amber scenario tiles; death markers on the graph; labelled markers left out of the colour key (7.2a).** **Version 1.14 (23 December 2026): sustainable spending, earliest retirement and the cash reserve tile are judged at the last projected death (4.15, 4.16, 7.2a).** **Version 1.13 (23 December 2026): the scenario tiles judge the funds at the last projected death (7.2a).** **Version 1.12 (23 December 2026): shorter, consistent wording in the scenario tiles (7.2a).** **Version 1.11 (23 December 2026): tiles under the graph reordered; total assets at last death replaces the inheritance tax tile; no State Pension tile (7.2a).** **Version 1.10 (23 December 2026): the cash reserve is its own tile under the graph; the explanation text is inside the scenario tiles (7.2a).** **Version 1.9 (23 December 2026): the display switch is in the tab bar, shown on Results only; each scenario tile carries its couple, cash gap and cash reserve notes (7.2a).** **Version 1.8 (23 December 2026): the overall position is shown as scenario tiles that also choose what the graph shows (7.2a).** **Version 1.7 (23 December 2026) moves the display switch to Results and labels salary and contributions as today's money.** **Version 1.6 (23 December 2026): the death views are named You die first and Spouse dies first, quote both ages and dates of death, and tiles are green when funds last (4.17).** **Version 1.5 (23 December 2026) records the owner's stage 18 review (4.18).** **Version 1.4 (22 December 2026) adds inheritance tax (4.18), built in stage 18.** **Version 1.0 marks the first build as complete: stages 0 to 14 are done and the acceptance list in section 10 passes (stage 14, 20 December 2026).** **Version 1.1 (20 December 2026) records the owner's stage 15 change, made after the first build: the app is a pre-retirement planner with nothing already in payment at the start (3.0a), and the inputs side panel is replaced by input screens (7.2, 7.2a). Stage 15 was built on 21 December 2026 and the code follows this version.** The planned change in 11a is not part of versions 1.0 or 1.1 and is now build plan stage 16. **Version 1.2 (22 December 2026) adds the death of one party (4.17), designed with the owner on 21 December 2026. Stage 16 (the engine, the inputs and new annuity rates) is built; its screens and results are stage 17; inheritance tax is stage 18.** **Version 1.3 (22 December 2026) records the stage 17 screens and results (4.17), now built.** It is meant to be handed to a fresh Claude session and evolved over time. **The history of changes is in `CHANGELOG.md`;** this document holds the current rules only. Version 0.17 folded in the owner's decisions on the independent review (`UK-Retirement-Model-Spec-Review.md`). Version 0.18 applies the stage 0 verification results and the owner's stage 0 decisions. Version 0.19 applies the owner's stage 1 decisions (the missing-day date rule, required inputs and choice defaults, the bonus split, and defaults held as data). Version 0.20 adds the optional cash reserve (4.16), decided on 12 December 2026. Version 0.21 folds in the owner's decisions from stages 2 to 6 of the build (13 to 17 December 2026): the months reserve leaves out one-off items, every threshold is indexed after 2030/31, the allowance fill mechanics, tax-free cash already taken, DB already in payment, pensions in the first-year estimate, England's Stamp Duty rates, and the outgoings table in five-year bands from 70 with a Residential costs line (the separate residential costs setting is gone).
 
 Items marked **(proposed)** are the spec writer's reading of a decision, or mechanics needed to carry it out. They are not owner decisions. Raise any that the owner has not yet seen at the start of the stage that depends on them.
 
@@ -420,6 +420,70 @@ These come from the owner's review of the readings chosen in stages 9 to 14 and 
 
 All other stage 9 to 14 and 17 readings were confirmed as built.
 
+### 4.20 Home and care plan (owner, 27 December 2026; stages 21 and 22; specified, not built)
+
+The likely path is a downsize, then possibly a lifetime mortgage, then a move to a retirement home with the house sold afterwards. Until stage 21 is built, the rest of this document describes the app as it is. When it is built, this section **replaces**: the single equity release method and the full sale (4.10); "a full sale changes no outgoings" (3.1a, 4.10, 4.13); the **Care costs** and **Residential costs** lines of the outgoings table and their survivor shares (3.1a, 4.17); and the lifetime mortgage limit that rises with age (4.10).
+
+**Settings (all editable, in one new Assumptions section, "Home and care").** Money is in today's money.
+
+| Setting | Default |
+|---|---|
+| Care and the move to a retirement home | On |
+| Move separately or together (couple) | Separately |
+| Age care at home starts | 75 |
+| Age at move to the retirement home | 80 |
+| Age nursing care starts | 85 |
+| Care at home, one person, a year | £17,000 |
+| Second person, care at home | +80% |
+| Retirement home, one person, a year | £69,000 |
+| Second person, retirement home | +100% |
+| Nursing care, one person, a year | £82,000 **(proposed)** |
+| Second person, nursing care | +100% **(proposed)** |
+| Care cost growth above inflation, a year | 1% |
+| Months from leaving home to the sale | 12 |
+| Downsize | Off **(proposed)**; when on, to 80% of house value |
+| Lifetime mortgage | Off **(proposed)** |
+
+Sources (27 December 2026): residential self-funder average about £1,325 a week and nursing about £1,572 a week (carehome.co.uk/advice/care-home-fees-and-costs-how-much-do-you-pay); home care about £32 an hour (thecarepanel.co.uk/home-care-cost-worthing), with 10 hours a week assumed. The 1% growth is a cautious judgement, not a researched figure.
+
+**Ages and people.** There is one of each age for the household. Moving **separately**, each person starts care, moves and starts nursing care at their own birthdays. Moving **together**, all three happen on the younger person's birthdays.
+
+**Costs.**
+- **Retirement home and nursing costs include care.** The screen and the results must say so. Care at home stops for a person who moves or dies.
+- Nursing care replaces the retirement home cost for a person in the home from the nursing age.
+- The second person increase applies only when both are in the same setting. One in the retirement home and one receiving care at home costs one full retirement home cost plus one full care at home cost.
+- **(proposed)** One person at the nursing rate and one at the retirement home rate: the nursing cost in full, plus the retirement home cost times its second person percentage.
+- All care costs rise with prices plus the growth above inflation, from the model start.
+
+**Outgoings table after a move.** The share of each line still spent, editable in the Home and care section:
+
+| Line | One moved, one at home | Both moved (or the only survivor has) |
+|---|---|---|
+| Household bills | 100% | 0% |
+| Food and drink | 60% | 0% |
+| Car and travel | 100% | 0% |
+| Holidays | 100% | 0% |
+| Extras | 100% | 100% |
+
+The survivor share (4.17) still applies after a death. Dated items continue unchanged. The table's defaults from age 80 become the same as for the 70s (£15,000, £5,000, £10,000, £5,000, £5,000), because they now end with the move and not with age. The Outgoings screen says that care, retirement home costs and the shares after a move are set in Assumptions, Home and care.
+
+**Downsize.** Optional, at a set age or automatically when money is needed, as now (4.10), with the same moving costs.
+
+**Lifetime mortgage.** Optional, open at a set age or automatically, as now. **The limit is fixed in cash when the mortgage is taken out:** the loan-to-value for the age then, times the house value then. It does not rise later. It is drawn only for shortfalls, and can be drawn while anyone still lives at home. **(proposed)** With a downsize on, the mortgage cannot open before the downsize; a move that comes first cancels the downsize.
+
+**Sale.** The house is sold the set number of months after nobody lives in it, where at least one person has moved to the retirement home. The sale pays the selling costs, repays the mortgage with interest to the sale, and routes the rest as in 4.8 and 4.13. If both die at home there is no sale. **(proposed)** A shortfall while waiting for the sale is a cash gap, not funds exhausted.
+
+**Results (stage 22).** A new collapsible section, "Home and care", closed by default: the timeline; care, retirement home and nursing costs; the mortgage balance; the sale breakdown (price, less costs, less mortgage, cash); and the most cash needed before the sale, with a warning if it cannot be met. Effects on existing items stay where they are.
+
+**Graph (stage 22).** New markers: downsize, first mortgage draw, care starts, each move, nursing care starts, house sale. A tick for **every year** on the x axis, labelled about every 5 years where it fits (more often on short spans).
+
+**What-if (stage 22, proposed).** An earlier and later move, a slower sale and a lower sale price.
+
+**Also (proposed).**
+- The sustainable spending search scales the outgoings table only, not care or retirement home costs.
+- Loading an older settings file: a downsize or lifetime mortgage choice switches that option on; a full sale choice, the care and residential table lines and their survivor shares are ignored and listed.
+- The age-triggered and automatic full sale are removed. With care and the move switched off, the house is not sold.
+
 ## 5. Default values and sources (researched 8 December 2026, partly rechecked 10 December 2026)
 
 Every default is overridable. Items marked "judgement" are the researcher's synthesis, not a quoted figure. **The owner has accepted these defaults.** The app shows each on the screen that holds it (7.2). The values are held in `src/config/defaults.js` (statutory ones read from `src/config/rules.js`), see 3.2.
@@ -720,6 +784,12 @@ The app must let the user **save all settings to a locally held file and load th
 ---
 
 ## 9. Open items: questions still open for the owner
+
+**Stages 21 and 22 (home and care plan, 4.20): to answer before stage 21.**
+1. **Nursing care:** are £82,000 a year and +100% for a second person right, from age 85 for anyone in the retirement home?
+2. **Empty house before the sale:** 4.20 stops household bills on moving out, as the owner said. An empty house usually still has council tax, insurance and utilities. Keep a share of bills until the sale?
+3. **Full sale:** may the age-triggered and automatic full sale be removed, so the only sale is after the move?
+4. The other items marked **(proposed)** in 4.20.
 
 **Stage 20: no open items (owner, 25 December 2026).** The three questions were answered at the start of the stage and are recorded in 4.19 (items 5 and 8).
 

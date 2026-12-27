@@ -1,4 +1,4 @@
-# England Retirement Model: Staged Build Plan v0.21
+# England Retirement Model: Staged Build Plan v0.22
 
 Companion to `UK-Retirement-Model-Spec.md` (v1.27) and `UK-Retirement-Model-Architecture.md` (v0.12). All stages (0 to 20) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
 
@@ -60,6 +60,8 @@ Sizes are estimates: **code** is new lines of code, **tests** is the number of h
 | 18 | **Inheritance tax** | Report only; inputs, tile and breakdown | 4.18 | done | 11 |
 | 19 | **Validation and tidy-up** | Income gap warning; hand-worked cases; random-household tests; rules check; documents and README | 4.1a, 10a | done | — |
 | 20 | **Review changes** | The changes from the owner's review of the build readings | 4.19 | done | — |
+| 21 | **Home and care plan: engine** | Downsize, lifetime mortgage with a fixed limit, care, move, nursing and sale in sequence; care costs out of the outgoings table; shares after a move; settings file handling | 4.20 | ~450 | ~25 |
+| 22 | **Home and care plan: screens and results** | Home and care section in Assumptions, Outgoings note, results section, graph markers and year ticks, what-if runs | 4.20, 7.2, 7.2a, 7.3 | ~450 | ~10 |
 
 Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB and State Pension) are **proposed** as separate stages to keep each within one session. If calibration shows room, merge them.
 
@@ -134,6 +136,14 @@ Done when tests show:
 - Year by year keeps its open state across a redraw.
 
 Existing tests that expect the old behaviour (saved start date warning, scenario band values, headline text) will need updating.
+
+### Stage 21: home and care plan, engine (specified 27 December 2026, not built)
+
+Answer spec section 9 first. Done when hand-checked tests show: each event on the right month, separately and together; the second person increases; the table shares after one and both moves and after a death; a mortgage limit that does not rise; a sale after the set months that repays the mortgage with interest; no sale if both die at home. The current screens keep working, with the old full sale control removed.
+
+### Stage 22: home and care plan, screens and results (not built)
+
+Done when the settings are editable in one section, the results section and markers show the same figures as the engine, and the graph has a tick for every year.
 
 ## 4. Each stage, step by step
 

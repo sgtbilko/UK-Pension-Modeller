@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Home and care plan specified (27 December 2026), spec v1.28, build plan v0.22 (documentation only):** the owner reviewed the equity release approach. Specified in spec 4.20 as stages 21 and 22: downsize, lifetime mortgage with a fixed limit, care at home, a move to a retirement home, nursing care and a sale after leaving home, with care costs moved out of the outgoings table.
+
 **First part year and graph interest (27 December 2026), spec v1.27:** the April bonus is included in the estimate of earlier pay; planned DC draws use the salary and bonus estimate as the income already received (with none entered, the pro-rata share as before); the graph counts interest once, when earned.
 
 **Owner answers to the income tax review (27 December 2026), spec v1.26:** labelled as an England calculator (app name, header, footer, download file names); with no "so far" figures, earlier pay is estimated from the entered salary, replacing the average of the modelled months and the one-off DC rule of stage 4; an employee contribution above salary is an error; the graph's net income includes savings interest and deducts contributions; the table says "Income tax", splits it by person, adds pension contributions and home sale money, and splits DC draws into planned and shortfall, so each row adds up.
