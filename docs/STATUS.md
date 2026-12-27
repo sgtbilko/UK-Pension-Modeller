@@ -8,7 +8,7 @@ Updated 27 December 2026. Spec v1.28 (app built to v1.27). Earlier stage notes a
 **Stopped: waiting for the owner.** Ask design questions before starting any new work.
 
 ## Open: questions for the owner
-The questions in spec section 9, before stage 21.
+None for stage 21. The stage 22 what-if sizes (spec section 9).
 
 ## Held by the owner
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (review later).

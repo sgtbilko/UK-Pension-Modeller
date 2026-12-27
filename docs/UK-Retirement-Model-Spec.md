@@ -432,17 +432,18 @@ The likely path is a downsize, then possibly a lifetime mortgage, then a move to
 | Move separately or together (couple) | Separately |
 | Age care at home starts | 75 |
 | Age at move to the retirement home | 80 |
-| Age nursing care starts | 85 |
+| Age nursing care starts | 90 |
 | Care at home, one person, a year | £17,000 |
 | Second person, care at home | +80% |
 | Retirement home, one person, a year | £69,000 |
 | Second person, retirement home | +100% |
-| Nursing care, one person, a year | £82,000 **(proposed)** |
-| Second person, nursing care | +100% **(proposed)** |
+| Nursing care, one person, a year | £82,000 |
+| Second person, nursing care | +100% |
 | Care cost growth above inflation, a year | 1% |
 | Months from leaving home to the sale | 12 |
-| Downsize | Off **(proposed)**; when on, to 80% of house value |
-| Lifetime mortgage | Off **(proposed)** |
+| Household bills while the empty house is unsold | 50% |
+| Downsize | Off; when on, to 80% of house value |
+| Lifetime mortgage | Off |
 
 Sources (27 December 2026): residential self-funder average about £1,325 a week and nursing about £1,572 a week (carehome.co.uk/advice/care-home-fees-and-costs-how-much-do-you-pay); home care about £32 an hour (thecarepanel.co.uk/home-care-cost-worthing), with 10 hours a week assumed. The 1% growth is a cautious judgement, not a researched figure.
 
@@ -452,7 +453,7 @@ Sources (27 December 2026): residential self-funder average about £1,325 a week
 - **Retirement home and nursing costs include care.** The screen and the results must say so. Care at home stops for a person who moves or dies.
 - Nursing care replaces the retirement home cost for a person in the home from the nursing age.
 - The second person increase applies only when both are in the same setting. One in the retirement home and one receiving care at home costs one full retirement home cost plus one full care at home cost.
-- **(proposed)** One person at the nursing rate and one at the retirement home rate: the nursing cost in full, plus the retirement home cost times its second person percentage.
+- One person at the nursing rate and one at the retirement home rate: the nursing cost in full, plus the retirement home cost times its second person percentage.
 - All care costs rise with prices plus the growth above inflation, from the model start.
 
 **Outgoings table after a move.** The share of each line still spent, editable in the Home and care section:
@@ -465,21 +466,23 @@ Sources (27 December 2026): residential self-funder average about £1,325 a week
 | Holidays | 100% | 0% |
 | Extras | 100% | 100% |
 
+**Empty house:** from the move out until the sale, 50% of the household bills line is still spent (editable; owner). It then stops.
+
 The survivor share (4.17) still applies after a death. Dated items continue unchanged. The table's defaults from age 80 become the same as for the 70s (£15,000, £5,000, £10,000, £5,000, £5,000), because they now end with the move and not with age. The Outgoings screen says that care, retirement home costs and the shares after a move are set in Assumptions, Home and care.
 
 **Downsize.** Optional, at a set age or automatically when money is needed, as now (4.10), with the same moving costs.
 
-**Lifetime mortgage.** Optional, open at a set age or automatically, as now. **The limit is fixed in cash when the mortgage is taken out:** the loan-to-value for the age then, times the house value then. It does not rise later. It is drawn only for shortfalls, and can be drawn while anyone still lives at home. **(proposed)** With a downsize on, the mortgage cannot open before the downsize; a move that comes first cancels the downsize.
+**Lifetime mortgage.** Optional, open at a set age or automatically, as now. **The limit is fixed in cash when the mortgage is taken out:** the loan-to-value for the age then, times the house value then. It does not rise later. It is drawn only for shortfalls, and can be drawn while anyone still lives at home. With a downsize on, the mortgage cannot open before the downsize; a move that comes first cancels the downsize.
 
-**Sale.** The house is sold the set number of months after nobody lives in it, where at least one person has moved to the retirement home. The sale pays the selling costs, repays the mortgage with interest to the sale, and routes the rest as in 4.8 and 4.13. If both die at home there is no sale. **(proposed)** A shortfall while waiting for the sale is a cash gap, not funds exhausted.
+**Sale.** The house is sold the set number of months after nobody lives in it, where at least one person has moved to the retirement home. The sale pays the selling costs, repays the mortgage with interest to the sale, and routes the rest as in 4.8 and 4.13. If both die at home there is no sale. A shortfall while waiting for the sale is a cash gap, not funds exhausted.
 
 **Results (stage 22).** A new collapsible section, "Home and care", closed by default: the timeline; care, retirement home and nursing costs; the mortgage balance; the sale breakdown (price, less costs, less mortgage, cash); and the most cash needed before the sale, with a warning if it cannot be met. Effects on existing items stay where they are.
 
 **Graph (stage 22).** New markers: downsize, first mortgage draw, care starts, each move, nursing care starts, house sale. A tick for **every year** on the x axis, labelled about every 5 years where it fits (more often on short spans).
 
-**What-if (stage 22, proposed).** An earlier and later move, a slower sale and a lower sale price.
+**What-if (stage 22).** An earlier and later move, a slower sale and a lower sale price.
 
-**Also (proposed).**
+**Also.**
 - The sustainable spending search scales the outgoings table only, not care or retirement home costs.
 - Loading an older settings file: a downsize or lifetime mortgage choice switches that option on; a full sale choice, the care and residential table lines and their survivor shares are ignored and listed.
 - The age-triggered and automatic full sale are removed. With care and the move switched off, the house is not sold.
@@ -785,11 +788,9 @@ The app must let the user **save all settings to a locally held file and load th
 
 ## 9. Open items: questions still open for the owner
 
-**Stages 21 and 22 (home and care plan, 4.20): to answer before stage 21.**
-1. **Nursing care:** are £82,000 a year and +100% for a second person right, from age 85 for anyone in the retirement home?
-2. **Empty house before the sale:** 4.20 stops household bills on moving out, as the owner said. An empty house usually still has council tax, insurance and utilities. Keep a share of bills until the sale?
-3. **Full sale:** may the age-triggered and automatic full sale be removed, so the only sale is after the move?
-4. The other items marked **(proposed)** in 4.20.
+**Stage 21: no open items (owner, 27 December 2026).** Nursing care from age 90 at £82,000 and +100%; 50% of household bills until the sale; the full sale removed; the other readings in 4.20 accepted.
+
+**Stage 22, to answer at its start:** how much earlier and later the what-if move is, how much slower the sale and how much lower the sale price.
 
 **Stage 20: no open items (owner, 25 December 2026).** The three questions were answered at the start of the stage and are recorded in 4.19 (items 5 and 8).
 

@@ -4,7 +4,7 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
-**Home and care plan specified (27 December 2026), spec v1.28, build plan v0.22 (documentation only):** the owner reviewed the equity release approach. Specified in spec 4.20 as stages 21 and 22: downsize, lifetime mortgage with a fixed limit, care at home, a move to a retirement home, nursing care and a sale after leaving home, with care costs moved out of the outgoings table.
+**Home and care plan specified (27 December 2026), spec v1.28, build plan v0.22 (documentation only):** the owner reviewed the equity release approach. Specified in spec 4.20 as stages 21 and 22: downsize, lifetime mortgage with a fixed limit, care at home, a move to a retirement home, nursing care and a sale after leaving home, with care costs moved out of the outgoings table. Owner answers to the open questions: nursing care from age 90; 50% of household bills until the empty house is sold; the full sale removed; the proposed readings accepted.
 
 **First part year and graph interest (27 December 2026), spec v1.27:** the April bonus is included in the estimate of earlier pay; planned DC draws use the salary and bonus estimate as the income already received (with none entered, the pro-rata share as before); the graph counts interest once, when earned.
 
