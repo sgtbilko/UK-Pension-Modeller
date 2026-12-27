@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**First part year and graph interest (27 December 2026), spec v1.27:** the April bonus is included in the estimate of earlier pay; planned DC draws use the salary and bonus estimate as the income already received (with none entered, the pro-rata share as before); the graph counts interest once, when earned.
+
 **Owner answers to the income tax review (27 December 2026), spec v1.26:** labelled as an England calculator (app name, header, footer, download file names); with no "so far" figures, earlier pay is estimated from the entered salary, replacing the average of the modelled months and the one-off DC rule of stage 4; an employee contribution above salary is an error; the graph's net income includes savings interest and deducts contributions; the table says "Income tax", splits it by person, adds pension contributions and home sale money, and splits DC draws into planned and shortfall, so each row adds up.
 
 **Income tax review (27 December 2026):** at the owner's request. Income tax and NI for full tax years matched a separately written calculator; that check is now `test/taxAudit.test.js`. The salary, bonus, DB and State Pension inputs now say "before tax", and the employee contribution hint says it is taken before income tax. No calculation changed. Two points are recorded as open in `STATUS.md`.

@@ -4,6 +4,7 @@
 // true-up to the exact annual liability. A refund is a negative charge.
 import { monthOfTaxYear, taxYearStart } from '../../core/clock.js';
 import { CASH_ACCOUNT } from '../../model/accounts.js';
+import { earlierPay } from '../../rules/earlierPay.js';
 import { incomeTax } from '../../rules/incomeTax.js';
 import { monthlyNi } from '../../rules/ni.js';
 import { statePensionMonth } from '../../rules/statePension.js';
@@ -13,11 +14,11 @@ const EPS = 1e-6;
 /**
  * Tax that should have been charged by the end of this month.
  * In the first tax year, months before the start are either the person's "so far" figures, or an
- * estimate: pay at the entered salary less the employee contribution (`annualPay`), taxed as PAYE would
- * have by then, plus savings interest at the average of the modelled months. Bonus and pensions are not
+ * estimate: salary and April bonus from the entered figures (`pay`, see rules/earlierPay.js), taxed as
+ * PAYE would have by then, plus savings interest at the average of the modelled months. Pensions are not
  * estimated (no pension is received before the start: spec 3.0a).
  */
-export function taxDueToDate({ ytd, soFar, annualPay = 0, rules, month, startMonth, lastAlive = month }) {
+export function taxDueToDate({ ytd, soFar, pay = 0, rules, month, startMonth, lastAlive = month }) {
   const n = monthOfTaxYear(month);
   const earlier = taxYearStart(month) === taxYearStart(startMonth) ? monthOfTaxYear(startMonth) - 1 : 0;
   const bill = (extra, share = n / 12) => incomeTax({ nonSavings: ytd.nonSavingsIncome + extra.nonSavings,
@@ -29,19 +30,16 @@ export function taxDueToDate({ ytd, soFar, annualPay = 0, rules, month, startMon
 
   // After a death the savings estimate is scaled from the months lived, not the months since.
   const scale = earlier / (monthOfTaxYear(Math.min(month, lastAlive)) - earlier);
-  const before = { nonSavings: annualPay * earlier / 12, savings: ytd.savingsIncome * scale };
+  const before = { nonSavings: pay, savings: ytd.savingsIncome * scale };
   return bill(before) - incomeTax(before, rules, earlier / 12).due;
 }
-
-/** A person's yearly taxable pay at the model start: salary less the employee contribution. */
-const startingPay = (p) => Math.max(0, p.work.salary - p.work.eeContrib);
 
 /** Extra tax this month if `taxable` more non-savings income is received. Changes nothing. */
 export function extraTax(state, ctx, p, taxable) {
   if (taxable <= 0) return 0;
   const s = state.persons[p.id];
   const ytd = { ...s.ytd, nonSavingsIncome: s.ytd.nonSavingsIncome + taxable };
-  return taxDueToDate({ ytd, soFar: p.soFar, annualPay: startingPay(p), rules: ctx.rules(state.taxYear),
+  return taxDueToDate({ ytd, soFar: p.soFar, pay: earlierPay(p, ctx.horizon.startMonth), rules: ctx.rules(state.taxYear),
     month: state.month, startMonth: ctx.horizon.startMonth }) - s.ytd.taxCharged;
 }
 
@@ -58,7 +56,7 @@ export function tax(state, ctx) {
     // The year of death keeps the full year's allowance, so refunds follow month by month to March.
     const lastAlive = s.status.dead && taxYearStart(ctx.death.month - 1) === taxYearStart(m) ? ctx.death.month - 1 : m;
     const due = s.status.dead && taxYearStart(ctx.death.month - 1) !== taxYearStart(m) ? s.ytd.taxCharged
-      : taxDueToDate({ ytd: s.ytd, soFar: p.soFar, annualPay: startingPay(p), rules, month: m, startMonth: ctx.horizon.startMonth, lastAlive });
+      : taxDueToDate({ ytd: s.ytd, soFar: p.soFar, pay: earlierPay(p, ctx.horizon.startMonth), rules, month: m, startMonth: ctx.horizon.startMonth, lastAlive });
     post(due - s.ytd.taxCharged, 'ext:tax', 'tax.income', p.id);
     s.ytd.taxCharged = due;
 

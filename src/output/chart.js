@@ -46,6 +46,24 @@ function ranges(monthly, test) {
 }
 
 /**
+ * Interest counted as income and later drawn from savings or ISAs, by tax year (owner, 27 December 2026:
+ * interest is never counted twice). A draw is taken to use interest not yet drawn first, across the
+ * household, so it is also found after an ISA top-up has moved it.
+ */
+function interestDrawnAgain(monthly, basis) {
+  const out = new Map();
+  let held = 0;
+  for (const r of monthly) {
+    held += Math.max(0, r.flows['income.interest'] ?? 0);
+    const drawn = ['taxable', 'cashIsa', 'sharesIsa'].reduce((s, k) => s + (r.withdrawnByPot?.[k] ?? 0), 0);
+    const again = Math.min(held, drawn);
+    held -= again;
+    out.set(r.taxYear, (out.get(r.taxYear) ?? 0) + inBasis(again, r.priceIndex, basis));
+  }
+  return out;
+}
+
+/**
  * @param {Object} inputs resolved inputs
  * @param {Object} result detail-mode result
  * @param {'today'|'actual'} basis
@@ -57,6 +75,7 @@ export function chartData(inputs, result, basis, analysis = {}) {
   const ends = lastRows(monthly);
   const table = yearTable(monthly, basis);
   const death = result.death?.applied ? result.death : null;
+  const repeats = interestDrawnAgain(monthly, basis);
   const points = ends.map((r, i) => {
     const b = r.balances, px = r.balancePriceIndex, v = (n) => inBasis(n, px, basis);
     const layers = {
@@ -65,7 +84,8 @@ export function chartData(inputs, result, basis, analysis = {}) {
     };
     const t = table[i];
     // As the outgoings tile (all income, less tax, NI and contributions), plus what is drawn from pots.
-    const netIncome = t.salary + t.bonus + t.db + t.statePension + t.annuity + t.interest + t.dcPlanned + t.dcShortfall + t.savingsDrawn - t.contributions - t.tax - t.ni;
+    // Interest is counted when earned, so is taken off again when drawn.
+    const netIncome = t.salary + t.bonus + t.db + t.statePension + t.annuity + t.interest + t.dcPlanned + t.dcShortfall + t.savingsDrawn - t.contributions - t.tax - t.ni - (repeats.get(r.taxYear) ?? 0);
     return { x: xOf(r.month + 1), taxYear: r.taxYear, layers, total: Object.values(layers).reduce((s, n) => s + n, 0), netIncome, outgoings: t.outgoings + t.datedItems, unfunded: t.unfunded };
   });
 

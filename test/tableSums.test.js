@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from '../src/schema/validate.js';
 import { run } from '../src/engine/run.js';
+import { chartData } from '../src/output/chart.js';
 import { yearTable } from '../src/output/table.js';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
@@ -27,4 +28,21 @@ test('table: surplus is pay, pensions and planned DC and home sale money less co
       }
     }
   }
+});
+
+test('graph: interest is counted when earned and not again when drawn', () => {
+  const inputs = resolve({ household: { startMonth: { y: 2027, m: 4 }, strategy: { drawdown: 'savingsFirst' } },
+    people: [{ id: 'you', dob: { y: 1968, m: 2, d: 15 }, sex: 'male', isaUsedThisYear: 0,
+      savings: { taxable: 200000, cashIsa: 100000 }, work: { retireAge: 60 } }] });
+  const result = run(inputs);
+  const counted = chartData(inputs, result, 'actual').points.reduce((s, p) => s + p.netIncome, 0);
+  const rows = yearTable(result.monthly, 'actual');
+  const total = (k) => rows.reduce((s, r) => s + r[k], 0);
+  // All the savings are drawn in the end, so every pound of interest is drawn again: the line's total is the
+  // other income plus the draws, with nothing added for interest twice.
+  const other = total('salary') + total('bonus') + total('db') + total('statePension') + total('annuity')
+    + total('dcPlanned') + total('dcShortfall') - total('contributions') - total('tax') - total('ni');
+  assert.ok(result.markers.fundsExhausted !== null);
+  assert.ok(total('interest') > 1000);
+  assert.ok(Math.abs(counted - other - total('savingsDrawn')) < 1, `${counted - other} vs ${total('savingsDrawn')}`);
 });

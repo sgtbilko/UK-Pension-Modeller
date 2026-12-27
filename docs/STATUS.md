@@ -1,16 +1,14 @@
 # STATUS — England Retirement Model build
 
-Updated 27 December 2026. Spec v1.26. Earlier stage notes are in `CHANGELOG.md`.
+Updated 27 December 2026. Spec v1.27. Earlier stage notes are in `CHANGELOG.md`.
 
 ## Current state
-**Stages 0 to 20 are built and published.** `node --test`: **322 tests, 322 pass**. No further stage is planned.
+**Stages 0 to 20 are built and published.** `node --test`: **324 tests, 324 pass**. No further stage is planned.
 
 **Stopped: waiting for the owner.** Ask design questions before starting any new work.
 
-## Open: questions for the owner (27 December 2026)
-1. **First part year, bonus.** The estimate of earlier pay uses salary only; a bonus paid in the April before the model start is left out.
-2. **First part year, fill personal allowance.** Planned DC draws still assume only a pro-rata share of the allowance was used before the start (spec 4.5a), although the salary estimate may show it was all used.
-3. **Graph net income** now includes savings interest, so interest drawn again from savings appears twice.
+## Open: questions for the owner
+None.
 
 ## Held by the owner
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (review later).
