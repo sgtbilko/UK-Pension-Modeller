@@ -1,7 +1,7 @@
 // src/ui/render/results.js — headline, tiles, notes, unfunded total and the year-by-year table (spec 7.2a, 4.11).
 // Version 0.7, 26 December 2026 (goal-seek tiles in a Scenarios section; detail and inheritance tax collapsible). Earlier: v0.6, 25 December 2026 (stage 20: Year by year stays open). Earlier: v0.5, 23 December 2026 (scenario tiles replace the view switch and banner). Earlier: v0.4, 22 December 2026 (stage 17: the death-run view switch). Earlier: v0.3, 20 December 2026 (stage 14: CSV downloads; no live region here, the page announces the headline). Earlier: v0.2 (stage 10: chart, key, goal-seek tiles, scenario facts). Earlier: v0.1 (stage 9). Reads only the store's view.
 import { h } from '../dom.js';
-import { COLUMNS } from '../../output/table.js';
+import { columnsFor } from '../../output/table.js';
 import { gbp } from '../../output/display.js';
 import { DEATH_LABEL, SCENARIO_NOTES } from '../../output/headline.js';
 import { renderChart } from './chart.js';
@@ -11,7 +11,8 @@ import { screenOf, screenLabel } from '../placement.js';
 const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : t.warn ? ' warn' : t.good ? ' good' : ''}` },
   h('span', { class: 'tile-label' }, t.label), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note));
 
-function table(rows) {
+function table(rows, ids) {
+  const columns = columnsFor(ids);
   const cell = (c, r) => {
     const v = r[c.key];
     if (c.align === 'left') return h('td', { class: 'left' }, v);
@@ -20,8 +21,8 @@ function table(rows) {
   };
   return h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Year by year table, scrolls sideways' },
     h('table', { class: 't' },
-      h('thead', {}, h('tr', {}, COLUMNS.map((c) => h('th', { scope: 'col', class: c.align === 'left' ? 'left' : 'num' }, c.label)))),
-      h('tbody', {}, rows.map((r) => h('tr', { class: r.unfunded > 0.5 ? 'short' : '' }, COLUMNS.map((c) => cell(c, r)))))));
+      h('thead', {}, h('tr', {}, columns.map((c) => h('th', { scope: 'col', class: c.align === 'left' ? 'left' : 'num' }, c.label)))),
+      h('tbody', {}, rows.map((r) => h('tr', { class: r.unfunded > 0.5 ? 'short' : '' }, columns.map((c) => cell(c, r)))))));
 }
 
 /** Messages shown in place of results. */
@@ -117,10 +118,11 @@ export function renderResults(store) {
   root.append(scenarioSection(st, hd, entries.filter(([k]) => isGoal(k)).map(([, t]) => t)));
   if (hd.iht.rows) root.append(ihtBox(st, hd.iht));
   root.append(h('section', { class: 'box' }, fold(st, 'years', 'Year by year',
-    `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, both ages in the age column.`,
+    `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, ${hd.people.length > 1 ? 'income tax by person, both ages in the age column' : 'one row per tax year'}.`,
     h('div', { class: 'row end' },
       csvButton(store, 'annual', 'Download annual CSV'),
       csvButton(store, 'monthly', 'Download monthly CSV')),
-    table(rows))));
+    table(rows, hd.people),
+    h('p', { class: 'muted' }, 'Surplus / shortfall is salary, bonus, pensions, annuity, planned DC withdrawals and net home sale money, less pension contributions, income tax, NI, outgoings and dated items.'))));
   return root;
 }

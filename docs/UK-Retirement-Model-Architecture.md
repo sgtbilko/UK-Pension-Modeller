@@ -1,6 +1,6 @@
-# UK Retirement Model: Architecture Note v0.11
+# England Retirement Model: Architecture Note v0.12
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.25) and `UK-Retirement-Model-Build-Plan.md` (v0.20). It describes the code as built. The history of changes is in `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v1.26) and `UK-Retirement-Model-Build-Plan.md` (v0.21). It describes the code as built. The history of changes is in `CHANGELOG.md`.
 
 **Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
 
@@ -145,10 +145,7 @@ State {
   month, taxYear, ledger, rows,
   persons: { [id]: {
     ytd: { nonSavingsIncome, savingsIncome, taxableTotal, taxCharged, isaUsed, cashIsaUsed,
-           contributions, sacrificed,
-           regularNonSavings, regularSavings,   // income not from one-off items (first-year estimate, spec 4.2)
-           pensionIncome },                     // DB, State Pension and annuity paid: not scaled in that estimate
-           // isaUsed and cashIsaUsed start at the ISA used before the start
+           contributions, sacrificed },   // isaUsed and cashIsaUsed start at the ISA used before the start
     lifetime: { lumpSumUsed },
     status: { retired, dcAccessed, dbStarted, spStarted, niStopped, annuity: { amount, refMonth } | null },
     refs: { db, sp }                         // reference months for uprating (spec 4.14)

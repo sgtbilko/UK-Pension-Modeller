@@ -6,8 +6,6 @@ import { taxYearLabel } from '../core/clock.js';
 const emptyYtd = () => ({
   nonSavingsIncome: 0, savingsIncome: 0, taxableTotal: 0, taxCharged: 0,
   isaUsed: 0, cashIsaUsed: 0, contributions: 0, sacrificed: 0,
-  regularNonSavings: 0, regularSavings: 0, // the part not from one-off items, for the first-year estimate
-  pensionIncome: 0, // DB and State Pension, not scaled in the first-year estimate
 });
 
 /** This month's figures that the tax phase needs beyond the year to date. */
@@ -16,14 +14,13 @@ const emptyMonth = () => ({ niPay: 0 });
 /**
  * Records a person's taxable income for the month (the money itself moves by posting).
  * @param {Object} person state.persons[id]
- * @param {{nonSavings?:number, savings?:number, niPay?:number, oneOff?:boolean}} income
+ * @param {{nonSavings?:number, savings?:number, niPay?:number}} income
  */
-function addIncome(person, { nonSavings = 0, savings = 0, niPay = 0, oneOff = false }) {
+function addIncome(person, { nonSavings = 0, savings = 0, niPay = 0 }) {
   const y = person.ytd;
   y.nonSavingsIncome += nonSavings;
   y.savingsIncome += savings;
   y.taxableTotal += nonSavings + savings;
-  if (!oneOff) { y.regularNonSavings += nonSavings; y.regularSavings += savings; }
   person.now.niPay += niPay;
 }
 

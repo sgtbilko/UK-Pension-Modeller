@@ -35,7 +35,7 @@ export function mount(root, now = new Date()) {
   const sub = h('span', { class: 'sub' });
   const hdrBtn = (action, title, label, onclick) => h('button', { class: 'btn dark', type: 'button', 'data-action': action, title, onclick }, label);
   const header = h('header', { class: 'top' },
-    h('div', { class: 'brand' }, h('h1', {}, 'UK Retirement Model'), sub),
+    h('div', { class: 'brand' }, h('h1', {}, 'England Retirement Model'), sub),
     h('div', { class: 'row' },
       hdrBtn('load', 'Load a settings file saved earlier', 'Load settings', () => loadInput.click()),
       hdrBtn('save', 'Save every setting to a file on your computer', 'Save settings', () => save()),
@@ -75,10 +75,10 @@ export function mount(root, now = new Date()) {
   // One polite announcement per change of headline; the results themselves are redrawn silently.
   const status = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
   root.append(skip, header, nav, status, h('main', { class: 'layout' }, main),
-    h('footer', { class: 'disclaimer' }, 'This is not financial advice. The drawdown order and the other strategies are modelling choices, not recommendations.'));
+    h('footer', { class: 'disclaimer' }, 'For England only: Scottish income tax rates are not included. This is not financial advice. The drawdown order and the other strategies are modelling choices, not recommendations.'));
 
   function render(st) {
-    sub.textContent = `${spouseOn() ? 'Household of two (You and Spouse)' : 'One person'} · England, Wales and NI · Not financial advice`;
+    sub.textContent = `${spouseOn() ? 'Household of two (You and Spouse)' : 'One person'} · England only · Not financial advice`;
     const missing = new Set(store.missingRequired().map((m) => m.screen));
     for (const t of tabs) {
       const on = st.screen === t.sc.id;

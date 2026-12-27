@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { resolve } from '../src/schema/validate.js';
 import { run } from '../src/engine/run.js';
 import { annualRows } from '../src/output/annual.js';
-import { yearTable, COLUMNS } from '../src/output/table.js';
+import { yearTable, columnsFor } from '../src/output/table.js';
 import { buildHeadline } from '../src/output/headline.js';
 import { inBasis, gbp, gbpShort, ageWords } from '../src/output/display.js';
 import { buildPage } from '../build.js';
@@ -23,14 +23,16 @@ test('display: formats and basis', () => {
   near(inBasis(110, 1.1, 'today'), 100); assert.equal(inBasis(110, 1.1, 'actual'), 110);
 });
 
-test('table: 22 columns; actual basis equals the annual roll-up; withdrawals split adds up', () => {
-  assert.equal(COLUMNS.length, 22);
+test('table: income tax by person; actual basis equals the annual roll-up; withdrawals split adds up', () => {
+  assert.equal(columnsFor(['you']).length, 25);
+  assert.equal(columnsFor(['you', 'spouse']).length, 26);
+  assert.deepEqual(columnsFor(['you', 'spouse']).filter((c) => c.label.startsWith('Income tax')).map((c) => c.label), ['Income tax (You)', 'Income tax (Spouse)']);
   const inputs = couple(), res = run(inputs);
   const rows = yearTable(res.monthly, 'actual'), ann = annualRows(res.monthly);
   assert.equal(rows.length, ann.length);
   rows.forEach((r, i) => {
     near(r.salary, ann[i].flows['income.salary'] ?? 0, 0.01);
-    near(r.dcWithdrawal + r.savingsDrawn, (ann[i].flows['dc.planned'] ?? 0) + (ann[i].flows['fund.withdraw'] ?? 0), 0.01);
+    near(r.dcPlanned + r.dcShortfall + r.savingsDrawn, (ann[i].flows['dc.planned'] ?? 0) + (ann[i].flows['fund.withdraw'] ?? 0), 0.01);
     near(r.taxable, ann[i].balances.taxable, 0.01); near(r.house, ann[i].balances.house, 0.01);
   });
   assert.match(rows[0].age, /^\d+\/\d+$/);
@@ -80,7 +82,7 @@ test('page: blank start lists what is missing; example shows results; spouse swi
   assert.equal(store.state.status, 'done');
   assert.match(root.textContent, /Funds last to the (last death|model end)|Exhausted \w+ \d{4}/);
   assert.equal(root.querySelectorAll('tbody tr').length > 40, true);
-  assert.equal(root.querySelectorAll('thead th').length, 22);
+  assert.equal(root.querySelectorAll('thead th').length, 26);
   assert.match(root.textContent, /Results assume both alive/);
   const todayText = root.querySelector('.tile-value').textContent;
 

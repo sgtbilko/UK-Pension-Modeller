@@ -228,7 +228,7 @@ export function createStore(now = new Date()) {
     csvFileName(kind, at = new Date()) {
       const p = (n) => String(n).padStart(2, '0');
       const run = { both: '', you: '-you-die', spouse: '-spouse-dies' }[this.viewedRun()];
-      return `uk-retirement-model-${kind}${run}-${s.basis === 'today' ? 'todays-money' : 'actual-values'}-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}.csv`;
+      return `england-retirement-model-${kind}${run}-${s.basis === 'today' ? 'todays-money' : 'actual-values'}-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}.csv`;
     },
     /** Called after the file has been handed to the browser to download. */
     noteSaved(fileName) { s.saveNote = { fileName }; emit(); },

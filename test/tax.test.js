@@ -34,7 +34,7 @@ const paid = (pay) => ({ ...PHASES, income: (state, ctx) => {
   const got = pay(state.month);
   const { amount, oneOff = false } = typeof got === 'number' ? { amount: got } : got;
   if (amount > 0) {
-    addIncome(state.persons.you, { nonSavings: amount, niPay: oneOff ? 0 : amount, oneOff });
+    addIncome(state.persons.you, { nonSavings: amount, niPay: oneOff ? 0 : amount });
     postings.push({ from: 'ext:income', to: 'household:cash', amount, type: 'income.salary', owner: 'you' });
   }
   return postings;
@@ -109,7 +109,7 @@ test('no NI from the month containing State Pension age', () => {
 });
 
 test('first year, no "so far" figures: full-year liability at the run rate × 3/12', () => {
-  const res = run(inputs({ start: { y: 2027, m: 1 } }), { phases: paid(() => 40000 / 12) });
+  const res = run(inputs({ start: { y: 2027, m: 1 }, work: { salary: 40000 } }));
   for (const m of [1, 2, 3]) near(flow(res, M(2027, m), 'tax.income'), due(40000) / 12);
 });
 
@@ -118,19 +118,11 @@ test('first year with "so far" figures (spec 10): £1,371.50 for January to Marc
   near(yearOf(res, '2026-27')['tax.income'], 1371.50);
 });
 
-test('first year: a one-off is not scaled up in the estimate of earlier income', () => {
-  const res = run(inputs({ start: { y: 2027, m: 1 } }),
-    { phases: { ...PHASES, income: (state, ctx) => {
-      const regular = state.month <= M(2027, 3) ? 40000 / 12 : 0;
-      const postings = paid(() => regular).income(state, ctx);
-      if (state.month === M(2027, 2)) {
-        addIncome(state.persons.you, { nonSavings: 9000, oneOff: true });
-        postings.push({ from: 'ext:income', to: 'household:cash', amount: 9000, type: 'income.salary', owner: 'you' });
-      }
-      return postings;
-    } } });
-  // earlier 9 months at £3,333.33 = £30,000; modelled £19,000
-  near(yearOf(res, '2026-27')['tax.income'], due(49000) * 19000 / 49000);
+test('first year: a one-off is taxed on top of pay estimated from the entered salary', () => {
+  const res = run(inputs({ start: { y: 2027, m: 1 }, work: { salary: 40000 } }),
+    { phases: paid((m) => (m === M(2027, 2) ? { amount: 9000, oneOff: true } : 0)) });
+  // earlier 9 months at £3,333.33 = £30,000, taxed at 9/12 of the year's figure for £40,000; modelled £19,000
+  near(yearOf(res, '2026-27')['tax.income'], due(49000) - due(40000) * 9 / 12);
 });
 
 test('first year: an April start has no earlier months', () => {

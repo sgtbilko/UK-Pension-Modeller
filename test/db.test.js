@@ -94,5 +94,5 @@ test('fill allowance: a pension starting later in the tax year is allowed for fr
 
 test('first year: a pension starting after the start is left out of the earlier months (stage 15)', () => {
   const tax = (dob) => yearOf(run(inputs({ start: { y: 2027, m: 1 }, dob, sp: 12000, work: { salary: 40000, retireAge: 70 } })), '2026-27')['tax.income'];
-  near(tax({ y: 1960, m: 9, d: 10 }), 5686 * 11000 / 41000);  // State Pension from March: none earlier
+  near(tax({ y: 1960, m: 9, d: 10 }), 5686 - 5486 * 9 / 12);  // State Pension from March: none earlier
 });

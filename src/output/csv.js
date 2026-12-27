@@ -1,8 +1,8 @@
 // src/output/csv.js — annual and monthly CSV files (spec 4.11, 7.4, 10 "Exports"). Version 0.2, 22 December 2026 (stage 17: death runs leave the dead person's age blank). Earlier: v0.1 (stage 14).
 // Pure functions: engine rows in, text out. The display basis is applied here, the same way as the on-screen table.
-// Annual CSV: the 22 on-screen columns, household totals, whole pounds. Monthly CSV: one row per month, wide;
+// Annual CSV: the on-screen columns (household totals, income tax by person), whole pounds. Monthly CSV: one row per month, wide;
 // household columns, then per-person columns (You, Spouse) that add up to them exactly (each person's figure is rounded to the penny, the household figure is their sum).
-import { COLUMNS, yearTable } from './table.js';
+import { columnsFor, yearTable } from './table.js';
 import { inBasis } from './display.js';
 import { ymOf } from '../core/clock.js';
 import { CATEGORIES } from '../schema/inputs.js';
@@ -24,9 +24,10 @@ const pence = (n) => Math.round(n * 100) / 100 || 0;
 /** Annual CSV: the on-screen table's columns and labels, whole pounds, household totals. Ends with a newline. */
 export function annualCsv(monthly, basis, death = null) {
   const rows = yearTable(monthly, basis, death);
-  const out = [line(COLUMNS.map((c) => c.label))];
+  const columns = columnsFor(Object.keys(monthly[0].ages));
+  const out = [line(columns.map((c) => c.label))];
   for (const r of rows) {
-    out.push(line(COLUMNS.map((c) => (c.align === 'left' ? r[c.key] : pounds(r[c.key] ?? 0)))));
+    out.push(line(columns.map((c) => (c.align === 'left' ? r[c.key] : pounds(r[c.key] ?? 0)))));
   }
   return `${out.join('\n')}\n`;
 }

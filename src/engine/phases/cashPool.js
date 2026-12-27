@@ -89,7 +89,6 @@ export function cashPool(state, ctx) {
     if (isInherited(id)) return ctx.death.taxFree ? { taxFree: gross, taxable: 0 } : { taxFree: 0, taxable: gross };
     return splitWithdrawal(gross, taxFreeLeft(person(id), state.persons[person(id).id].lifetime.lumpSumUsed));
   };
-  const oneOffCost = out.total - out.regular;
 
   /** Funds a shortfall of `need` in tier order. Changes nothing, so it can also be a dry run. */
   const runFund = (need) => {
@@ -97,38 +96,20 @@ export function cashPool(state, ctx) {
       balances, accounts: ctx.accounts, reserve, facilityRoom: facilityRoomNow(state, ctx),
       eligible: (id, tier) => tier <= 3 || (tier === 4 && (isInherited(id) || state.persons[person(id).id].status.dcAccessed)),
     };
-    // The part of a DC draw that pays for a one-off cost is not scaled up in the first-year estimate
-    // (spec 4.2): it is the taxable income above what would be drawn without the one-off items.
-    const without = {};
-    if (oneOffCost > EPS) {
-      const base = fund({ ...request, need: Math.max(0, need - oneOffCost),
-        taxOn: (id, gross) => extraTax(state, ctx, person(id), parts(id, gross).taxable) });
-      for (const d of base.draws) {
-        if (ctx.accounts.typeOf(d.from) === 'dc') without[d.from] = parts(d.from, d.amount).taxable;
-      }
-    }
-    const oneOffPart = (id, taxable) => (oneOffCost > EPS ? Math.max(0, taxable - (without[id] ?? 0)) : 0);
-    const res = fund({
-      ...request, need,
-      taxOn: (id, gross) => {
-        const { taxable } = parts(id, gross);
-        return extraTax(state, ctx, person(id), taxable, oneOffPart(id, taxable));
-      },
-    });
-    return { res, oneOffPart };
+    return fund({ ...request, need, taxOn: (id, gross) => extraTax(state, ctx, person(id), parts(id, gross).taxable) });
   };
 
   // Automatic downsize or full sale: when everything else cannot meet the shortfall (so the reserve is spent
   // too, spec 4.16), the sale happens this month and its proceeds join the cash pool (spec 4.10).
   if (net < -EPS && er.trigger === 'auto' && saleStillPossible(state, ctx) && saleAgeReached(state, ctx)
-    && runFund(-net).res.unmet > EPS) {
+    && runFund(-net).unmet > EPS) {
     const sale = doRelease(state, ctx);
     postings.push(...sale.postings);
     net += sale.released;
   }
 
   if (net < -EPS) {
-    const { res, oneOffPart } = runFund(-net);
+    const res = runFund(-net);
     for (const d of res.draws) {
       if (ctx.accounts.typeOf(d.from) === 'ltm') {
         post(d.from, CASH_ACCOUNT, d.amount, 'ltm.draw', 'household');
@@ -140,10 +121,8 @@ export function cashPool(state, ctx) {
       if (ctx.accounts.typeOf(d.from) !== 'dc') continue;
       const s = state.persons[holder(d.from)];
       const { taxFree, taxable } = parts(d.from, d.amount);
-      const oneOff = oneOffPart(d.from, taxable); // before the allowance used is updated
       if (!isInherited(d.from)) s.lifetime.lumpSumUsed += taxFree;
-      addIncome(s, { nonSavings: taxable - oneOff });
-      addIncome(s, { nonSavings: oneOff, oneOff: true });
+      addIncome(s, { nonSavings: taxable });
       s.ytd.taxCharged += d.tax;
       post(CASH_ACCOUNT, 'ext:tax', d.tax, 'tax.income', holder(d.from));
     }

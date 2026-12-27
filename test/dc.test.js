@@ -184,21 +184,13 @@ function stubRun(oneOff, strategy = 'savingsFirst') {
   const datedItems = oneOff ? [{ id: 'a', name: 'Car', type: 'oneoff', amount: oneOff, startMonth: { y: 2027, m: 2 }, inflationLinked: false }] : undefined;
   return run(inputs({ start: { y: 2027, m: 1 }, dob: { y: 1968, m: 2, d: 15 }, work: { retireAge: 59 }, dc: { pot: 500000 }, spend: 40000, strategy, datedItems }));
 }
-const stubTax = (oneOff) => stubRun(oneOff).monthly.slice(0, 3).reduce((s, x) => s + (x.flows['tax.income'] ?? 0), 0);
 
-test('first year: a one-off cost does not lower the tax charged', () => {
-  assert.ok(stubTax(100) > stubTax(0), `${stubTax(100)} vs ${stubTax(0)}`);
-  assert.ok(stubTax(100) - stubTax(0) < 100);
+test('first year: with no salary, nothing is assumed earned before the start', () => {
+  for (const oneOff of [0, 20000]) {
+    const res = stubRun(oneOff);
+    const rows = res.monthly.slice(0, 3);
+    const taxable = rows.reduce((s, x) => s + (x.flows['fund.withdraw'] ?? 0) * 0.75, 0);
+    const tax = rows.reduce((s, x) => s + (x.flows['tax.income'] ?? 0) + (x.flows['tax.trueup'] ?? 0), 0);
+    near(tax, incomeTax({ nonSavings: taxable, savings: 0 }, config.rules.byTaxYear['2026-27']).due, 0.05);
+  }
 });
-
-test('first year: only the part of a DC draw paying for the one-off is left unscaled', () => {
-  // Spec 4.2: tax = liability x modelled / (earlier + modelled), with earlier estimated from regular
-  // income only. The one-off part is February's extra draw; March differs only by the tax settled.
-  const draws = (oneOff) => stubRun(oneOff).monthly.slice(0, 3).map((x) => (x.flows['fund.withdraw'] ?? 0) * 0.75);
-  const [plain, car] = [draws(0), draws(20000)];
-  const modelled = car[0] + car[1] + car[2];
-  const earlier = (modelled - (car[1] - plain[1])) * 3; // 9 earlier months, 3 modelled
-  const due = incomeTax({ nonSavings: earlier + modelled, savings: 0 }, config.rules.byTaxYear['2026-27']).due;
-  near(stubTax(20000), due * modelled / (earlier + modelled), 0.05);
-});
-

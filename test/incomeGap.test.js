@@ -58,7 +58,7 @@ test('income gap: shown on Results and not by the example household', async () =
   const s = createStore(new Date(2026, 11, 24));
   await s.loadExample();
   assert.equal(s.view().headline.incomeGap, null);
-  await s.set('you', 'work.salary', 0); await s.set('spouse', 'work.salary', 0);
+  for (const id of ['you', 'spouse']) { await s.set(id, 'work.eeContrib', 0); await s.set(id, 'work.salary', 0); }
   await s.set('you', 'savings.taxable', 0); await s.set('you', 'savings.cashIsa', 0); await s.set('you', 'savings.sharesIsa', 0);
   await s.set('spouse', 'savings.taxable', 0); await s.set('spouse', 'savings.cashIsa', 0); await s.set('spouse', 'savings.sharesIsa', 0);
   assert.match(s.view().headline.incomeGap.text, /^Before the first of you retires/);

@@ -143,7 +143,7 @@ export function renderChart(store, v) {
   els.forEach((e) => svg.append(e));
   const items = tab === 'assets'
     ? LAYERS.map((l) => h('li', {}, h('span', { class: 'sw', style: { background: l.colour } }), l.label))
-    : [h('li', {}, h('span', { class: 'sw', style: { background: '#0B6E6E' } }), 'Net income (income and withdrawals less tax and NI)'), h('li', {}, h('span', { class: 'sw', style: { background: '#B25E09' } }), 'Outgoings and dated items')];
+    : [h('li', {}, h('span', { class: 'sw', style: { background: '#0B6E6E' } }), 'Net income (income and withdrawals, less tax, NI and pension contributions)'), h('li', {}, h('span', { class: 'sw', style: { background: '#B25E09' } }), 'Outgoings and dated items')];
   // The markers are labelled on the graph, so their key entries show only on narrow screens, where those labels are too
   // small to read (styles.css). A screen reader gets them with their dates from the graph's description.
   const marks = [...data.marks].sort((a, b) => a.x - b.x).map((m) => h('li', { class: 'mark-key' }, h('span', { class: 'sw line', style: { borderColor: m.colour } }), `${m.text}, ${monthName(ymOf(m.month))}`));

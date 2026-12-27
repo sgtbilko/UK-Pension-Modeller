@@ -78,3 +78,29 @@ test('income tax: every full tax year matches the separate calculator, person by
   }
   assert.ok(years > 1500, `${years} person-years`);
 });
+
+/** A one-person household with a salary, retiring in the given month of early 2027; model starts January 2027. */
+function partYear(salary, retireMonth, eeContrib = 0) {
+  return resolve({ household: { startMonth: { y: 2027, m: 1 } }, people: [{
+    id: 'you', dob: { y: 1967, m: retireMonth, d: 15 }, sex: 'male', isaUsedThisYear: 0, work: { salary, eeContrib, retireAge: 60 },
+  }] });
+}
+
+test('first part year with no "so far" figures: pay before the start is estimated from the salary', () => {
+  for (const [salary, month, contrib] of [[60000, 2, 0], [60000, 3, 3000], [200000, 2, 0], [60000, 12, 0]]) {
+    const result = run(partYear(salary, month === 12 ? 3 : month, contrib));
+    const pay = (salary - contrib) / 12, inYear = result.postings.filter((p) => p.month < 2027 * 12 + 3);
+    const sum = (types) => inYear.filter((p) => types.includes(p.type)).reduce((s, p) => s + (p.from === 'ext:tax' ? -p.amount : p.amount), 0);
+    // Three quarters of any pension draw after retiring is taxable.
+    const modelled = sum(['income.salary']) - sum(['contrib.employee']) + 0.75 * inYear
+      .filter((p) => p.type === 'dc.planned' || (p.type === 'fund.withdraw' && p.from.endsWith(':dc'))).reduce((s, p) => s + p.amount, 0);
+    // PAYE on April to December: nine months of pay against nine twelfths of the year's allowances.
+    const before = annualTax(pay * 12, 0, 2026, 1) * 9 / 12;
+    const want = annualTax(pay * 9 + modelled, 0, 2026, 1) - before;
+    assert.ok(Math.abs(sum(['tax.income', 'tax.trueup']) - want) <= 1, `${salary}, retiring month ${month}: ${sum(['tax.income', 'tax.trueup']).toFixed(2)} vs ${want.toFixed(2)}`);
+  }
+});
+
+test('a pension contribution above the salary is an error', () => {
+  assert.throws(() => partYear(1000, 6, 1001), /contribution cannot be more than the salary/);
+});

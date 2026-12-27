@@ -64,7 +64,8 @@ export function chartData(inputs, result, basis, analysis = {}) {
       dc: v(potTotal(b, 'dc')), house: Math.max(0, v(potTotal(b, 'house') + potTotal(b, 'ltm'))),
     };
     const t = table[i];
-    const netIncome = t.salary + t.bonus + t.db + t.statePension + t.annuity + t.dcWithdrawal + t.savingsDrawn - t.tax - t.ni;
+    // As the outgoings tile (all income, less tax, NI and contributions), plus what is drawn from pots.
+    const netIncome = t.salary + t.bonus + t.db + t.statePension + t.annuity + t.interest + t.dcPlanned + t.dcShortfall + t.savingsDrawn - t.contributions - t.tax - t.ni;
     return { x: xOf(r.month + 1), taxYear: r.taxYear, layers, total: Object.values(layers).reduce((s, n) => s + n, 0), netIncome, outgoings: t.outgoings + t.datedItems, unfunded: t.unfunded };
   });
 

@@ -1,6 +1,6 @@
-# UK Retirement Model
+# England Retirement Model
 
-A pre-retirement planner for England, Wales and Northern Ireland, for one person or a couple. It runs entirely in the browser; nothing entered is sent anywhere. It is not financial advice.
+A pre-retirement planner for **England** (not UK-wide: Scottish tax rates are omitted), for one person or a couple. It runs entirely in the browser; nothing entered is sent anywhere. It is not financial advice.
 
 **Use it:** https://sgtbilko.github.io/UK-Pension-Modeller/ (or open `dist/index.html`).
 

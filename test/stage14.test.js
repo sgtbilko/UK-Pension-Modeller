@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { resolve } from '../src/schema/validate.js';
 import { run } from '../src/engine/run.js';
-import { yearTable, COLUMNS } from '../src/output/table.js';
+import { yearTable, columnsFor } from '../src/output/table.js';
 import { annualCsv, monthlyCsv, csvField, PERSON_MEASURES } from '../src/output/csv.js';
 import { ymOf } from '../src/core/clock.js';
 
@@ -43,11 +43,12 @@ test('csvField: quotes commas, quotes and breaks; defuses formulas; numbers plai
   assert.equal(csvField(null), '');
 });
 
-test('annual CSV: the 22 on-screen columns and labels, one row per tax year, whole pounds, same as the table', () => {
+test('annual CSV: the on-screen columns and labels, one row per tax year, whole pounds, same as the table', () => {
   const { result } = modelOf(fixture('couple.json'));
   for (const basis of ['today', 'actual']) {
     const rows = parseCsv(annualCsv(result.monthly, basis)).filter((r) => r.length > 1);
     const table = yearTable(result.monthly, basis);
+    const COLUMNS = columnsFor(['you', 'spouse']);
     assert.deepEqual(rows[0], COLUMNS.map((c) => c.label));
     assert.equal(rows.length, table.length + 1);
     table.forEach((t, i) => COLUMNS.forEach((c, j) => {
@@ -204,9 +205,9 @@ test('page: both CSV buttons are live and download the file in the chosen basis'
   const text = await new Promise((res) => { const fr = new dom.window.FileReader(); fr.onload = () => res(fr.result); fr.readAsText(downloads[1]); });
   assert.ok(text.startsWith('Month,Tax year'));
   assert.equal(downloads[1].size, Buffer.byteLength(store.csvText('monthly')) + 3, 'a UTF-8 byte order mark is added for spreadsheets');
-  assert.equal(store.csvFileName('annual', new Date(2026, 11, 20)), 'uk-retirement-model-annual-todays-money-2026-12-20.csv');
+  assert.equal(store.csvFileName('annual', new Date(2026, 11, 20)), 'england-retirement-model-annual-todays-money-2026-12-20.csv');
   store.setBasis('actual');
-  assert.equal(store.csvFileName('monthly', new Date(2026, 11, 20)), 'uk-retirement-model-monthly-actual-values-2026-12-20.csv');
+  assert.equal(store.csvFileName('monthly', new Date(2026, 11, 20)), 'england-retirement-model-monthly-actual-values-2026-12-20.csv');
   const before = store.csvText('annual');
   store.setBasis('today');
   assert.notEqual(store.csvText('annual'), before, 'the display switch changes the CSV');

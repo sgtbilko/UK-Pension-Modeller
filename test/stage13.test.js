@@ -34,7 +34,7 @@ test('save file: format, version, metadata, flags and default version ids; spous
   await st.set('household', 'rates.cash', 0.01);
   await st.set('household', 'includeSpouse', false);
   const f = parse(st.settingsText(NOW));
-  assert.equal(f.format, FORMAT); assert.equal(f.formatVersion, FORMAT_VERSION); assert.equal(f.app, 'UK Retirement Model');
+  assert.equal(f.format, FORMAT); assert.equal(f.formatVersion, FORMAT_VERSION); assert.equal(f.app, 'England Retirement Model');
   assert.match(f.savedAt, /^2026-12-19T/); assert.match(f.defaultsAsOf, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(f.values['household.rates.cash'], { value: 0.01, overridden: true, dv: '2026-12-11' });
   assert.equal(f.values['household.rates.inflation'].overridden, false);
@@ -45,7 +45,7 @@ test('save file: format, version, metadata, flags and default version ids; spous
   assert.deepEqual(spouse.dob, { y: 1980, m: 3, d: 10 });
   assert.equal(f.values['spouse.savings.cashIsa'].value, 10000);
   assert.match(st.settingsText(NOW), /\n {2}"format"/, 'pretty printed');
-  assert.match(st.settingsFileName(NOW), /^uk-retirement-model-settings-2026-12-19\.json$/);
+  assert.match(st.settingsFileName(NOW), /^england-retirement-model-settings-2026-12-19\.json$/);
 });
 
 test('round trip: every input, dated item, assumption flag, what-if and display setting restored; results identical', async () => {
@@ -284,7 +284,7 @@ test('page: Save and Load buttons are live; saving shows the personal-details no
   assert.ok(doc.querySelector('[data-load-input]'));
   await store.loadExample();
   save.click(); await wait();
-  assert.match(doc.querySelector('.notices').textContent, /uk-retirement-model-settings-\d{4}-\d{2}-\d{2}\.json/);
+  assert.match(doc.querySelector('.notices').textContent, /england-retirement-model-settings-\d{4}-\d{2}-\d{2}\.json/);
   assert.match(doc.querySelector('.notices').textContent, /personal financial details, including dates of birth/);
   doc.querySelector('.notices button').click(); await wait();
   assert.equal(doc.querySelector('.notices').children.length, 0);

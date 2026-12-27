@@ -79,7 +79,7 @@ function work(p, state, ctx, post) {
     const niOnSacrifice = excess(s.ytd.sacrificed + sacrificed) - excess(s.ytd.sacrificed);
     post('ext:income', CASH_ACCOUNT, paid, 'income.bonus', p.id);
     post('ext:income', dc, sacrificed, 'contrib.sacrifice', p.id);
-    addIncome(s, { nonSavings: paid, niPay: paid + niOnSacrifice, oneOff: true });
+    addIncome(s, { nonSavings: paid, niPay: paid + niOnSacrifice });
     s.ytd.sacrificed += sacrificed;
     s.ytd.contributions += sacrificed;
   }
@@ -103,7 +103,6 @@ function inherited(state, ctx, post) {
   post('ext:income', CASH_ACCOUNT, annuity, 'income.annuity', survivor);
   const taxable = db + (taxFree ? 0 : annuity);
   addIncome(s, { nonSavings: taxable });
-  s.ytd.pensionIncome += taxable;
 }
 
 /** DB and State Pension: taxable, no NI (spec 4.2). */
@@ -116,7 +115,6 @@ function pensions(p, state, ctx, post) {
   const annuity = annuityIn(p, s, ctx, state.month);
   post('ext:income', CASH_ACCOUNT, annuity, 'income.annuity', p.id);
   addIncome(s, { nonSavings: db + sp + annuity });
-  s.ytd.pensionIncome += db + sp + annuity; // kept apart for the first-year estimate
 }
 
 export function income(state, ctx) {
