@@ -32,7 +32,7 @@ const person = (id, dob, extra = {}) => ({ id, dob, sex: id === 'you' ? 'male' :
 function house({ you = {}, spouse = {}, start = { y: 2027, m: 4 }, ...household } = {}) {
   const two = spouse !== null;
   return resolve({
-    household: { startMonth: start, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(0),
+    household: { startMonth: start, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(0),
       includeSpouse: two, ...household },
     people: [person('you', YOU_DOB, you), ...(two ? [person('spouse', SPOUSE_DOB, spouse)] : [])],
   });
@@ -52,7 +52,7 @@ test('regression: the spouse switched off is the single-person model, and the sp
   const base = { you: { savings: { taxable: 30000, cashIsa: 20000 }, dc: { pot: 100000 }, work: { salary: 40000 } } };
   const off = run(house({ ...base, spouse: null, outgoingsTable: table(30000) }));
   const ignored = resolve({
-    household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(30000), includeSpouse: false },
+    household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(30000), includeSpouse: false },
     people: [person('you', YOU_DOB, base.you), person('spouse', SPOUSE_DOB, { savings: { taxable: 99999 }, work: { salary: 80000 } })],
   });
   assert.equal(ignored.people.length, 1);
@@ -65,7 +65,7 @@ test('regression: an empty spouse born the same day gives the same household tot
   const rates = { ...ZERO, cash: 0.01, sharesIsa: 0.03, pension: 0.03 };
   const one = run(house({ you, spouse: null, rates, outgoingsTable: table(38000) }));
   const two = run(resolve({
-    household: { startMonth: { y: 2027, m: 4 }, rates, reserve: { mode: 'off' }, outgoingsTable: table(38000), includeSpouse: true },
+    household: { startMonth: { y: 2027, m: 4 }, rates, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(38000), includeSpouse: true },
     people: [person('you', YOU_DOB, you), person('spouse', YOU_DOB, { work: { salary: 0 } })],
   }));
   assert.equal(two.monthly.length, one.monthly.length);
@@ -134,7 +134,7 @@ test('surplus routing in the engine: a pre-start ISA figure per person applies i
 
 test('lump sum routing: Spouse\'s lump sum can enter You\'s ISAs, and no ISA gets more than its allowance', () => {
   const taken = run(resolve({
-    household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(0), includeSpouse: true,
+    household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(0), includeSpouse: true,
       strategy: { drawdown: 'savingsFirst' } },
     people: [person('you', YOU_DOB), person('spouse', { y: 1965, m: 5, d: 10 }, { dc: { pot: 400000, takeLumpSum: true }, work: { retireAge: 62 } })],
   }));
@@ -193,7 +193,7 @@ test('shortfall, DC tier: only a person past their access date draws; both draw 
   assert.ok(m.some((p) => p.type === 'tax.income' && p.owner === 'you') || taxPaid >= 0);
   // Spouse before access (born 2000-ish): supplies nothing.
   const early = resolve({
-    household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(36000), includeSpouse: true,
+    household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(36000), includeSpouse: true,
       strategy: { drawdown: 'savingsFirst' } },
     people: [person('you', { y: 1966, m: 1, d: 5 }, { dc: { pot: 200000 }, work: { retireAge: 62 } }), person('spouse', { y: 1985, m: 1, d: 5 }, { dc: { pot: 200000 } })],
   });
@@ -221,7 +221,7 @@ test('the cash reserve counts both people\'s taxable savings and cash ISAs, shar
 
 test('outgoings column follows the younger person (40s until Spouse reaches 50 in March 2030)', () => {
   const inputs = resolve({
-    household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, includeSpouse: true,
+    household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, includeSpouse: true,
       outgoingsTable: table((d) => ({ '40s': 12000, '50s': 24000 })[d] ?? 0) },
     people: [person('you', YOU_DOB), person('spouse', SPOUSE_DOB)],
   });
@@ -241,16 +241,14 @@ test('horizon: with end age 100 the projection ends when the younger person reac
   assert.equal(last.ages.you.years, 63);
 });
 
-test('equity release uses the younger person: age trigger, and nothing before 55', () => {
-  const sale = (extra) => run(house({ you: { dob: { y: 1962, m: 1, d: 10 }, work: { retireAge: 66 } }, spouse: { dob: { y: 1970, m: 1, d: 10 }, work: { retireAge: 58 } }, endAge: 64,
-    house: { value: 500000 }, equityRelease: { enabled: true, mode: 'sale', trigger: 'age', ...extra } }));
-  const res = sale({ triggerAge: 60 }); // You is 65 already; Spouse reaches 60 in January 2030
-  const sold = res.monthly.find((r) => r.balances['household:house'] < 1);
-  assert.equal(sold.month, monthAtAge({ y: 1970, m: 1, d: 10 }, 60));
+test('downsize uses the younger person: age trigger, and nothing before 55', () => {
+  const go = (er) => run(house({ you: { dob: { y: 1962, m: 1, d: 10 }, work: { retireAge: 66 } }, spouse: { dob: { y: 1970, m: 1, d: 10 }, work: { retireAge: 58 } }, endAge: 64,
+    house: { value: 500000 }, equityRelease: er }));
+  const at = go({ downsize: true, downsizeTrigger: 'age', downsizeAge: 60 }); // You is 65 already; Spouse reaches 60 in January 2030
+  assert.equal(at.monthly.find((r) => r.flows['property.release']).month, monthAtAge({ y: 1970, m: 1, d: 10 }, 60));
   const auto = run(house({ you: { dob: { y: 1962, m: 1, d: 10 }, work: { retireAge: 66 } }, spouse: { dob: { y: 1975, m: 1, d: 10 } }, endAge: 60,
-    house: { value: 500000 }, outgoingsTable: table(60000), equityRelease: { enabled: true, mode: 'sale', trigger: 'auto' } }));
-  const first = auto.monthly.find((r) => r.balances['household:house'] < 1);
-  assert.ok(first.month >= monthAtAge({ y: 1975, m: 1, d: 10 }, 55));
+    house: { value: 500000 }, outgoingsTable: table(60000), equityRelease: { downsize: true, downsizeTrigger: 'auto' } }));
+  assert.ok(auto.monthly.find((r) => r.flows['property.release']).month >= monthAtAge({ y: 1975, m: 1, d: 10 }, 55));
 });
 
 test('markers: funds exhausted only when both people\'s pots are empty and no release remains', () => {
@@ -273,7 +271,7 @@ test('identical people with doubled outgoings give twice the pots and tax, and t
   const rates = { ...ZERO, inflation: 0.02, cash: 0.02, sharesIsa: 0.04, pension: 0.04, salaryGrowth: 0.03 };
   const one = run(house({ you: p, spouse: null, rates, outgoingsTable: table(40000), endAge: 95 }));
   const two = run(resolve({
-    household: { startMonth: { y: 2027, m: 4 }, rates, reserve: { mode: 'off' }, outgoingsTable: table(80000), includeSpouse: true, endAge: 95 },
+    household: { startMonth: { y: 2027, m: 4 }, rates, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(80000), includeSpouse: true, endAge: 95 },
     people: [person('you', YOU_DOB, p), person('spouse', YOU_DOB, p)],
   }));
   assert.ok(one.markers.fundsExhausted !== null);

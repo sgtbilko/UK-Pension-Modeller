@@ -62,11 +62,11 @@ test('round trip: every input, dated item, assumption flag, what-if and display 
   const r = a.state.raw;
   assert.equal(r.household.rates.pension, 0.04); assert.equal(r.household.outgoingsTable['70-74'].holidays, 3000);
   assert.equal(r.household.reserve.mode, 'months'); assert.equal(r.people[0].allowances.annual, 50000);
-  assert.equal(r.people[1].db.amount, 8000); assert.equal(r.household.equityRelease.enabled, true);
+  assert.equal(r.people[1].db.amount, 8000); assert.equal(r.household.equityRelease.lifetimeMortgage, true);
   assert.equal(r.household.datedItems[0].name, 'New car');
   const rep = a.state.loadReport;
   assert.equal(rep.rejected.length, 0); assert.equal(rep.ignored.length, 0); assert.equal(rep.defaulted.length, 0); assert.equal(rep.newer, 0);
-  assert.equal(rep.overridden, 24 - 0);
+  assert.equal(rep.overridden, 26);
   assert.ok(!a.state.touched.size);
 });
 

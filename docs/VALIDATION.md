@@ -11,7 +11,7 @@ Version 0.3, 26 December 2026. This pack checks the model against figures that c
 
 Some cases also show warnings the table does not mention (V05 shows an income gap and a cash gap, because the pension is still locked in its first two months). These are expected.
 
-All cases start in April 2027, use one person born on 15 June 1970 unless stated, and set every growth and inflation rate to 0% unless stated, so **today's money and actual values are the same**. Spending is a single yearly figure on the Household Bills line. The same figures are asserted automatically by `test/validation.test.js`.
+All cases have the home and care plan and the downsize switched off (V14 switches the downsize on). All cases start in April 2027, use one person born on 15 June 1970 unless stated, and set every growth and inflation rate to 0% unless stated, so **today's money and actual values are the same**. Spending is a single yearly figure on the Household Bills line. The same figures are asserted automatically by `test/validation.test.js`.
 
 `node validation/build-cases.mjs` rebuilds the files.
 

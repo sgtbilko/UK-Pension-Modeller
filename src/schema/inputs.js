@@ -1,5 +1,5 @@
 // src/schema/inputs.js — the input schema: field rules (spec 3.0 to 3.2, 4.16, 6).
-// Version 0.5, 14 December 2026 (stage 6: outgoings bands and residential line).
+// Version 0.6, 28 December 2026 (stage 21: home and care plan; care and residential lines removed). Earlier: v0.5 (stage 6).
 // Every input is defined once here. Forms, validation, the Assumptions panel, the save file and
 // migrations are all derived from it. Rates and percentages are held as fractions (0.025 = 2.5%).
 // This file holds the field RULES only. Default values, their sources, as-of dates and default version
@@ -97,8 +97,6 @@ export const CATEGORIES = [
   { id: 'holidays', name: 'Holidays' },
   { id: 'car', name: 'Car & Travel' },
   { id: 'extras', name: 'Extras' },
-  { id: 'care', name: 'Care costs' },
-  { id: 'residential', name: 'Residential costs' },
 ];
 
 export const HOUSEHOLD_FIELDS = [
@@ -109,13 +107,33 @@ export const HOUSEHOLD_FIELDS = [
   H('iht.descendants', 'bool'),    // children or grandchildren inherit (spec 4.18)
   H('iht.otherAssets', 'money'),   // today's money, used only for inheritance tax
   H('gifts', 'list'),
-  H('equityRelease.enabled', 'bool'),
-  H('equityRelease.mode', 'enum', { values: ['ltm', 'downsize', 'sale'] }),
-  H('equityRelease.trigger', 'enum', { values: ['age', 'auto'] }),
-  H('equityRelease.triggerAge', 'age', { min: 55, max: 130 }), // younger person; none before 55
+  // Downsize and lifetime mortgage are separate options, each with its own trigger (spec 4.20; owner, 28 December 2026).
+  H('equityRelease.downsize', 'bool'),
+  H('equityRelease.downsizeTrigger', 'enum', { values: ['age', 'auto'] }),
+  H('equityRelease.downsizeAge', 'age', { min: 55, max: 130 }), // younger person; none before 55
   H('equityRelease.downsizePct', 'fraction'),
+  H('equityRelease.lifetimeMortgage', 'bool'),
+  H('equityRelease.ltmTrigger', 'enum', { values: ['age', 'auto'] }),
+  H('equityRelease.ltmAge', 'age', { min: 55, max: 130 }),
   H('equityRelease.movingCosts.fixed', 'money'),
   H('equityRelease.movingCosts.pct', 'fraction'),
+
+  // Home and care plan (spec 4.20). Costs are a year, today's money; 'second' is the increase for a second person.
+  H('care.enabled', 'bool'),
+  H('care.move', 'enum', { values: ['separate', 'together'] }),
+  H('care.careAge', 'age', { min: 0, max: 130 }),
+  H('care.moveAge', 'age', { min: 0, max: 130 }),
+  H('care.nursingAge', 'age', { min: 0, max: 130 }),
+  H('care.homeCare', 'money'),
+  H('care.homeCareSecond', 'number'),
+  H('care.retirementHome', 'money'),
+  H('care.retirementHomeSecond', 'number'),
+  H('care.nursing', 'money'),
+  H('care.nursingSecond', 'number'),
+  H('care.growth', 'rate'),                 // above inflation
+  H('care.saleMonths', 'count'),            // from leaving home to the sale
+  H('care.emptyBills', 'fraction'),         // share of household bills while the empty house is unsold
+  ...['oneMoved', 'allMoved'].flatMap((k) => CATEGORIES.map((c) => H(`care.${k}.${c.id}`, 'fraction'))),
 
   H('rates.inflation', 'rate'),
   H('rates.salaryGrowth', 'rate'),

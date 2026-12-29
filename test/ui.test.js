@@ -24,8 +24,8 @@ test('display: formats and basis', () => {
 });
 
 test('table: income tax by person; actual basis equals the annual roll-up; withdrawals split adds up', () => {
-  assert.equal(columnsFor(['you']).length, 25);
-  assert.equal(columnsFor(['you', 'spouse']).length, 26);
+  assert.equal(columnsFor(['you']).length, 26);
+  assert.equal(columnsFor(['you', 'spouse']).length, 27);
   assert.deepEqual(columnsFor(['you', 'spouse']).filter((c) => c.label.startsWith('Income tax')).map((c) => c.label), ['Income tax (You)', 'Income tax (Spouse)']);
   const inputs = couple(), res = run(inputs);
   const rows = yearTable(res.monthly, 'actual'), ann = annualRows(res.monthly);
@@ -82,7 +82,7 @@ test('page: blank start lists what is missing; example shows results; spouse swi
   assert.equal(store.state.status, 'done');
   assert.match(root.textContent, /Funds last to the (last death|model end)|Exhausted \w+ \d{4}/);
   assert.equal(root.querySelectorAll('tbody tr').length > 40, true);
-  assert.equal(root.querySelectorAll('thead th').length, 26);
+  assert.equal(root.querySelectorAll('thead th').length, 27);
   assert.match(root.textContent, /Results assume both alive/);
   const todayText = root.querySelector('.tile-value').textContent;
 
@@ -176,6 +176,8 @@ test('chart data: layers add up to the table, markers in order, band only when a
 test('page (stage 10): chart, key, tabs, band tick box, tiles and facts', async () => {
   const { root, store } = await page();
   await store.loadExample();
+  await store.set('household', 'care.enabled', false); await store.set('household', 'equityRelease.downsize', false); // the home and care plan is tested in stage 21
+  for (const band of ['80-84', '85-89', '90-94', '95-99', '100+']) for (const [line, v] of Object.entries({ bills: 0, holidays: 0, car: 0, extras: 80000 })) await store.set('household', `outgoingsTable.${band}.${line}`, v);
   store.setScreen('results');
   assert.ok(root.querySelector('svg.chart path'));
   assert.ok(root.querySelector('ul.key').textContent.includes('DC pots'));

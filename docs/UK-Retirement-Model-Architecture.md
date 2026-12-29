@@ -31,7 +31,7 @@ src/
                      db.js, dc.js, annuity.js, equityRelease.js
   strategy/      L4  drawdown.js, funding.js, routing.js
   solver/        L4  bisect.js
-  engine/        L5  phases/*.js, step.js, run.js, horizon.js, events.js, release.js, death.js
+  engine/        L5  phases/*.js, step.js, run.js, horizon.js, events.js, care.js, release.js, death.js
   analysis/      L6  whatif.js (band, market fall, goal-seek), survival.js, death.js (death runs), iht.js
   output/        L6  annual.js (used by the command line and tests), table.js, bands.js, chart.js,
                      csv.js, headline.js, incomeGap.js, display.js
@@ -176,7 +176,7 @@ Result {
 | # | Phase | Does | Spec |
 |---|---|---|---|
 | 1 | `startOfMonth` | Tax year rollover in April (reset ytd and ISA use, set uprating reference months) | 4.14, 4.8 |
-| 2 | `events` | Runs each handler in `engine/events.js` for each person: `retirement`, `dcAccess` (lump sum, annuity purchase), `dbStart`, `statePensionStart` (status only: the income phase pays), and `equitySale` (an age-triggered downsize or full sale, once, on the younger person's age, never before 55) | 4.5–4.10 |
+| 2 | `events` | Runs each handler in `engine/events.js` for each person: `retirement`, `dcAccess` (lump sum, annuity purchase), `dbStart`, `statePensionStart` (status only: the income phase pays), and `moveOut` (to the retirement home). Then the house events in `engine/release.js`: sale, age-triggered downsize and mortgage (4.20) | 4.5–4.10 |
 | 3 | `income` | Salary, bonus, DB, State Pension (from the start months in `ctx.pensions`), annuity (taxed, counted in `ytd.pensionIncome`), interest; employee and employer contributions. Exports `pensionsToCome` for the allowance fill | 4.3, 4.4, 4.7, 4.9, 4.12 |
 | 4 | `plannedDrawdown` | Calls the drawdown strategy (allowance fill) each month, passing the income so far, the first-year "so far" figures and the pension income still to come | 4.5a |
 | 5 | `tax` | PAYE-style provisional income tax (with the first-year estimate, which leaves pensions unscaled) and monthly NI per person. NI stops from the month containing the person's State Pension age (`rules/statePension`) | 4.2 |
@@ -202,7 +202,7 @@ Result {
 | Drawdown strategy | `strategy/drawdown.js` | fillPersonalAllowance, savingsFirst | Fill basic-rate band; inheritance-tax-aware order |
 | Funding order and sharing | `strategy/funding.js` + registry tiers | Five tiers, pro rata within a tier | Tax-aware sharing between spouses |
 | Surplus routing | `strategy/routing.js` + registry order | Household rule (4.13) | Route to the lower-taxed spouse |
-| Event handlers | `engine/events.js` | Death, retirement, DC access, DB, State Pension, NI stop, equity release | Partial retirement |
+| Event handlers | `engine/events.js` | Death, retirement, DC access, DB, State Pension, NI stop, move to the retirement home | Partial retirement |
 | Horizon | `engine/horizon.js` | Younger person's end age (the survivor's in a death run) | Per-person end ages |
 | Rules by tax year | `config/rules.js` + `core/ruleSets.js` | 2026/27 onward, freeze then index | Future Budgets; a Scottish rule set |
 | Input defaults | `config/defaults.js` | One entry per optional input; statutory ones read from `rules.js` | Refresh-from-source option (spec 11) |

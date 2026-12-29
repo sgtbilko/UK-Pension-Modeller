@@ -82,7 +82,7 @@ export function buildOutgoings(store) {
     tableHolder,
     pinNote,
     shareNote,
-    h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. A full sale changes nothing in this table: Residential costs, a line like any other, stands for renting or residential care. A care home is Residential costs plus Care costs. Dated items below are added on top. One table serves the whole household.'));
+    h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. Care and retirement home costs are not in this table. Dated items below are added on top. One table serves the whole household.'));
 
   // ---- Dated spending items ----
   const datedBox = h('section', { class: 'box' });
@@ -128,11 +128,11 @@ export function buildOutgoings(store) {
         startField, endField, lab('Inflation-linked', `${pre}-infl`, infl), h('div', { class: 'field end' }, del));
     });
     itemsUpdate = (st) => updaters.forEach((u) => u(st));
-    return rows.length ? rows : [h('p', { class: 'tile-note' }, 'No dated items yet. Examples: a mortgage payment until March 2031, a new car in 2030, or a care event of £60,000 a year for three years.')];
+    return rows.length ? rows : [h('p', { class: 'tile-note' }, 'No dated items yet. Examples: a mortgage payment until March 2031, a new car in 2030, or help with a grandchild\'s costs for three years.')];
   }
   datedBox.append(
     h('div', { class: 'row between' }, h('div', {}, h('h2', {}, 'Dated spending items'),
-      h('p', { class: 'tile-note' }, 'One-off or time-limited costs for the household, added on top of the table. A full sale does not change them.'),
+      h('p', { class: 'tile-note' }, 'One-off or time-limited costs for the household, added on top of the table. A move to a retirement home does not change them.'),
       h('p', { class: 'tile-note' }, 'Enter every amount in today\'s money. An inflation-linked item is scaled up with inflation to the month it is paid, as the table above is. An item that is not inflation-linked is paid as exactly the cash amount entered.')),
       h('button', { class: 'btn primary', type: 'button', onclick: () => store.addDatedItem() }, 'Add item')),
     listHolder);

@@ -66,11 +66,9 @@ test('minimal inputs resolve with the spec defaults', () => {
   assert.deepEqual(h.rates, { inflation: 0.025, salaryGrowth: 0.03, cash: 0.035, sharesIsa: 0.05, pension: 0.05, house: 0.025, ltm: 0.07 });
   const total = (dec) => Object.values(h.outgoingsTable[dec]).reduce((a, b) => a + b, 0);
   for (const dec of ['20s', '50s', '70-74', '75-79']) assert.equal(total(dec), 40000, dec);
-  for (const dec of ['80-84', '95-99', '100+']) assert.equal(total(dec), 85000, dec);
-  assert.equal(h.outgoingsTable['80-84'].care, 15000);
-  assert.equal(h.outgoingsTable['80-84'].residential, 60000);
-  assert.equal(h.outgoingsTable['80-84'].bills, 0);
-  assert.equal(h.equityRelease.mode, 'ltm');
+  for (const dec of ['80-84', '95-99', '100+']) assert.equal(total(dec), 40000, dec); // the same as the 70s (spec 4.20)
+  assert.equal(h.equityRelease.downsize, true); assert.equal(h.equityRelease.downsizeAge, 65); assert.equal(h.equityRelease.lifetimeMortgage, false);
+  assert.equal(h.care.enabled, true); assert.equal(h.care.moveAge, 80);
   assert.equal(h.display, undefined);
   assert.equal(you.work.retireAge, 55);
   assert.equal(you.work.bonusToPension, 0); // all to savings
@@ -100,9 +98,9 @@ test('bad values are rejected one by one', () => {
   delete raw.people[0].isaUsedThisYear;
   raw.household.rates = { inflation: -1.5 };
   raw.household.outgoingsTable = { '60s': { food: -1 } };
-  raw.household.equityRelease = { triggerAge: 50 };
+  raw.household.equityRelease = { downsizeAge: 50 };
   assert.deepEqual(paths(validate(raw)).sort(), [
-    'household.equityRelease.triggerAge', 'household.outgoingsTable.60s.food', 'household.rates.inflation',
+    'household.equityRelease.downsizeAge', 'household.outgoingsTable.60s.food', 'household.rates.inflation',
     'you.dob', 'you.isaUsedThisYear', 'you.savings.taxable', 'you.sex', 'you.work.bonusToPension',
   ]);
 });

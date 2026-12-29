@@ -10,6 +10,7 @@ import { initialState } from '../model/state.js';
 import { dbFactor, dbIndex, dbPayStart } from '../rules/db.js';
 import { statePensionMonth } from '../rules/statePension.js';
 import { horizon } from './horizon.js';
+import { carePlan } from './care.js';
 import { monthAtAge } from '../core/clock.js';
 import { TAX_FREE_DEATH_AGE } from './death.js';
 import { step } from './step.js';
@@ -59,6 +60,7 @@ export function buildContext(inputs, { mode = 'detail', overlays = {} } = {}) {
   const index = { price: makeIndex(h.startMonth, series.inflation), earnings: makeIndex(h.startMonth, series.salaryGrowth) };
   return {
     inputs, horizon: h, series, index, death,
+    care: carePlan(inputs),
     rules: makeRules(config, index.price),
     tables: config.tables,
     accounts: makeRegistry(inputs.people),

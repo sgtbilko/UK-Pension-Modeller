@@ -32,19 +32,18 @@ test('display: in today\'s money a monthly outgoings total is unchanged across a
   assert.ok(band.at(-1).flows['spend.outgoings'] > band[0].flows['spend.outgoings'] * 1.2, 'actual values rise with prices');
 });
 
-test('defaults: monthly outgoings rise from about £3,333 to about £7,083 (today\'s money) at the 80th birthday', () => {
-  const res = run(resolve({ household: { startMonth: { y: 2027, m: 1 }, reserve: { mode: 'off' } },
+test('defaults: with care off the table gives about £3,333 a month (today\'s money) both sides of the 80th birthday (spec 4.20)', () => {
+  const res = run(resolve({ household: { startMonth: { y: 2027, m: 1 }, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false } },
     people: [person({ savings: { taxable: 5e6 } })] }));
   const t = (y, m) => { const r = res.monthly[M(y, m) - res.horizon.startMonth]; return inBasis(r.flows['spend.outgoings'], r.priceIndex, 'today'); };
   near(t(2056, 5), 40000 / 12, 0.01); // 79 years 11 months
-  near(t(2056, 6), 85000 / 12, 0.01); // the month containing the 80th birthday
-  assert.ok(t(2056, 6) > 7083 && t(2056, 6) < 7084);
+  near(t(2056, 6), 40000 / 12, 0.01); // the month containing the 80th birthday
 });
 
 test('spec 4.10 correction (v0.17): turning on a lifetime mortgage can only delay, never bring forward, funds exhausted', () => {
-  const base = (er) => run(resolve({ household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(30000),
-    house: { value: 400000 }, equityRelease: er }, people: [person({ dob: { y: 1962, m: 6, d: 15 }, savings: { taxable: 60000 }, work: { retireAge: 70 } })] }));
-  const off = base(undefined), on = base({ enabled: true, mode: 'ltm', trigger: 'auto' });
+  const base = (er) => run(resolve({ household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, outgoingsTable: table(30000),
+    house: { value: 400000 }, equityRelease: { downsize: false, ...er } }, people: [person({ dob: { y: 1962, m: 6, d: 15 }, savings: { taxable: 60000 }, work: { retireAge: 70 } })] }));
+  const off = base(undefined), on = base({ lifetimeMortgage: true, ltmTrigger: 'auto' });
   assert.ok(off.markers.fundsExhausted !== null, 'without the facility the funds run out');
   assert.ok(on.markers.fundsExhausted === null || on.markers.fundsExhausted >= off.markers.fundsExhausted);
   assert.ok(on.markers.fundsExhausted === null || on.markers.fundsExhausted > off.markers.fundsExhausted, 'and with it, later (or never)');

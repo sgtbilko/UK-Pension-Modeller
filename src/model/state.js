@@ -46,7 +46,7 @@ export function initialState(inputs) {
       ytd,
       now: emptyMonth(),
       lifetime: { lumpSumUsed: 0 },
-      status: { retired: false, dcAccessed: false, dbStarted: false, spStarted: false, niStopped: false, annuity: null },
+      status: { retired: false, dcAccessed: false, dbStarted: false, spStarted: false, niStopped: false, moved: false, annuity: null },
       refs: { db: null, sp: start },
     };
   }
@@ -58,7 +58,7 @@ export function initialState(inputs) {
     taxYear: taxYearLabel(start),
     persons,
     household: {
-      facility: null, downsized: false, sold: false,
+      facility: null, downsized: false, sold: false, emptySince: null,
       markers: { cashGap: null, fundsExhausted: null, reserveBreach: null },
       reserveBreachMonths: 0,
       unfunded: { nominal: 0, real: 0 },

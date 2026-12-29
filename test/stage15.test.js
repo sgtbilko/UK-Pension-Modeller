@@ -127,7 +127,7 @@ test('placement: every input field in the schema is on exactly one screen, and t
   assert.deepEqual(SCREENS.map((s) => s.label), ['About you', 'Income', 'Outgoings', 'Savings', 'Assumptions', 'Results']);
   const stray = [];
   for (const f of PERSON_FIELDS) if (!screenOf('you', f.path)) stray.push(`person ${f.path}`);
-  for (const f of HOUSEHOLD_FIELDS) if (!screenOf('household', f.path) && !NOT_ON_A_SCREEN.includes(f.path)) stray.push(`household ${f.path}`);
+  for (const f of HOUSEHOLD_FIELDS) if (!screenOf('household', f.path) && !NOT_ON_A_SCREEN.some((p) => (p.endsWith('.') ? f.path.startsWith(p) : p === f.path))) stray.push(`household ${f.path}`);
   assert.deepEqual(stray, []);
   // the agreed placements
   const at = (scope, path) => screenOf(scope, path);
@@ -135,7 +135,7 @@ test('placement: every input field in the schema is on exactly one screen, and t
   assert.equal(at('you', 'dc.pot'), 'savings'); assert.equal(at('household', 'house.value'), 'savings'); assert.equal(at('you', 'db.amount'), 'savings');
   assert.equal(at('you', 'statePension.amount'), 'assumptions'); assert.equal(at('you', 'soFar.taxPaid'), 'income'); assert.equal(at('you', 'soFar.income'), 'income');
   assert.equal(at('you', 'dc.method'), 'assumptions'); assert.equal(at('household', 'strategy.drawdown'), 'assumptions');
-  assert.equal(at('household', 'reserve.mode'), 'assumptions'); assert.equal(at('household', 'equityRelease.mode'), 'assumptions');
+  assert.equal(at('household', 'reserve.mode'), 'assumptions'); assert.equal(at('household', 'equityRelease.downsize'), 'assumptions');
   assert.equal(at('household', 'includeSpouse'), 'about'); assert.equal(at('household', 'startMonth'), 'assumptions'); assert.equal(at('household', 'endAge'), 'assumptions');
   assert.equal(at('household', 'outgoingsTable.70-74.bills'), 'outgoings'); assert.equal(at('household', 'datedItems'), 'outgoings');
 });

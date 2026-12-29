@@ -6,7 +6,7 @@
 export const POSTING_TYPES = new Set([
   'income.salary', 'income.bonus', 'income.db', 'income.sp', 'income.annuity', 'income.interest',
   'contrib.employee', 'contrib.employer', 'contrib.sacrifice', 'tax.income', 'tax.ni', 'tax.trueup',
-  'spend.outgoings', 'spend.dated', 'spend.residential', 'route.surplus', 'fund.withdraw',
+  'spend.outgoings', 'spend.dated', 'spend.residential', 'spend.care', 'ltm.repay', 'route.surplus', 'fund.withdraw',
   'dc.planned', 'dc.lumpSum', 'dc.annuityPurchase', 'isa.topup', 'growth', 'ltm.draw', 'ltm.interest',
   'property.release', 'property.costs', 'unfunded', 'death.transfer', 'death.inService',
 ]);

@@ -1,14 +1,18 @@
 # STATUS — England Retirement Model build
 
-Updated 27 December 2026. Spec v1.28 (app built to v1.27). Earlier stage notes are in `CHANGELOG.md`.
+Updated 29 December 2026. Spec v1.29. This is the `stage-21` branch; `main` and the published app are at v1.27. Earlier stage notes are in `CHANGELOG.md`.
 
 ## Current state
-**Stages 0 to 20 are built and published.** `node --test`: **324 tests, 324 pass**. Stages 21 and 22 (home and care plan, spec 4.20) are specified and not built.
+**Stages 0 to 20 are built and published. Stage 21 (home and care plan engine, spec 4.20) is built on the `stage-21` branch and not published** (owner: hold until stage 22). `node --test`: **335 tests, 335 pass**. The care settings have no screen until stage 22.
 
-**Stopped: waiting for the owner.** Ask design questions before starting any new work.
+**Stopped: waiting for the owner** to confirm before stage 22.
 
-## Open: questions for the owner
-None for stage 21. The stage 22 what-if sizes (spec section 9).
+## Open: questions for the owner (start of stage 22)
+1. Should sustainable spending, earliest retirement and the scenario tiles count unfunded months before the planned sale as failure? As built (owner: cash gap) only funds exhausted counts, so a plan can show "Retire now" or "More than 300%" with large shortfalls before the move.
+2. Should an older settings file with no downsize choice leave downsize off? As built it gets the new default (on, at 65), with an untouched 60% kept.
+3. The what-if sizes (spec section 9).
+
+Stage 21 readings to confirm are in spec 4.20.
 
 ## Held by the owner
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (review later).

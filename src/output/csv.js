@@ -81,9 +81,9 @@ export function monthlyCsv(inputs, monthly, basis, death = null) {
   const ids = inputs.people.map((p) => p.id);
   const items = inputs.household.datedItems ?? [];
   const head = ['Month', 'Tax year', 'Price index', ...ids.flatMap((id) => [`${personName(id)} age (years)`, `${personName(id)} age (months)`])];
-  head.push(...CATEGORIES.map((c) => `Outgoings: ${c.name}`), 'Outgoings total',
+  head.push(...CATEGORIES.map((c) => `Outgoings: ${c.name}`), 'Outgoings total', 'Care costs',
     ...items.map((it) => `Dated item: ${it.name ?? it.id}`), 'Dated items total',
-    'Surplus routed to savings', 'Property sale proceeds', 'Property moving costs', 'Lifetime mortgage drawn',
+    'Surplus routed to savings', 'Property sale proceeds', 'Property moving costs', 'Lifetime mortgage drawn', 'Lifetime mortgage repaid',
     'Lifetime mortgage interest', 'Unfunded shortfall', 'Lifetime mortgage balance owed', 'House value',
     'House and lifetime mortgage growth');
   head.push(...PERSON_MEASURES.map((m) => `Household ${m.label}`));
@@ -100,8 +100,8 @@ export function monthlyCsv(inputs, monthly, basis, death = null) {
     const cat = refs(r, 'spend.outgoings'), dated = refs(r, 'spend.dated');
     // Totals are the sums of the rounded columns beside them, so each group adds up exactly.
     const catCells = CATEGORIES.map((c) => k(cat[c.id] ?? 0)), itemCells = items.map((it) => k(dated[it.id] ?? 0));
-    cells.push(...catCells, pence(catCells.reduce((a, b) => a + b, 0)), ...itemCells, pence(itemCells.reduce((a, b) => a + b, 0)),
-      k(hh('route.surplus')), k(hh('property.release')), k(hh('property.costs')), k(hh('ltm.draw')),
+    cells.push(...catCells, pence(catCells.reduce((a, b) => a + b, 0)), k(hh('spend.care')), ...itemCells, pence(itemCells.reduce((a, b) => a + b, 0)),
+      k(hh('route.surplus')), k(hh('property.release')), k(hh('property.costs')), k(hh('ltm.draw')), k(hh('ltm.repay')),
       k(hh('ltm.interest')), k(hh('unfunded')),
       kb(-(r.balances['household:ltm'] ?? 0)), kb(r.balances['household:house'] ?? 0),
       k(r.flowsByOwner?.household?.growth ?? 0));

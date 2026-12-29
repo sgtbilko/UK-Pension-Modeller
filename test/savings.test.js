@@ -20,7 +20,7 @@ const table = (total) => Object.fromEntries(DECADES.map((d) => [d,
 
 function inputs({ savings, dc = 0, isaUsed = 0, dob = { y: 1976, m: 6, d: 15 }, work, ...household } = {}) {
   return resolve({
-    household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, ...household },
+    household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, ...household },
     people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: isaUsed, savings, dc: { pot: dc }, work, statePension: { amount: 0 } }],
   });
 }
@@ -147,7 +147,7 @@ test('invariant: closing = opening + growth + interest + pension − tax − spe
   for (const r of res.monthly) {
     const f = r.flows;
     total += (f.growth ?? 0) + (f['income.interest'] ?? 0) + (f['income.sp'] ?? 0) - (f['tax.income'] ?? 0)
-      - (f['spend.outgoings'] ?? 0) + (f.unfunded ?? 0);
+      - (f['spend.outgoings'] ?? 0) - (f['spend.care'] ?? 0) - (f['property.costs'] ?? 0) + (f.unfunded ?? 0);
     near(Object.values(r.balances).reduce((a, b) => a + b, 0), total);
     near(r.balances['household:cash'], 0);
   }
@@ -193,15 +193,16 @@ test('reserve: starting below it is a breach from month one, and other money is 
   near(bal(res.monthly[0], 'sharesIsa'), 30000 - 40000 / 12);
 });
 
-test('reserve in months of outgoings: table plus dated items; a full sale changes nothing', () => {
+test('reserve in months of outgoings: table plus annual dated items; care costs are left out (owner)', () => {
   const setting = { mode: 'months', amount: 50000, months: 6 };
-  const ctx = (datedItems) => ({ inputs: inputs({ datedItems }), index: { price: { at: () => 1 } } });
+  const ctx = (datedItems) => ({ inputs: inputs({ datedItems }), index: { price: { at: () => 1 } }, horizon: { startMonth: START },
+    care: { you: { care: START, move: START + 999, nursing: START + 999 } } });
   const item = { id: 'a', name: 'Care', type: 'annual', amount: 12000, startMonth: { y: 2027, m: 1 }, endMonth: { y: 2027, m: 12 } };
-  const total = (c, sold = false) => monthOutgoings({ month: START, household: { sold } }, c).total;
-  near(reserveAmount(setting, total(ctx([])), 1), 20000);
-  near(reserveAmount(setting, total(ctx([item])), 1), 26000);
-  near(reserveAmount(setting, total(ctx([])), 1), 20000);
-  near(reserveAmount(setting, total(ctx([item]), true), 1), 26000); // sold: the table still applies (owner, stage 6)
+  const state = { month: START, household: { sold: false }, persons: { you: { status: { moved: false } } } };
+  const regular = (c) => monthOutgoings(state, c).regular;
+  near(reserveAmount(setting, regular(ctx([])), 1), 20000);
+  near(reserveAmount(setting, regular(ctx([item])), 1), 26000);
+  assert.ok(monthOutgoings(state, ctx([])).total > regular(ctx([])) + 1000, 'care at home is spent but not measured');
 });
 
 test('reserve in months: a one-off item does not raise it (owner)', () => {

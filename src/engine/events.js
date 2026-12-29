@@ -1,4 +1,4 @@
-// src/engine/events.js — event handlers (architecture 4). Version 0.6, 21 December 2026 (stage 16: death, joint-life annuity). Earlier: v0.5 (stage 6).
+// src/engine/events.js — event handlers (architecture 4). Version 0.7, 28 December 2026 (stage 21: move to the retirement home; house events are in release.js). Earlier: v0.6, 21 December 2026 (stage 16: death, joint-life annuity). Earlier: v0.5 (stage 6).
 // Each handler is { name, due(person, state, ctx), apply(person, state, ctx) → Posting[] }.
 // `person` is the person's inputs.
 import { ageInMonth, monthAtAge } from '../core/clock.js';
@@ -8,7 +8,6 @@ import { routeHousehold, routeSurplus } from '../strategy/routing.js';
 import { aprilRef } from '../core/indices.js';
 import { living } from './death.js';
 import { annuityAnnual } from '../rules/annuity.js';
-import { doRelease, saleAgeReached, saleStillPossible } from './release.js';
 
 const retirement = {
   name: 'retirement',
@@ -54,12 +53,11 @@ const dcAccess = {
   },
 };
 
-/** Age-triggered downsize or full sale, once, for the household (the younger person's age, never before 55). */
-const equitySale = {
-  name: 'equitySale',
-  due: (p, state, ctx) => p.id === living(state, ctx.inputs.people)[0].id && ctx.inputs.household.equityRelease.trigger === 'age'
-    && saleStillPossible(state, ctx) && saleAgeReached(state, ctx),
-  apply: (p, state, ctx) => doRelease(state, ctx).postings,
+/** The move to the retirement home (spec 4.20): status only. */
+const moveOut = {
+  name: 'moveOut',
+  due: (p, state, ctx) => !!ctx.care && !state.persons[p.id].status.moved && state.month >= ctx.care[p.id].move,
+  apply: (p, state) => { state.persons[p.id].status.moved = true; return []; },
 };
 
 /** DB and State Pension start: status only. The payments are made by the income phase. */
@@ -113,4 +111,4 @@ export function deathEvent(state, ctx) {
   return postings;
 }
 
-export const EVENT_HANDLERS = [retirement, dcAccess, dbStart, statePensionStart, equitySale];
+export const EVENT_HANDLERS = [retirement, dcAccess, dbStart, statePensionStart, moveOut];

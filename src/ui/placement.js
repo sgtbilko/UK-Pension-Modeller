@@ -38,7 +38,8 @@ export const PLACEMENT = {
 };
 
 /** UI-only settings in the schema that are not input fields on any screen (the display switch is in the header). */
-export const NOT_ON_A_SCREEN = ['display.basis'];
+// The home and care settings get their section in stage 22.
+export const NOT_ON_A_SCREEN = ['display.basis', 'care.'];
 
 const matches = (list, path) => list.some((p) => (p.endsWith('.') ? path.startsWith(p) : path === p));
 

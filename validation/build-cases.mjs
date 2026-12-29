@@ -14,8 +14,9 @@ const person = (id, over = {}) => ({ id, dob: BORN, sex: id === 'you' ? 'male' :
   statePension: { amount: 0 }, ...over });
 
 function file(name, { household = {}, rates = {}, spend = 0, people }) {
-  const raw = { household: { startMonth: { y: 2027, m: 4 }, reserve: { mode: 'off' }, rates: { ...ZERO, ...rates },
-    outgoingsTable: spending(spend), includeSpouse: people.length > 1, ...household }, people };
+  const raw = { household: { startMonth: { y: 2027, m: 4 }, reserve: { mode: 'off' }, care: { enabled: false }, rates: { ...ZERO, ...rates },
+    outgoingsTable: spending(spend), includeSpouse: people.length > 1, ...household,
+    equityRelease: { downsize: false, ...household.equityRelease } }, people };
   // A fixed saved date, so rebuilding does not change the files.
   const saved = buildSettingsFile({ raw }, new Date(Date.UTC(2026, 11, 24, 12)));
   writeFileSync(new URL(`./cases/${name}.json`, import.meta.url), `${JSON.stringify(saved, null, 2)}\n`);
@@ -44,7 +45,7 @@ file('V12-state-pension', {
 file('V13-annuity', {
   people: [person('you', { dc: { pot: 100000, method: 'annuity', annuityType: 'level' }, work: { retireAge: 65 } })] });
 file('V14-downsize', { household: { house: { value: 400000 },
-  equityRelease: { enabled: true, mode: 'downsize', trigger: 'age', triggerAge: 60, downsizePct: 0.6, movingCosts: { fixed: 5000, pct: 0.015 } } },
+  equityRelease: { downsize: true, downsizeTrigger: 'age', downsizeAge: 60, downsizePct: 0.6, movingCosts: { fixed: 5000, pct: 0.015 } } },
   people: [person('you', { savings: { taxable: 10000 }, work: { retireAge: 57 } })] });
 file('V15-inheritance-tax', { household: { house: { value: 500000 }, iht: { otherAssets: 100000, descendants: true } },
   people: [person('you', { death: { age: 80 }, work: { retireAge: 57 } })] });

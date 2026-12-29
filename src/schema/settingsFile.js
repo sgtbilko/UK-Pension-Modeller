@@ -14,7 +14,7 @@ import { monthName } from '../output/display.js';
 import { FORMAT_VERSION, MIGRATIONS, migrate } from './migrate.js';
 
 export const FORMAT = 'uk-retirement-model-settings';
-export const APP = { name: 'England Retirement Model', specVersion: '1.27' };
+export const APP = { name: 'England Retirement Model', specVersion: '1.29' };
 
 const TOP_KEYS = ['format', 'formatVersion', 'app', 'specVersion', 'savedAt', 'defaultsAsOf', 'display', 'household', 'people', 'values'];
 const HOUSEHOLD_KEYS = ['startMonth', 'datedItems', 'gifts'];
@@ -144,7 +144,8 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
   }
 
   // Every other field with a default.
-  const values = isObj(file.values) ? file.values : {};
+  const values = isObj(file.values) ? { ...file.values } : {};
+  oldEquityRelease(values, report);
   if (file.values !== undefined && !isObj(file.values)) reject('values', 'must be an object');
   for (const k of Object.keys(values)) if (!TRACKED.has(k)) report.ignored.push(`values.${k}`);
   for (const t of TRACKED.values()) {
@@ -176,6 +177,28 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
     for (const f of PERSON_FIELDS.filter((x) => x.required)) if (person[f.path] === undefined) report.blank.push(`${id}.${f.path}`);
   }
   return { ok: true, raw, pins, basis, report };
+}
+
+/**
+ * A file saved before the home and care plan held one method and one trigger (spec 4.20). A downsize or lifetime
+ * mortgage choice switches that option on, with the saved trigger and age; a full sale choice is ignored and listed.
+ */
+function oldEquityRelease(values, report) {
+  const key = (k) => `household.equityRelease.${k}`;
+  const read = (k) => (isObj(values[key(k)]) ? values[key(k)].value : undefined);
+  const enabled = read('enabled') === true, mode = read('mode') ?? 'ltm';
+  const names = { downsize: ['downsize', 'downsizeTrigger', 'downsizeAge'], ltm: ['lifetimeMortgage', 'ltmTrigger', 'ltmAge'] }[mode];
+  if (enabled && names) {
+    const [on, trigger, age] = names;
+    const put = (k, value) => {
+      if (value !== undefined && values[key(k)] === undefined) values[key(k)] = { value, overridden: true };
+    };
+    put(on, true); put(trigger, read('trigger')); put(age, read('triggerAge'));
+    for (const k of ['enabled', 'mode', 'trigger', 'triggerAge']) delete values[key(k)];
+    report.migrated.push(`The saved ${mode === 'ltm' ? 'lifetime mortgage' : 'downsize'} choice has switched that option on.`);
+  } else if (enabled && mode === 'sale') {
+    report.warnings.push('The saved full sale choice is no longer available: the house is now sold after the move to a retirement home.');
+  }
 }
 
 const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);

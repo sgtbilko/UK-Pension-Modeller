@@ -19,7 +19,7 @@ export function columnsFor(ids) {
     col('salary', 'Salary'), col('bonus', 'Bonus'), col('db', 'DB'), col('statePension', 'State Pension'),
     col('annuity', 'Annuity'), col('dcPlanned', 'DC planned'), col('homeSale', 'Home sale (net)'),
     col('contributions', 'Pension contributions'), ...tax, col('ni', 'NI'),
-    col('outgoings', 'Outgoings'), col('datedItems', 'Dated items'), col('surplus', 'Surplus / shortfall'),
+    col('outgoings', 'Outgoings'), col('careCosts', 'Care costs'), col('datedItems', 'Dated items'), col('surplus', 'Surplus / shortfall'),
     col('dcShortfall', 'DC for shortfall'), col('savingsDrawn', 'Savings drawn'), col('isaTopUp', 'ISA top-up'),
     col('unfunded', 'Unfunded shortfall'), col('taxable', 'Taxable'), col('cashIsa', 'Cash ISA'),
     col('sharesIsa', 'S&S ISA'), col('dc', 'DC pots'), col('ltm', 'Lifetime mortgage'), col('house', 'House'),
@@ -33,10 +33,11 @@ const potTotal = (balances, pot) => Object.entries(balances)
  * Definitions (stage 9 readings, to confirm with the owner):
  * - DC planned: planned withdrawals. DC for shortfall: shortfall withdrawals from DC pots (fund.withdraw).
  * - Pension contributions: the employee contribution taken from salary (not employer or bonus sacrifice).
- * - Home sale (net): downsize or full sale proceeds less moving costs.
+ * - Home sale (net): downsize or sale proceeds less moving costs and any lifetime mortgage repaid.
+ * - Care costs: care at home, retirement home and nursing (its own column; owner, stage 21).
  * - interest and tax (all people) are on each row for the chart; they are not columns.
  * - Savings drawn: shortfall withdrawals from taxable savings, cash ISAs and stocks-and-shares ISAs.
- * - Outgoings: the outgoings table (including Residential costs); Dated items: the dated spending items.
+ * - Outgoings: the outgoings table; Dated items: the dated spending items.
  * - Surplus / shortfall: surplus routed to savings less shortfall met from pots, the lifetime mortgage and
  *   the unfunded shortfall (so a year that draws on savings shows a negative figure).
  * - Lifetime mortgage: the balance owed, shown positive.
@@ -62,8 +63,9 @@ export function yearTable(monthly, basis, death = null) {
     }
     add('contributions', f('contrib.employee')); add('interest', f('income.interest'));
     add('outgoings', f('spend.outgoings') + f('spend.residential')); add('datedItems', f('spend.dated'));
+    add('careCosts', f('spend.care'));
     add('unfunded', f('unfunded'));
-    add('homeSale', f('property.release') - f('property.costs'));
+    add('homeSale', f('property.release') - f('property.costs') - f('ltm.repay'));
     add('surplus', f('route.surplus') - f('fund.withdraw') - f('ltm.draw') - f('unfunded'));
     y.last = r; years.set(r.taxYear, y);
   }

@@ -19,7 +19,7 @@ const table = (bills) => Object.fromEntries(['20s', '30s', '40s', '50s', '60s', 
 
 /** One person with £60,000 in cash, spending £24,000 a year (£2,000 a month): funds run out after 30 months. */
 const raw = (household = {}, person = {}) => ({
-  household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(24000), includeSpouse: false, ...household },
+  household: { startMonth: { y: 2027, m: 1 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(24000), includeSpouse: false, ...household },
   people: [{ id: 'you', dob: { y: 1970, m: 6, d: 15 }, sex: 'male', isaUsedThisYear: 0, savings: { cashIsa: 60000 }, work: { retireAge: 60 }, ...person }],
 });
 const oneOff = (y, m, amount, id = 'a') => ({ id, name: 'Roof', type: 'oneoff', amount, startMonth: { y, m } });
@@ -50,7 +50,9 @@ test('tiles: green while funds last to the last death, a later run-out in red; t
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, Node: dom.window.Node });
   const { mount } = await import('../src/ui/main.js');
   const root = dom.window.document.getElementById('app'), store = mount(root, NOW);
-  await store.loadExample(); store.setScreen('results');
+  await store.loadExample();
+  await store.set('household', 'care.enabled', false); await store.set('household', 'equityRelease.downsize', false); // the home and care plan is tested in stage 21
+  for (const band of ['80-84', '85-89', '90-94', '95-99', '100+']) for (const [line, v] of Object.entries({ bills: 0, holidays: 0, car: 0, extras: 80000 })) await store.set('household', `outgoingsTable.${band}.${line}`, v); store.setScreen('results');
   const both = () => store.view().scenarios[0];
   assert.ok(both().good && !both().alert && both().lines.some((l) => l.kind === 'later'));
   const tile = () => root.querySelector('.scenario');

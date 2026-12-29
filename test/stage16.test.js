@@ -20,7 +20,7 @@ const DOB = { you: { y: 1966, m: 6, d: 15 }, spouse: { y: 1970, m: 3, d: 1 } };
 const person = (id, extra = {}) => ({ id, dob: DOB[id], sex: id === 'you' ? 'male' : 'female', isaUsedThisYear: 0,
   statePension: { amount: 0 }, ...extra, work: { retireAge: 66, ...extra.work } });
 const raw = ({ you, spouse, two = true, ...household } = {}) => ({
-  household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: table(0),
+  household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: table(0),
     includeSpouse: two, ...household },
   people: [person('you', you), ...(two ? [person('spouse', spouse)] : [])],
 });
@@ -183,7 +183,7 @@ test('tax in the year of death: the deceased is refunded up to March and then pa
 
 test('equity release after a death uses the survivor’s age and the single table', () => {
   const inputs = house({ outgoingsTable: table(48000), survivorShare: { bills: 1 }, house: { value: 500000 },
-    equityRelease: { enabled: true, mode: 'ltm', trigger: 'age', triggerAge: 70 } });
+    equityRelease: { downsize: false, lifetimeMortgage: true, ltmTrigger: 'age', ltmAge: 70 } });
   const res = die(inputs, 'spouse', 60);
   const open = monthAtAge(DOB.you, 70); // You survive: the facility opens at your 70th birthday, not the Spouse's
   assert.equal(flow(res, open - 1, 'ltm.draw'), 0);

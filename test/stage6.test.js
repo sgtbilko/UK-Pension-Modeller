@@ -15,10 +15,18 @@ const ZERO = { inflation: 0, salaryGrowth: 0, cash: 0, sharesIsa: 0, pension: 0,
 const table = (total) => Object.fromEntries(DECADES.map((d) => [d,
   Object.fromEntries(CATEGORIES.map((c) => [c.id, c.id === 'bills' ? total : 0]))]));
 
+/** A test's one-option release settings as the separate downsize and mortgage settings. */
+const plan = (er) => {
+  if (!er) return { downsize: false };
+  const { mode = 'ltm', trigger = 'auto', triggerAge, ...rest } = er;
+  const at = triggerAge === undefined ? {} : mode === 'ltm' ? { ltmAge: triggerAge } : { downsizeAge: triggerAge };
+  return mode === 'ltm' ? { downsize: false, lifetimeMortgage: true, ltmTrigger: trigger, ...at, ...rest }
+    : { downsize: true, downsizeTrigger: trigger, downsizePct: 0.6, ...at, ...rest };
+};
 function inputs({ dob, start = { y: 2027, m: 1 }, spend = 0, savings, dc, house = 0, er, rates = ZERO, reserve = { mode: 'off' }, retire = 70 }) {
   return resolve({
     household: { startMonth: start, rates, reserve, outgoingsTable: table(spend), house: { value: house },
-      equityRelease: er ? { enabled: true, ...er } : undefined },
+      care: { enabled: false }, equityRelease: plan(er) },
     people: [{ id: 'you', dob, sex: 'male', isaUsedThisYear: 0, savings, dc, work: { retireAge: retire }, statePension: { amount: 0 } }],
   });
 }
@@ -144,24 +152,3 @@ test('downsize after 2030/31: Stamp Duty bands rise with prices (owner)', () => 
   near(stampDuty(240000, config.tables.sdlt.byEffectiveFrom[0].bands, f), duty);
 });
 
-test('full sale triggered automatically in the first month savings cannot meet spending', () => {
-  const res = run(inputs({ dob: AGE60, spend: 12000, house: 400000, er: { mode: 'sale', trigger: 'auto' } }));
-  near(flow(res, START, 'property.release'), 400000);
-  near(flow(res, START, 'property.costs'), 5000 + 6000);
-  assert.equal(flow(res, START, 'unfunded'), 0);
-  assert.ok(res.markers.fundsExhausted > M(2050, 1)); // proceeds of about £389,000 last over 32 years
-  near(row(res, START).balances['household:house'], 0);
-  near(flow(res, M(2028, 1), 'spend.outgoings'), 1000); // a sale changes no outgoings (owner)
-});
-
-test('no sale before the younger person is 55, and the gap is a cash gap', () => {
-  const res = run(inputs({ dob: { y: 1976, m: 6, d: 15 }, spend: 12000, house: 400000, er: { mode: 'sale', trigger: 'auto' } }));
-  assert.equal(res.monthly.filter((r) => r.month < M(2031, 6)).some((r) => r.flows['property.release']), false);
-  assert.ok(flow(res, M(2031, 6), 'property.release') > 0); // the month the younger person reaches 55
-  assert.equal(res.markers.cashGap, START);
-});
-
-test('every month reconciles with the lifetime mortgage and a sale (ledger invariant)', () => {
-  assert.doesNotThrow(() => run(ltm({ rates: { ...ZERO, ltm: 0.07, house: 0.025, inflation: 0.025 } })));
-  assert.doesNotThrow(() => run(inputs({ dob: AGE60, spend: 12000, house: 400000, er: { mode: 'downsize' } })));
-});

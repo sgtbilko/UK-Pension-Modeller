@@ -178,7 +178,7 @@ export function buildAssumptions(store) {
       ...householdGroup(store, updaters, 'strategy')),
     section('State Pension', personGrid(store, updaters, ['statePension.amount'])),
     section('Cash reserve', ...householdGroup(store, updaters, 'reserve')),
-    section('Equity release', ...householdGroup(store, updaters, 'equity')),
+    section('Downsize and lifetime mortgage', ...householdGroup(store, updaters, 'equity')),
     section('What-if settings', ...householdGroup(store, updaters, 'whatif')),
     deathSection,
     section('Rates',

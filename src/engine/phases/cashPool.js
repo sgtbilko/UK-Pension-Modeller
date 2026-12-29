@@ -1,11 +1,12 @@
 // src/engine/phases/cashPool.js — phase 6 (spec 7.5 step 6; 3.1a, 3.1c, 4.1, 4.10, 4.16).
-// Version 0.9, 21 December 2026 (stage 16: survivor outgoings and inherited pot). Earlier: v0.8, 20 December 2026 (stage 14: outgoings posted per category for the monthly CSV). Earlier: v0.7 (stage 7: surplus routed across both people, spec 4.13 rule 4).
+// Version 0.10, 28 December 2026 (stage 21: care costs, move shares, downsize and sale markers). Earlier: v0.9, 21 December 2026 (stage 16: survivor outgoings and inherited pot). Earlier: v0.8, 20 December 2026 (stage 14: outgoings posted per category for the monthly CSV). Earlier: v0.7 (stage 7: surplus routed across both people, spec 4.13 rule 4).
 import { CASH_ACCOUNT } from '../../model/accounts.js';
 import { addIncome } from '../../model/state.js';
 import { dcAccessMonth, splitWithdrawal, taxFreeLeft } from '../../rules/dc.js';
 import { fund, reserveAmount, reserveCash } from '../../strategy/funding.js';
 import { routeHousehold } from '../../strategy/routing.js';
-import { doRelease, facilityRoomNow, MIN_RELEASE_AGE, saleAgeReached, saleStillPossible, youngestYears } from '../release.js';
+import { doDownsize, downsizeAgeReached, downsizePending, facilityRoomNow, MIN_RELEASE_AGE, openFacility, youngestYears, openDueMortgage } from '../release.js';
+import { atHome, careCosts, houseEmpty, moveShare } from '../care.js';
 import { extraTax } from './tax.js';
 import { holderOf, living } from '../death.js';
 
@@ -21,7 +22,10 @@ export function decadeKey(years) {
   return `${from}-${from + 4}`;
 }
 
-/** This month's household outgoings in actual money. A full sale does not change them (owner, stage 6). */
+/**
+ * This month's household outgoings in actual money: the table (by age, scaled after a death and after moves),
+ * the household bills of an empty house awaiting sale, dated items, and care costs (spec 4.20).
+ */
 export function monthOutgoings(state, ctx) {
   const { household: h, people } = ctx.inputs;
   const m = state.month;
@@ -29,9 +33,11 @@ export function monthOutgoings(state, ctx) {
   // After a death the column follows the survivor's age and each line is scaled (spec 4.17).
   const alive = living(state, people);
   const column = h.outgoingsTable[decadeKey(youngestYears(alive, m))];
-  const share = (k) => (alive.length < people.length ? h.survivorShare[k] : 1);
+  const survivor = (k) => (alive.length < people.length ? h.survivorShare[k] : 1);
+  const empty = ctx.care && houseEmpty(state, ctx) ? h.care.emptyBills : 0;
+  const share = (k) => survivor(k) * (moveShare(state, ctx, k) + (k === 'bills' ? empty : 0));
   const byCategory = Object.fromEntries(Object.entries(column).map(([k, v]) => [k, v * share(k) / 12 * price]));
-  const table = Object.entries(column).reduce((a, [k, v]) => a + v * share(k), 0) / 12 * price;
+  const table = Object.values(byCategory).reduce((a, v) => a + v, 0);
   const dated = [];
   for (const it of h.datedItems) {
     const due = it.type === 'oneoff' ? m === it.startMonth : m >= it.startMonth && m <= it.endMonth;
@@ -39,24 +45,43 @@ export function monthOutgoings(state, ctx) {
     const amount = it.amount / (it.type === 'annual' ? 12 : 1) * (it.inflationLinked ? price : 1);
     dated.push({ id: it.id, type: it.type, amount });
   }
-  const total = dated.reduce((s, d) => s + d.amount, table);
-  // Regular spending: what a months-of-outgoings reserve is measured on. One-off items are left out (owner).
-  const regular = dated.reduce((s, d) => (d.type === 'oneoff' ? s - d.amount : s), total);
-  return { table, byCategory, dated, total, regular };
+  const care = careCosts(state, ctx);
+  const spent = dated.reduce((s, d) => s + d.amount, table);
+  const total = Object.values(care).reduce((s, v) => s + v, spent);
+  // What a months-of-outgoings reserve is measured on: no one-off items and no care costs (owner).
+  const regular = dated.reduce((s, d) => (d.type === 'oneoff' ? s - d.amount : s), spent);
+  return { table, byCategory, dated, care, total, regular };
 }
 
-/** Cash gap and funds exhausted (spec 4.1), tested in a month with an unmet amount. */
+/** Will the house be sold in this run, and would that release anything? */
+function salePlanned(state, ctx, houseValue) {
+  if (!ctx.care || state.household.sold || houseValue <= 0) return false;
+  const { care, equityRelease: er } = ctx.inputs.household;
+  const home = atHome(state, ctx);
+  const empties = home.length ? Math.max(...home.map((p) => ctx.care[p.id].move)) : state.household.emptySince;
+  const net = houseValue * (1 - er.movingCosts.pct) - er.movingCosts.fixed * ctx.index.price.at(state.month)
+    + Math.min(0, state.ledger.balance('household:ltm'));
+  return empties + care.saleMonths < ctx.horizon.endMonth && net > HALF_P;
+}
+
+/** Cash gap and funds exhausted (spec 4.1, 4.20), tested in a month with an unmet amount. */
 function setMarkers(state, ctx, balances) {
   const { household: h, people } = ctx.inputs;
   const m = state.month;
   const er = h.equityRelease;
   const age = youngestYears(living(state, people), m);
-  // Release is locked until the younger person is 55 (and until a set trigger age).
-  const ageLocked = age < MIN_RELEASE_AGE || (er.trigger === 'age' && age < er.triggerAge);
-  const open = er.enabled && h.house.value > 0 && !state.household.downsized && !state.household.sold;
-  // A facility at its limit is no further release; a downsize or sale waits only for the age or a shortfall.
-  const releasePossible = open && (er.mode === 'ltm' ? ageLocked || facilityRoomNow(state, ctx) > HALF_P : true);
-  const houseLocked = releasePossible && ageLocked;
+  const houseValue = balances['household:house'];
+  // Still to come: locked until the younger person is 55 (and until a set trigger age).
+  const locked = (trigger, at) => age < MIN_RELEASE_AGE || (trigger === 'age' && age < at);
+  const pending = downsizePending(state, ctx);
+  const downsizeLocked = pending && locked(er.downsizeTrigger, er.downsizeAge);
+  const mortgageLocked = er.lifetimeMortgage && houseValue > 0 && !state.household.sold && !state.household.facility
+    && atHome(state, ctx).length > 0 && locked(er.ltmTrigger, er.ltmAge);
+  // A shortfall before the planned move and sale is a cash gap: the house is only locked (owner, stage 21).
+  const sale = salePlanned(state, ctx, houseValue);
+  // A facility at its limit is no further release; a downsize waits only for the age or a shortfall.
+  const releasePossible = sale || pending || mortgageLocked || facilityRoomNow(state, ctx, houseValue) > HALF_P;
+  const houseLocked = sale || downsizeLocked || mortgageLocked;
   const dcLocked = living(state, people).some((p) => balances[`${p.id}:dc`] > HALF_P && m < dcAccessMonth(p));
   const potsEmpty = ctx.accounts.ids.filter((id) => !id.startsWith('household:')).every((id) => balances[id] <= HALF_P);
 
@@ -71,6 +96,7 @@ export function cashPool(state, ctx) {
   const out = monthOutgoings(state, ctx);
   const er = ctx.inputs.household.equityRelease;
   let balances = state.ledger.balances();
+  let houseValue = balances['household:house'];
   const postings = [];
   const post = (from, to, amount, type, owner, ref) => {
     if (amount > EPS) postings.push({ from, to, amount, type, owner, ...(ref ? { ref } : {}) });
@@ -79,6 +105,7 @@ export function cashPool(state, ctx) {
   let net = (balances[CASH_ACCOUNT] ?? 0) - out.total;
   for (const [cat, amount] of Object.entries(out.byCategory)) post(CASH_ACCOUNT, 'ext:spend', amount, 'spend.outgoings', 'household', cat);
   for (const d of out.dated) post(CASH_ACCOUNT, 'ext:spend', d.amount, 'spend.dated', 'household', d.id);
+  for (const [kind, amount] of Object.entries(out.care)) post(CASH_ACCOUNT, 'ext:spend', amount, 'spend.care', 'household', kind);
 
   const reserve = reserveAmount(ctx.inputs.household.reserve, out.regular, price);
   const holder = (id) => holderOf(state, ctx, ctx.accounts.ownerOf(id));
@@ -93,19 +120,22 @@ export function cashPool(state, ctx) {
   /** Funds a shortfall of `need` in tier order. Changes nothing, so it can also be a dry run. */
   const runFund = (need) => {
     const request = {
-      balances, accounts: ctx.accounts, reserve, facilityRoom: facilityRoomNow(state, ctx),
+      balances, accounts: ctx.accounts, reserve, facilityRoom: facilityRoomNow(state, ctx, houseValue),
       eligible: (id, tier) => tier <= 3 || (tier === 4 && (isInherited(id) || state.persons[person(id).id].status.dcAccessed)),
     };
     return fund({ ...request, need, taxOn: (id, gross) => extraTax(state, ctx, person(id), parts(id, gross).taxable) });
   };
 
-  // Automatic downsize or full sale: when everything else cannot meet the shortfall (so the reserve is spent
-  // too, spec 4.16), the sale happens this month and its proceeds join the cash pool (spec 4.10).
-  if (net < -EPS && er.trigger === 'auto' && saleStillPossible(state, ctx) && saleAgeReached(state, ctx)
+  // Automatic downsize: when everything else cannot meet the shortfall (so the reserve is spent too, spec 4.16),
+  // it happens this month and its proceeds join the cash pool (spec 4.10).
+  if (net < -EPS && er.downsizeTrigger === 'auto' && downsizePending(state, ctx) && downsizeAgeReached(state, ctx)
     && runFund(-net).unmet > EPS) {
-    const sale = doRelease(state, ctx);
-    postings.push(...sale.postings);
-    net += sale.released;
+    const d = doDownsize(state, ctx);
+    postings.push(...d.postings);
+    net += d.released;
+    houseValue = d.newValue;
+    balances['household:house'] = houseValue;
+    openDueMortgage(state, ctx, houseValue); // a set age already passed: it can lend from this month
   }
 
   if (net < -EPS) {
@@ -113,7 +143,7 @@ export function cashPool(state, ctx) {
     for (const d of res.draws) {
       if (ctx.accounts.typeOf(d.from) === 'ltm') {
         post(d.from, CASH_ACCOUNT, d.amount, 'ltm.draw', 'household');
-        const facility = (state.household.facility ??= { open: true, principal: 0, balance: 0 });
+        const facility = openFacility(state, ctx, houseValue);
         facility.principal += d.amount;
         continue;
       }

@@ -18,7 +18,7 @@ const NOTHING = Object.fromEntries(DECADES.map((d) => [d, Object.fromEntries(CAT
 /** £100,000 each in a DC pot and a shares ISA, nothing paid in or taken out. */
 function model(rates = {}) {
   const inputs = resolve({
-    household: { startMonth: { y: 2027, m: 1 }, rates, strategy: { drawdown: 'savingsFirst' }, reserve: { mode: 'off' }, outgoingsTable: NOTHING },
+    household: { startMonth: { y: 2027, m: 1 }, rates, strategy: { drawdown: 'savingsFirst' }, reserve: { mode: 'off' }, care: { enabled: false }, equityRelease: { downsize: false }, outgoingsTable: NOTHING },
     people: [{ id: 'you', dob: { y: 1976, m: 6, d: 15 }, sex: 'male', isaUsedThisYear: 0,
       savings: { sharesIsa: 100000 }, dc: { pot: 100000 }, work: { salary: 0, retireAge: 60 }, statePension: { amount: 0 } }],
   });

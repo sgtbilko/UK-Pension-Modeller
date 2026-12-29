@@ -1,10 +1,10 @@
 {
   "format": "uk-retirement-model-settings",
   "formatVersion": 1,
-  "app": "UK Retirement Model",
-  "specVersion": "1.25",
+  "app": "England Retirement Model",
+  "specVersion": "1.27",
   "savedAt": "2026-12-24T12:00:00.000Z",
-  "defaultsAsOf": "2026-12-23",
+  "defaultsAsOf": "2026-12-28",
   "display": {
     "basis": "today"
   },
@@ -54,30 +54,40 @@
       "overridden": true,
       "dv": "2026-12-22"
     },
-    "household.equityRelease.enabled": {
+    "household.equityRelease.downsize": {
       "value": false,
-      "overridden": false,
-      "dv": "2026-12-11"
+      "overridden": true,
+      "dv": "2026-12-28"
     },
-    "household.equityRelease.mode": {
-      "value": "ltm",
+    "household.equityRelease.downsizeTrigger": {
+      "value": "age",
       "overridden": false,
-      "dv": "2026-12-11"
+      "dv": "2026-12-28"
     },
-    "household.equityRelease.trigger": {
-      "value": "auto",
+    "household.equityRelease.downsizeAge": {
+      "value": 65,
       "overridden": false,
-      "dv": "2026-12-11"
-    },
-    "household.equityRelease.triggerAge": {
-      "value": 75,
-      "overridden": false,
-      "dv": "2026-12-11"
+      "dv": "2026-12-28"
     },
     "household.equityRelease.downsizePct": {
-      "value": 0.6,
+      "value": 0.8,
       "overridden": false,
-      "dv": "2026-12-11"
+      "dv": "2026-12-28"
+    },
+    "household.equityRelease.lifetimeMortgage": {
+      "value": false,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.equityRelease.ltmTrigger": {
+      "value": "age",
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.equityRelease.ltmAge": {
+      "value": 75,
+      "overridden": false,
+      "dv": "2026-12-28"
     },
     "household.equityRelease.movingCosts.fixed": {
       "value": 5000,
@@ -88,6 +98,126 @@
       "value": 0.015,
       "overridden": false,
       "dv": "2026-12-11"
+    },
+    "household.care.enabled": {
+      "value": false,
+      "overridden": true,
+      "dv": "2026-12-28"
+    },
+    "household.care.move": {
+      "value": "separate",
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.careAge": {
+      "value": 75,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.moveAge": {
+      "value": 80,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.nursingAge": {
+      "value": 90,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.homeCare": {
+      "value": 17000,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.homeCareSecond": {
+      "value": 0.8,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.retirementHome": {
+      "value": 69000,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.retirementHomeSecond": {
+      "value": 1,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.nursing": {
+      "value": 82000,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.nursingSecond": {
+      "value": 1,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.growth": {
+      "value": 0.01,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.saleMonths": {
+      "value": 12,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.emptyBills": {
+      "value": 0.5,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.oneMoved.bills": {
+      "value": 1,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.oneMoved.food": {
+      "value": 0.6,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.oneMoved.holidays": {
+      "value": 1,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.oneMoved.car": {
+      "value": 1,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.oneMoved.extras": {
+      "value": 1,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.allMoved.bills": {
+      "value": 0,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.allMoved.food": {
+      "value": 0,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.allMoved.holidays": {
+      "value": 0,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.allMoved.car": {
+      "value": 0,
+      "overridden": false,
+      "dv": "2026-12-28"
+    },
+    "household.care.allMoved.extras": {
+      "value": 1,
+      "overridden": false,
+      "dv": "2026-12-28"
     },
     "household.rates.inflation": {
       "value": 0,
@@ -214,16 +344,6 @@
       "overridden": true,
       "dv": "2026-12-11"
     },
-    "household.outgoingsTable.20s.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.20s.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
     "household.outgoingsTable.30s.bills": {
       "value": 0,
       "overridden": true,
@@ -248,16 +368,6 @@
       "value": 0,
       "overridden": true,
       "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.30s.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.30s.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
     },
     "household.outgoingsTable.40s.bills": {
       "value": 0,
@@ -284,16 +394,6 @@
       "overridden": true,
       "dv": "2026-12-11"
     },
-    "household.outgoingsTable.40s.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.40s.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
     "household.outgoingsTable.50s.bills": {
       "value": 0,
       "overridden": true,
@@ -318,16 +418,6 @@
       "value": 0,
       "overridden": true,
       "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.50s.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.50s.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
     },
     "household.outgoingsTable.60s.bills": {
       "value": 0,
@@ -354,16 +444,6 @@
       "overridden": true,
       "dv": "2026-12-11"
     },
-    "household.outgoingsTable.60s.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.60s.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
     "household.outgoingsTable.70-74.bills": {
       "value": 0,
       "overridden": true,
@@ -385,16 +465,6 @@
       "dv": "2026-12-14"
     },
     "household.outgoingsTable.70-74.extras": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.70-74.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.70-74.residential": {
       "value": 0,
       "overridden": true,
       "dv": "2026-12-14"
@@ -424,190 +494,130 @@
       "overridden": true,
       "dv": "2026-12-14"
     },
-    "household.outgoingsTable.75-79.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.75-79.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
     "household.outgoingsTable.80-84.bills": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.80-84.food": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.80-84.holidays": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.80-84.car": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.80-84.extras": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.80-84.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.80-84.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.85-89.bills": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.85-89.food": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.85-89.holidays": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.85-89.car": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.85-89.extras": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.85-89.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.85-89.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.90-94.bills": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.90-94.food": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.90-94.holidays": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.90-94.car": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.90-94.extras": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.90-94.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.90-94.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.95-99.bills": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.95-99.food": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.95-99.holidays": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.95-99.car": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.95-99.extras": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.95-99.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
-    },
-    "household.outgoingsTable.95-99.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.100+.bills": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.100+.food": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-11"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.100+.holidays": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-11"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.100+.car": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-11"
+      "dv": "2026-12-28"
     },
     "household.outgoingsTable.100+.extras": {
       "value": 0,
       "overridden": true,
-      "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.100+.care": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-11"
-    },
-    "household.outgoingsTable.100+.residential": {
-      "value": 0,
-      "overridden": true,
-      "dv": "2026-12-14"
+      "dv": "2026-12-28"
     },
     "household.survivorShare.bills": {
       "value": 0.7,
@@ -630,16 +640,6 @@
       "dv": "2026-12-21"
     },
     "household.survivorShare.extras": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.care": {
-      "value": 0.7,
-      "overridden": false,
-      "dv": "2026-12-21"
-    },
-    "household.survivorShare.residential": {
       "value": 0.7,
       "overridden": false,
       "dv": "2026-12-21"

@@ -131,7 +131,7 @@ test('monthly CSV: outgoings by category and each dated item; totals add up; a n
   const { inputs, result } = modelOf(withItems(fixture('couple.json')));
   const rows = parseCsv(monthlyCsv(inputs, result.monthly, 'actual')).filter((r) => r.length > 1);
   const head = rows[0], col = (n) => head.indexOf(n);
-  assert.ok(col('Outgoings: Household Bills') > 0 && col('Outgoings: Residential costs') > 0);
+  assert.ok(col('Outgoings: Household Bills') > 0 && col('Care costs') > 0);
   assert.ok(col('Dated item: New car') > 0);
   // the column name starts with 'Dated item: ', so a name like =HYPERLINK(...) cannot start a formula; commas and quotes are escaped
   const careCol = head.indexOf('Dated item: =HYPERLINK("x"), care');
@@ -325,6 +325,8 @@ test('a11y: the headline is announced once per change in a polite status region,
   assert.ok(status);
   assert.equal(root.querySelector('.results')?.getAttribute('aria-live') ?? null, null);
   await store.loadExample();
+  await store.set('household', 'care.enabled', false); await store.set('household', 'equityRelease.downsize', false); // the home and care plan is tested in stage 21
+  for (const band of ['80-84', '85-89', '90-94', '95-99', '100+']) for (const [line, v] of Object.entries({ bills: 0, holidays: 0, car: 0, extras: 80000 })) await store.set('household', `outgoingsTable.${band}.${line}`, v);
   store.setScreen('results');
   const first = status.textContent;
   assert.match(first, /Funds exhausted at age|Funds last/);
@@ -337,6 +339,8 @@ test('a11y: the headline is announced once per change in a polite status region,
 test('a11y: status is not conveyed by colour alone (1.4.1): banners, notes and shortfall rows carry words or signs', async () => {
   const { root, store } = await page();
   await store.loadExample();
+  await store.set('household', 'care.enabled', false); await store.set('household', 'equityRelease.downsize', false); // the home and care plan is tested in stage 21
+  for (const band of ['80-84', '85-89', '90-94', '95-99', '100+']) for (const [line, v] of Object.entries({ bills: 0, holidays: 0, car: 0, extras: 80000 })) await store.set('household', `outgoingsTable.${band}.${line}`, v);
   store.setScreen('results');
   const banner = root.querySelector('.scenario-detail');
   assert.match(banner.querySelector('h2').textContent, /Funds exhausted|Funds last/);

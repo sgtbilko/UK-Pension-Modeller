@@ -16,7 +16,7 @@ const noSpend = Object.fromEntries(DECADES.map((d) => [d, Object.fromEntries(CAT
 const person = (id, extra = {}) => ({ id, dob: { y: id === 'you' ? 1975 : 1977, m: 1, d: 1 }, sex: id === 'you' ? 'male' : 'female', isaUsedThisYear: 0,
   savings: { taxable: 0 }, statePension: { amount: 0 }, death: { age: id === 'you' ? 80 : 85 }, ...extra });
 const raw = ({ two = true, house = 0, household = {}, you = {}, spouse = {} } = {}) => ({
-  household: { startMonth: { y: 2027, m: 1 }, includeSpouse: two, house: { value: house }, outgoingsTable: noSpend,
+  household: { startMonth: { y: 2027, m: 1 }, care: { enabled: false }, equityRelease: { downsize: false }, includeSpouse: two, house: { value: house }, outgoingsTable: noSpend,
     reserve: { mode: 'off' }, rates: { inflation: 0, salaryGrowth: 0, cash: 0, sharesIsa: 0, pension: 0, house: 0 }, ...household },
   people: [person('you', you), person('spouse', spouse)],
 });

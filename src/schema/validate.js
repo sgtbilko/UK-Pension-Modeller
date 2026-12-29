@@ -28,6 +28,7 @@ export function checkValue(f, v) {
     case 'rate': if (!num || v <= -1) return 'must be a rate above −100%'; break;
     case 'fraction': if (!num || v < 0 || v > 1) return 'must be between 0% and 100%'; break;
     case 'delta': if (!num) return 'must be a number'; break;
+    case 'count': if (!Number.isInteger(v) || v < 0) return 'must be a whole number, 0 or more'; break;
     case 'age': if (!Number.isInteger(v)) return 'must be a whole number of years'; break;
     case 'bool': if (typeof v !== 'boolean') return 'must be yes or no'; break;
     case 'enum': if (!f.values.includes(v)) return `must be one of ${f.values.join(', ')}`; break;

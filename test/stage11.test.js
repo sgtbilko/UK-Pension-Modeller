@@ -43,7 +43,7 @@ test('outgoings screen: shows relevant columns, edits rerun, reset and copy righ
   const heads = [...root.querySelectorAll('.out thead th')].map((t) => t.textContent.replace('Copy →', ''));
   assert.deepEqual(heads.slice(0, 3), ['Category', 'Survivor share %', '40s']); // the spouse (46) is the younger person
   assert.ok(!heads.includes('20s') && !heads.includes('30s'));
-  assert.equal(root.querySelectorAll('.out tbody tr').length, 9); // seven lines, total, monthly
+  assert.equal(root.querySelectorAll('.out tbody tr').length, 7); // five lines, total, monthly
   const totalCells = () => [...root.querySelectorAll('.out tr.total td:not(.share)')].map((t) => t.textContent);
   assert.equal(totalCells()[0], '£40,000');
   assert.equal([...root.querySelectorAll('.out tr.monthly td:not(.share)')][0].textContent, '£3,333');
@@ -70,13 +70,13 @@ test('outgoings screen: shows relevant columns, edits rerun, reset and copy righ
   const t = store.state.raw.household.outgoingsTable;
   for (const b of ['50s', '60s', '70-74', '100+']) assert.equal(t[b].holidays, 20000);
   assert.equal(t['20s'], undefined); // a hidden column is left alone
-  assert.equal(t['100+'].care, 0); // the 40s value, not the 100+ default of £15,000
+  assert.equal(t['100+'].extras, 5000); // the 40s value
 
   // reset restores defaults everywhere
   [...root.querySelectorAll('button')].find((b) => b.textContent === 'Reset table to defaults').click();
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(store.state.raw.household.outgoingsTable, undefined);
-  assert.equal(store.state.results.inputs.household.outgoingsTable['100+'].care, 15000);
+  assert.equal(store.state.results.inputs.household.outgoingsTable['100+'].extras, 5000);
 });
 
 test('dated items: add, edit, delete change the outgoings; errors show beside the field', async () => {
@@ -199,19 +199,18 @@ test('inputs: new cards feed the engine, locks and warnings', async () => {
   await change(el('f-household-reserve-mode'), 'off');
   assert.equal(store.state.results.inputs.household.reserve.mode, 'off');
 
-  assert.equal(el('f-household-equityRelease-mode').closest('.field').hidden, true);
-  await change(el('f-household-equityRelease-enabled'), 'true');
-  assert.equal(el('f-household-equityRelease-mode').closest('.field').hidden, false);
-  assert.equal(el('f-household-equityRelease-triggerAge').closest('.field').hidden, true);
-  await change(el('f-household-equityRelease-trigger'), 'age');
-  assert.equal(el('f-household-equityRelease-triggerAge').closest('.field').hidden, false);
-  await change(el('f-household-equityRelease-mode'), 'downsize');
-  assert.equal(el('f-household-equityRelease-downsizePct').closest('.field').hidden, false);
+  const hidden = (k) => el(`f-household-equityRelease-${k}`).closest('.field').hidden;
+  assert.equal(hidden('downsizeAge'), false); // downsize is on, at an age, by default
+  await change(el('f-household-equityRelease-downsizeTrigger'), 'auto');
+  assert.equal(hidden('downsizeAge'), true);
   await change(el('f-household-equityRelease-downsizePct'), '50');
   assert.equal(store.state.results.inputs.household.equityRelease.downsizePct, 0.5);
-  assert.equal(store.state.results.inputs.household.equityRelease.enabled, true);
-  await change(el('f-household-equityRelease-mode'), 'ltm');
-  assert.equal(el('f-household-equityRelease-movingCosts-fixed').closest('.field').hidden, true);
+  assert.equal(hidden('ltmAge'), true);
+  await change(el('f-household-equityRelease-lifetimeMortgage'), 'true');
+  assert.equal(hidden('ltmAge'), false);
+  await change(el('f-household-equityRelease-downsize'), 'false');
+  assert.equal(hidden('downsizePct'), true);
+  assert.equal(store.state.results.inputs.household.equityRelease.lifetimeMortgage, true);
 
   // what-if: switches and sizes
   await change(el('f-household-whatIf-marketFall-fall'), '30');

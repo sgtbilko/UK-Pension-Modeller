@@ -11,10 +11,15 @@ const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`
 
 test('table: surplus is pay, pensions and planned DC and home sale money less contributions, tax, NI and spending; tax splits by person', () => {
   const cases = [load('single'), load('couple')];
-  for (const mode of ['downsize', 'sale', 'ltm']) {
+  for (const mode of ['downsize', 'care', 'ltm']) {
     const c = load('couple');
     c.people[0].work.eeContrib = 2000; c.people[0].work.salary = 40000;
-    c.household.equityRelease = { ...c.household.equityRelease, enabled: true, mode, trigger: 'auto' };
+    if (mode === 'downsize') c.household.equityRelease = { downsize: true, downsizeTrigger: 'auto' };
+    else {
+      // Care, the moves and the sale, with a mortgage repaid from the proceeds.
+      c.household.care = { enabled: true, careAge: 60, moveAge: 65 };
+      c.household.equityRelease = { downsize: false, lifetimeMortgage: mode === 'ltm', ltmTrigger: 'auto' };
+    }
     cases.push(c);
   }
   for (const raw of cases) {
@@ -22,7 +27,7 @@ test('table: surplus is pay, pensions and planned DC and home sale money less co
       for (const r of yearTable(run(resolve(raw)).monthly, basis)) {
         const tax = (r.tax_you ?? 0) + (r.tax_spouse ?? 0);
         const want = r.salary + r.bonus + r.db + r.statePension + r.annuity + r.dcPlanned + r.homeSale
-          - r.contributions - tax - r.ni - r.outgoings - r.datedItems;
+          - r.contributions - tax - r.ni - r.outgoings - r.careCosts - r.datedItems;
         assert.ok(Math.abs(want - r.surplus) < 0.05, `${r.taxYear} ${basis}: ${r.surplus} vs ${want}`);
         assert.ok(Math.abs(tax - r.tax) < 0.01);
       }

@@ -91,7 +91,7 @@ function fundsSentence(monthly, from, basis) {
   const rows = monthly.filter((r) => r.month >= from && r.month < from + 12);
   const total = (types) => rows.reduce((s, r) => s + inBasis(types.reduce((t, k) => t + (r.flows[k] ?? 0), 0), r.priceIndex, basis), 0);
   const income = total(['income.db', 'income.sp', 'income.annuity']);
-  const spending = total(['spend.outgoings', 'spend.dated']);
+  const spending = total(['spend.outgoings', 'spend.care', 'spend.dated']);
   const month = monthName(ymOf(from)), n = rows.length;
   const span = n === 12 ? `In the 12 months from ${month}`
     : n === 1 ? `In the 1 month left in the model (${month})` : `In the ${n} months left in the model, from ${month}`;
@@ -117,7 +117,7 @@ function payCheck(inputs, monthly, basis, oneOffIds) {
   const sum = (amount) => rows.reduce((s, r) => s + inBasis(amount(r), r.priceIndex, basis), 0);
   // All income (pay, pensions and taxable interest), less tax, NI and the employee pension contribution.
   const income = sum((r) => total(r, ['income.salary', 'income.bonus', 'income.db', 'income.sp', 'income.annuity', 'income.interest']) - total(r, ['tax.income', 'tax.trueup', 'tax.ni', 'contrib.employee']));
-  const spending = sum((r) => total(r, ['spend.outgoings', 'spend.residential', 'spend.dated']));
+  const spending = sum((r) => total(r, ['spend.outgoings', 'spend.residential', 'spend.care', 'spend.dated']));
   const oneOffs = sum((r) => Object.entries(r.refs?.['spend.dated'] ?? {}).reduce((t, [id, v]) => t + (oneOffIds.has(id) ? v : 0), 0));
   const unmet = sum((r) => r.flows.unfunded ?? 0);
   const n = rows.length;
@@ -322,7 +322,7 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
       ? { label: 'Sustainable spending', value: gbp(amountNow * sp.multiplier), note: `${Math.round(sp.multiplier * 1000) / 10}% of the outgoings table (${basis === 'today' ? "today's money" : 'actual values'}, ${band} column) a year, lasting to the last death` }
       : sp.status === 'above'
         ? { label: 'Sustainable spending', value: `More than ${gbp(amountNow * sp.cap)}`, note: `Funds last even at ${sp.cap * 100}% of the outgoings table` }
-        : { label: 'Sustainable spending', value: 'Not possible', note: 'Dated items alone exhaust funds', alert: true };
+        : { label: 'Sustainable spending', value: 'Not possible', note: 'Funds run out even with no spending from the outgoings table', alert: true };
   }
   if (analysis.retirement) {
     for (const p of people) {

@@ -19,6 +19,8 @@ const tileText = (root) => [...root.querySelectorAll('.tile, .scenario')].map((t
 test('results: one tile per death run, a view switch, and a viewed run changes headline, chart, table and CSV', async () => {
   const { root, store } = await page();
   await store.loadExample();
+  await store.set('household', 'care.enabled', false); await store.set('household', 'equityRelease.downsize', false); // the home and care plan is tested in stage 21
+  for (const band of ['80-84', '85-89', '90-94', '95-99', '100+']) for (const [line, v] of Object.entries({ bills: 0, holidays: 0, car: 0, extras: 80000 })) await store.set('household', `outgoingsTable.${band}.${line}`, v);
   store.setScreen('results');
   const tiles = tileText(root);
   assert.equal(tiles.filter((t) => t.startsWith('You die first')).length, 1);
@@ -114,7 +116,7 @@ test('inputs: each new field is on its screen, and shows only with a spouse', as
 
   store.setScreen('outgoings');
   const share = () => root.querySelector('[aria-label="Household bills, survivor share %"], .out td.share input');
-  assert.equal(root.querySelectorAll('.out td.share input').length, 7);
+  assert.equal(root.querySelectorAll('.out td.share input').length, 5);
   assert.equal(share().placeholder, '70');
   share().value = '50'; share().dispatchEvent(new window.Event('change'));
   await new Promise((r) => setTimeout(r, 0));
@@ -135,6 +137,8 @@ test('inputs: each new field is on its screen, and shows only with a spouse', as
 test('results: a scenario tile is judged at the last projected death, noting a later run-out', async () => {
   const { root, store } = await page();
   await store.loadExample();
+  await store.set('household', 'care.enabled', false); await store.set('household', 'equityRelease.downsize', false); // the home and care plan is tested in stage 21
+  for (const band of ['80-84', '85-89', '90-94', '95-99', '100+']) for (const [line, v] of Object.entries({ bills: 0, holidays: 0, car: 0, extras: 80000 })) await store.set('household', `outgoingsTable.${band}.${line}`, v);
   store.setScreen('results');
   const both = () => root.querySelector('.scenario[data-run=both]');
   // The example runs out in July 2079, long after both projected deaths: green, with the later run-out in red.
@@ -149,6 +153,8 @@ test('results: a scenario tile is judged at the last projected death, noting a l
 test('results: the cash reserve tile is judged at the last projected death', async () => {
   const { root, store } = await page();
   await store.loadExample();
+  await store.set('household', 'care.enabled', false); await store.set('household', 'equityRelease.downsize', false); // the home and care plan is tested in stage 21
+  for (const band of ['80-84', '85-89', '90-94', '95-99', '100+']) for (const [line, v] of Object.entries({ bills: 0, holidays: 0, car: 0, extras: 80000 })) await store.set('household', `outgoingsTable.${band}.${line}`, v);
   store.setScreen('results');
   const tile = () => [...root.querySelectorAll('.tiles .tile')].find((t) => t.textContent.startsWith('Cash reserve'));
   assert.ok(tile().classList.contains('good'));
