@@ -61,7 +61,7 @@ Sizes are estimates: **code** is new lines of code, **tests** is the number of h
 | 19 | **Validation and tidy-up** | Income gap warning; hand-worked cases; random-household tests; rules check; documents and README | 4.1a, 10a | done | — |
 | 20 | **Review changes** | The changes from the owner's review of the build readings | 4.19 | done | — |
 | 21 | **Home and care plan: engine** | Downsize, lifetime mortgage with a fixed limit, care, move, nursing and sale in sequence; care costs out of the outgoings table; shares after a move; settings file handling | 4.20 | ~450 | ~25 |
-| 22 | **Home and care plan: screens and results** | Home and care section in Assumptions, Outgoings note, results section, graph markers and year ticks, what-if runs | 4.20, 7.2, 7.2a, 7.3 | ~450 | ~10 |
+| 22 | **Home and care plan: screens and results** | Home and care section in Assumptions, Outgoings note, results section, graph markers and year ticks, what-if runs, long shortfalls as failure, Scenario settings section, downsize off for older files | 4.20, 7.2, 7.2a, 7.3 | ~450 | ~10 |
 
 Stages 1 and 2 (foundations and savings engine) and stages 4 and 5 (DC, then DB and State Pension) are **proposed** as separate stages to keep each within one session. If calibration shows room, merge them.
 
