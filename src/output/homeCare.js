@@ -1,5 +1,5 @@
 // src/output/homeCare.js — the "Home and care" results section (spec 4.20). Version 0.1, 29 December 2026 (stage 22).
-// Reads a finished run and changes nothing. Plain data and text; the UI lays it out.
+// Version 0.2 (cash needed counted from when the house is empty). Reads a finished run and changes nothing. Plain data and text; the UI lays it out.
 import { carePlan } from '../engine/care.js';
 import { ageInMonth, ymOf } from '../core/clock.js';
 import { inBasis, monthName, gbp } from './display.js';
@@ -63,17 +63,14 @@ function yearRows(monthly, basis) {
 }
 
 /**
- * The cash needed before the house is sold: from the first move until the month before the sale (or the model end),
- * the highest running total of money taken from savings, pots and the mortgage, or not met, less money saved back.
- * A reading of "the most cash needed before the sale" (spec 4.20), to be confirmed by the owner.
+ * The cash needed before the house is sold: from the month nobody lives in it until the month before the sale (or the
+ * model end), the highest running total of money taken from savings, pots and the mortgage, or not met, less money
+ * saved back (owner, 29 December 2026: from when the house is empty).
  */
 function cashBeforeSale(inputs, result, basis) {
-  const care = carePlan(inputs);
-  if (!care || inputs.household.house.value <= 0) return null;
-  const first = homeEvents(inputs, result).find((e) => e.kind === 'move');
-  if (!first) return null;
-  const sale = result.events.sale;
-  const rows = result.monthly.filter((r) => r.month >= first.month && (!sale || r.month < sale.month));
+  const { emptied, sale } = result.events;
+  if (emptied === null || inputs.household.house.value <= 0) return null;
+  const rows = result.monthly.filter((r) => r.month >= emptied && (!sale || r.month < sale.month));
   if (!rows.length) return null;
   let running = 0, most = 0, unmet = 0;
   for (const r of rows) {
@@ -82,7 +79,7 @@ function cashBeforeSale(inputs, result, basis) {
     most = Math.max(most, running);
     unmet += f('unfunded');
   }
-  return { most, unmet, from: first.month, to: rows.at(-1).month };
+  return { most, unmet, from: rows[0].month, to: rows.at(-1).month };
 }
 
 /**
@@ -123,7 +120,7 @@ export function homeCareView(inputs, result, basis) {
     const span = `from ${name(cash.from)} to ${name(cash.to)}`;
     cash = {
       amount: cash.most,
-      text: `Most cash needed ${s ? 'before the sale' : 'after the first move'}: ${gbp(cash.most)}, ${span}. This is the highest running total of money `
+      text: `Most cash needed ${s ? 'before the sale' : 'while the house is empty'}: ${gbp(cash.most)}, ${span}. This is the highest running total of money `
         + 'needed from savings, pension pots and any lifetime mortgage, on top of income.',
       warning: cash.unmet >= 1 ? `This cannot be met: ${gbp(cash.unmet)} is left unpaid ${span}.` : '',
     };

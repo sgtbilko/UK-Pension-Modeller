@@ -156,3 +156,20 @@ test('page: Home and care settings and results section, closed until opened, and
   const labels = [...root.querySelectorAll('svg.chart text')].map((t) => t.textContent).filter((t) => /^20\d\d$/.test(t));
   assert.ok(labels.every((y) => y % 5 === 0) && labels.length > 3);
 });
+
+test('long shortfalls also turn the asset tile red and are named in the range and market fall', () => {
+  const i = shortFor(4), res = run(i), hd = buildHeadline(i, res, 'actual', runWhatIf(i, res));
+  assert.equal(hd.tiles.assets.alert, true);
+  assert.match(hd.tiles.assets.note, /^Short for more than 3 months from January 2028, before /);
+  assert.match(hd.lasts.title, /^Short for more than 3 months from January 2028/);
+  const fact = (label) => hd.facts.find((f) => f.label === label).text;
+  assert.match(fact('Scenario range'), /shortfall of more than 3 months/);
+  assert.match(fact('Market fall at retirement'), /shortfall of more than 3 months/);
+  assert.ok(fact('Survival odds on that date'));
+});
+
+test('cash needed before the sale counts from when the house is empty', () => {
+  const i = inputs(), res = run(i), v = homeCareView(i, res, 'actual');
+  assert.equal(res.events.emptied, JUNE(2035));
+  assert.match(v.cash.text, /from June 2035 to May 2036/);
+});

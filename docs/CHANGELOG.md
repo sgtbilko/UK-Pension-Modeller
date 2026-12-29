@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Stage 22 changes from the owner's answers (29 December 2026):** the cash needed before the sale now counts from when the house is empty; a long shortfall now also counts in the scenario range, market fall, asset tiles, survival odds and headline sentence.
+
 **Stage 22, home and care screens and results (29 December 2026), spec v1.31, build plan v0.23, architecture v0.13:** built from the `stage-21` branch and published with stage 21. A "Home and care" section on Assumptions (now holding downsize and lifetime mortgage too) and on Results (timeline, care costs, mortgage owed, sale breakdown, most cash needed before the sale); new graph markers and a tick for every year; what-ifs for care and move dates 5 years either way and a late, lower sale; a shortfall lasting more than 3 months fails the scenario tiles, sustainable spending and earliest retirement; older settings files with no downsize choice keep downsize off. Validation cases and settings fixtures gained the six new settings.
 
 **Owner decisions for stage 22 (29 December 2026), spec v1.30 (documentation only):** any shortfall lasting more than 3 consecutive months (editable) counts as failure; older settings files with no downsize choice keep downsize off; what-ifs shift the care, move and nursing dates 5 years either way and test a sale after 36 months at 70% of value; all what-if settings stay together under their current name, on their own tab if many settings are added.

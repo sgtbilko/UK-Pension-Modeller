@@ -116,6 +116,7 @@ export function houseEvents(state, ctx) {
   const { equityRelease: er, care } = ctx.inputs.household;
   if (ctx.care && houseEmpty(state, ctx)) {
     state.household.emptySince ??= state.month;
+    state.household.events.emptied ??= state.household.emptySince;
     if (state.month >= state.household.emptySince + care.saleMonths) return sell(state, ctx);
   }
   const postings = [];

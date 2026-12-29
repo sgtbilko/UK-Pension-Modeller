@@ -30,6 +30,16 @@ const lasts = (inputs, result) => !failsBy(result.markers, fundsLimit(inputs, re
 export const failsBy = ({ fundsExhausted, longShortfall }, limit) =>
   (fundsExhausted !== null && fundsExhausted <= limit) || (!!longShortfall && longShortfall.at <= limit);
 
+/**
+ * The month a run's money fails, judged like the scenario tiles: running out by `limit` comes first, then a long
+ * shortfall by `limit`, then whichever happens later. Null if neither happens.
+ */
+export function failureMonth({ fundsExhausted, longShortfall }, limit) {
+  if (fundsExhausted !== null && fundsExhausted <= limit) return fundsExhausted;
+  if (longShortfall && longShortfall.at <= limit) return longShortfall.from;
+  return fundsExhausted ?? longShortfall?.from ?? null;
+}
+
 /** A summary of one run: when funds run out or fall short for long, and the year-end rows for the chart band. */
 const outcome = (result) => ({ fundsExhausted: result.markers.fundsExhausted, longShortfall: result.markers.longShortfall,
   events: result.events, monthly: result.monthly, horizon: result.horizon });
@@ -130,6 +140,9 @@ export function runWhatIf(inputs, result) {
   const { care, house } = inputs.household;
   if (on.moveDate && care.enabled) out.moveDate = moveDate(inputs);
   if (on.sale && care.enabled && house.value > 0) out.sale = lateSale(inputs);
-  if (on.survival && result.markers.fundsExhausted !== null) out.survival = survivalAt(inputs, result.markers.fundsExhausted);
+  if (on.survival) {
+    const at = failureMonth(result.markers, fundsLimit(inputs, result.horizon.startMonth, result.horizon.endMonth));
+    if (at !== null) out.survival = survivalAt(inputs, at);
+  }
   return out;
 }

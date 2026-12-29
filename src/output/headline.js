@@ -1,9 +1,9 @@
 // src/output/headline.js — the headline, tiles and notes for the results screen (spec 4.1, 4.11, 7.2a).
-// Version 0.6, 26 December 2026 (green or red on the asset tiles; green, amber or red on the outgoings tile; both asset tiles give the house value). Earlier: v0.5, 25 December 2026 (stage 20: funds-exhausted sentence in the tiles, one-offs flagged, range and market fall judged at the last projected death). Earlier: v0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
+// Version 0.7, 29 December 2026 (long shortfalls count everywhere, spec 4.20). Earlier: v0.6, 26 December 2026 (green or red on the asset tiles; green, amber or red on the outgoings tile; both asset tiles give the house value). Earlier: v0.5, 25 December 2026 (stage 20: funds-exhausted sentence in the tiles, one-offs flagged, range and market fall judged at the last projected death). Earlier: v0.4, 22 December 2026 (stage 18: inheritance tax). Earlier: v0.3 (stage 17: death tiles and death-run headline). Earlier: v0.2, 19 December 2026 (stage 10: scenario range, market-fall note, survival odds and goal-seek tiles). Earlier: v0.1 (stage 9).
 // Returns plain data and text; the UI only lays it out.
 import { ageInMonth, monthAtAge, ymOf } from '../core/clock.js';
 import { survivorDeath, lastDeath, fundsLimit } from '../analysis/iht.js';
-import { failsBy } from '../analysis/whatif.js';
+import { failsBy, failureMonth } from '../analysis/whatif.js';
 import { decadeKey } from '../engine/phases/cashPool.js';
 import { inBasis, monthName, shortMonthName, ageWords, gbp, gbpShort } from './display.js';
 
@@ -153,11 +153,13 @@ function payCheck(inputs, monthly, basis, oneOffIds) {
 const oneOffIdsOf = (inputs) => new Set(inputs.household.datedItems.filter((it) => it.type === 'oneoff').map((it) => it.id));
 
 /** What a red asset tile says: when the money goes, and what it goes before. */
-function runsOutText(inputs, horizon, death, month) {
+function runsOutText(inputs, horizon, death, month, long) {
   const last = death ? survivorDeath(inputs, death.person, death.month) : lastDeath(inputs, horizon.startMonth);
   const early = !!last && last.month < horizon.endMonth && (!death || last.month > death.month);
   const before = !early ? 'the model end' : inputs.people.length > 1 ? 'the last death' : 'your death';
-  return `Funds run out in ${monthName(ymOf(month))}, before ${before}.`;
+  return long
+    ? `Short for more than ${monthsWords(inputs.household.whatIf.shortfallMonths)} from ${monthName(ymOf(month))}, before ${before}.`
+    : `Funds run out in ${monthName(ymOf(month))}, before ${before}.`;
 }
 
 /** How an asset tile says what the house is worth in its total (owner, 26 December 2026). */
@@ -208,6 +210,14 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
         sentence,
       ].filter(Boolean).join(' '),
     };
+  } else if (markers.longShortfall) {
+    const { from } = markers.longShortfall;
+    const allowedWords = monthsWords(inputs.household.whatIf.shortfallMonths);
+    out.exhausted = null;
+    out.lasts = {
+      title: `Short for more than ${allowedWords} from ${monthName(ymOf(from))}`,
+      text: `Spending cannot be paid in full for more than ${allowedWords} in a row, although savings, ISAs and DC pots do not run out before the end date (${monthName(endYm)}).`,
+    };
   } else {
     out.exhausted = null;
     out.lasts = {
@@ -248,8 +258,9 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   const oneOffs = earlyOneOffs(inputs, monthly, basis);
   // Red asset tiles when the funds run out by the last projected death of this run (owner, 26 December 2026).
   const gone = markers.fundsExhausted;
-  out.runsOut = gone !== null && gone <= fundsLimit(inputs, horizon.startMonth, horizon.endMonth, death)
-    ? runsOutText(inputs, horizon, death, gone) : null;
+  const assetLimit = fundsLimit(inputs, horizon.startMonth, horizon.endMonth, death);
+  out.runsOut = failsBy(markers, assetLimit)
+    ? runsOutText(inputs, horizon, death, failureMonth(markers, assetLimit), !(gone !== null && gone <= assetLimit)) : null;
   const check = payCheck(inputs, monthly, basis, oneOffIdsOf(inputs));
   out.tiles = {
     // The overall position: on screen it is the first scenario tile (spec 7.2a).
@@ -303,7 +314,21 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   const lastOne = lastDeath(inputs, horizon.startMonth);
   const limitName = lastOne && lastOne.month < horizon.endMonth ? 'the last death' : 'the end date';
   const isShort = (o) => o.fundsExhausted !== null && o.fundsExhausted <= limit;
-  if (analysis.band) {
+  const allowed = monthsWords(inputs.household.whatIf.shortfallMonths);
+  // A long shortfall that starts when the money runs out is the same event, so only an earlier one changes the wording.
+  const ownLong = (o) => !!o.longShortfall && (o.fundsExhausted === null || o.longShortfall.from < o.fundsExhausted);
+  const outcomeText = (o) => {
+    const at = (m) => `age ${youngerAge(m)}${who} (${monthName(ymOf(m))})`;
+    if (isShort(o)) return `funds are exhausted at ${at(o.fundsExhausted)}`;
+    if (failsBy(o, limit)) return `there is a shortfall of more than ${allowed} from ${at(o.longShortfall.from)}`;
+    const later = o.fundsExhausted !== null ? `run out at ${at(o.fundsExhausted)}`
+      : o.longShortfall ? `be short for more than ${allowed} from ${at(o.longShortfall.from)}` : null;
+    return `funds last to ${limitName}${later ? ` (they would ${later} if living longer)` : ''}`;
+  };
+  if (analysis.band && (ownLong(analysis.band.pessimistic) || ownLong(analysis.band.optimistic))) {
+    const { pessimistic: pe, optimistic: op } = analysis.band;
+    facts.push({ label: 'Scenario range', text: `Pessimistic: ${outcomeText(pe)}. Optimistic: ${outcomeText(op)}.` });
+  } else if (analysis.band) {
     const { pessimistic: pe, optimistic: op } = analysis.band;
     const later = [['pessimistic', pe], ['optimistic', op]].filter(([, o]) => !isShort(o) && o.fundsExhausted !== null)
       .map(([name, o]) => `at age ${youngerAge(o.fundsExhausted)} in the ${name} scenario`);
@@ -319,33 +344,24 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
     const mf = analysis.marketFall, pct = `${Math.round(mf.fall * 1000) / 10}%`;
     const when = mf.fundsExhausted === null ? '' : `at age ${youngerAge(mf.fundsExhausted)}${who} (${monthName(ymOf(mf.fundsExhausted))})`;
     const lead = `After a ${pct} fall in DC pots and stocks-and-shares ISAs at retirement,`;
-    facts.push({ label: 'Market fall at retirement', text: isShort(mf)
+    facts.push({ label: 'Market fall at retirement', text: ownLong(mf) ? `${lead} ${outcomeText(mf)}.` : isShort(mf)
       ? `${lead} funds are exhausted ${when}.`
       : `${lead} funds still last to ${limitName}.${when ? ` Would run out ${when} if living longer.` : ''}` });
   }
   // Move date and late sale (spec 4.20): judged like the scenario tiles, long shortfalls included.
-  const allowed = monthsWords(inputs.household.whatIf.shortfallMonths);
-  const result4 = (o) => {
-    const at = (m) => `age ${youngerAge(m)}${who} (${monthName(ymOf(m))})`;
-    if (isShort(o)) return `funds are exhausted at ${at(o.fundsExhausted)}`;
-    if (failsBy(o, limit)) return `there is a shortfall of more than ${allowed} from ${at(o.longShortfall.from)}`;
-    const later = o.fundsExhausted !== null ? `run out at ${at(o.fundsExhausted)}`
-      : o.longShortfall ? `be short for more than ${allowed} from ${at(o.longShortfall.from)}` : null;
-    return `funds last to ${limitName}${later ? ` (they would ${later} if living longer)` : ''}`;
-  };
   if (analysis.moveDate) {
     const { years, earlier, later } = analysis.moveDate;
-    const one = (name, o) => `${years} years ${name} (care at home from ${o.ages.careAge}, move at ${o.ages.moveAge}, nursing care from ${o.ages.nursingAge}): ${result4(o)}.`;
+    const one = (name, o) => `${years} years ${name} (care at home from ${o.ages.careAge}, move at ${o.ages.moveAge}, nursing care from ${o.ages.nursingAge}): ${outcomeText(o)}.`;
     facts.push({ label: 'Care and move dates', text: `${one('earlier', earlier)} ${one('later', later)}` });
   }
   if (analysis.sale) {
     const sale = analysis.sale, share = `${Math.round(sale.priceShare * 1000) / 10}%`;
     const terms = `${monthsWords(sale.months)} after the house empties, at ${share} of its projected value`;
     facts.push({ label: 'Late, lower house sale', text: sale.events.sale
-      ? `Sold ${terms} (${monthName(ymOf(sale.events.sale.month))}): ${result4(sale)}.`
-      : `With a sale ${terms}, there is no sale before the model ends: ${result4(sale)}.` });
+      ? `Sold ${terms} (${monthName(ymOf(sale.events.sale.month))}): ${outcomeText(sale)}.`
+      : `With a sale ${terms}, there is no sale before the model ends: ${outcomeText(sale)}.` });
   }
-  if (analysis.survival && markers.fundsExhausted !== null) {
+  if (analysis.survival) {
     const { byPerson, atLeastOne } = analysis.survival, pct = (v) => `${Math.round(v * 100)}%`;
     if (atLeastOne !== null) {
       facts.push({ label: 'Survival odds on that date', text: people.length > 1
