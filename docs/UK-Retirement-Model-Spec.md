@@ -488,9 +488,9 @@ The survivor share (4.17) still applies after a death. Dated items continue unch
 
 **Graph (stage 22).** New markers: downsize, first mortgage draw, care starts, each move, nursing care starts, house sale. A tick for **every year** on the x axis, labelled about every 5 years where it fits (more often on short spans).
 
-**What-if (stage 22; owner, 29 December 2026).** All what-if scenario assumptions are editable in one place, the existing **"What-if settings"** (4.15), which keeps its name and could move to its own tab.
-- **Move date:** one run with the plan 5 years earlier and one 5 years later. The shift applies to all the assumed dates: care at home, the move and nursing care (read as these three, not the downsize, mortgage or retirement ages).
-- **Sale:** the base case sells 12 months after the house empties, at its projected value. The worst case sells after 36 months at 70% of that value (both figures are defaults). Read as one run that applies both together, replacing the separate slower sale and lower price (to confirm). The empty-house bills continue until that sale.
+**What-if (stage 22; owner, 29 December 2026).** All what-if scenario assumptions are editable in one place, the existing **"What-if settings"** (4.15), which keeps its name. It moves to its own tab if stage 22 adds many settings (owner).
+- **Move date:** one run with the plan 5 years earlier and one 5 years later. The shift applies to all the assumed dates: care at home, the move and nursing care (these three only, not the downsize, mortgage or retirement ages; owner).
+- **Sale:** the base case sells 12 months after the house empties, at its projected value. The worst case sells after 36 months at 70% of that value (both figures are defaults). This is one run that applies both together, replacing the separate slower sale and lower price (owner). The empty-house bills continue until that sale.
 
 **Also.**
 - The sustainable spending search scales the outgoings table only, not care or retirement home costs.
@@ -800,9 +800,7 @@ The app must let the user **save all settings to a locally held file and load th
 
 **Stage 21: no open items (owner, 27 December 2026).** Nursing care from age 90 at £82,000 and +100%; 50% of household bills until the sale; the full sale removed; the other readings in 4.20 accepted.
 
-**Stage 22, to confirm at its start** (the other questions were answered on 29 December 2026: 4.20):
-1. Should the what-if settings move to their own tab, or stay as a section in Assumptions?
-2. Confirm: the 5-year shift covers care at home, the move and nursing care only; the worst-case sale is one run (36 months and 70% together).
+**Stage 22: no open items (owner, 29 December 2026);** the answers are in 4.20.
 
 **Stage 20: no open items (owner, 25 December 2026).** The three questions were answered at the start of the stage and are recorded in 4.19 (items 5 and 8).
 
