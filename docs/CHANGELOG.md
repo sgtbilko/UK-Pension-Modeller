@@ -4,7 +4,7 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
-**Owner decisions for stage 22 (29 December 2026), spec v1.30 (documentation only):** shortfalls lasting more than 3 months (editable) count as failure; older settings files with no downsize choice keep downsize off; what-ifs move the retirement home move 5 years either way and test a sale after 36 months at 70% of value; scenario assumptions go in a "Scenario settings" section.
+**Owner decisions for stage 22 (29 December 2026), spec v1.30 (documentation only):** any shortfall lasting more than 3 consecutive months (editable) counts as failure; older settings files with no downsize choice keep downsize off; what-ifs shift the care, move and nursing dates 5 years either way and test a sale after 36 months at 70% of value; all what-if settings stay together under their current name, possibly on their own tab.
 
 **Stage 21, home and care plan engine (29 December 2026), spec v1.29:** on the `stage-21` branch, not published. New `engine/care.js`; `engine/release.js` rewritten (separate downsize and mortgage, fixed mortgage limit, sale after the move; the chosen full sale removed); care costs as their own table and CSV column; new defaults (care on, downsize at 65, 80+ outgoings as the 70s); older settings files converted. The outgoings reference cases were regenerated with care and downsize off. An independent review led to fixes for an automatic downsize followed by an overdue mortgage, the "Sustainable spending: not possible" note and the Outgoings screen note.
 

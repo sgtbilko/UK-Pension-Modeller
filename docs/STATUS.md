@@ -9,12 +9,12 @@ Updated 29 December 2026. Spec v1.30. This is the `stage-21` branch; `main` and 
 
 ## Stage 22: to build (owner, 29 December 2026; spec 4.20)
 - Work from the `stage-21` branch.
-- Shortfalls lasting more than 3 months (editable in Assumptions) count as failure in sustainable spending, earliest retirement and the scenario tiles.
+- Any shortfall lasting more than 3 consecutive months (editable in Assumptions) counts as failure in sustainable spending, earliest retirement and the scenario tiles.
 - Older settings files with no downsize choice load with downsize off (a change to stage 21's `settingsFile.js`).
-- What-ifs: move 5 years earlier and later; worst-case sale after 36 months at 70% of value (base 12 months); all scenario assumptions in a "Scenario settings" section.
+- What-ifs: care, move and nursing dates 5 years earlier and later; worst-case sale after 36 months at 70% of value (base 12 months); all what-if settings in one place (the name "What-if settings" stays; possibly its own tab).
 
 ## Open: questions for the owner (start of stage 22)
-See spec section 9: how the 3 months are counted and which shortfalls; whether the 5-year shift also moves care and nursing ages; two readings to confirm. Stage 21 readings to confirm are in spec 4.20.
+See spec section 9: own tab or not; two readings to confirm. Stage 21 readings to confirm are in spec 4.20.
 
 ## Held by the owner
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (review later).
