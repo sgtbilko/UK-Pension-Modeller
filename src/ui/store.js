@@ -7,6 +7,7 @@ import { incomeGap } from '../output/incomeGap.js';
 import { buildHeadline, deathTiles, ihtView } from '../output/headline.js';
 import { yearTable } from '../output/table.js';
 import { annualCsv, monthlyCsv } from '../output/csv.js';
+import { homeCareView } from '../output/homeCare.js';
 import { chartData } from '../output/chart.js';
 import { runWhatIf } from '../analysis/whatif.js';
 import { deathRuns } from '../analysis/death.js';
@@ -276,7 +277,7 @@ export function createStore(now = new Date()) {
       // The scenario tiles always show every run, whichever one is being viewed.
       const headlineFor = (run) => (run === id ? headline : buildHeadline(inputs, run === 'both' ? s.results.result : deaths[run].result, s.basis));
       // Each tile: what it assumes, whether the funds last to the last projected death, then any cash gap.
-      const lines = (tile, hd) => [...(tile.lines ?? []).map((text) => ({ kind: text.startsWith('Would run out') ? 'later' : 'ages', text })),
+      const lines = (tile, hd) => [...(tile.lines ?? []).map((text) => ({ kind: text.startsWith('Would ') ? 'later' : 'ages', text })),
         ...(hd?.notes.filter((n) => n.kind === 'cashGap') ?? [])];
       const all = headlineFor('both');
       const overall = { ...all.tiles.exhausted, lines: lines(all.tiles.exhausted, all) };
@@ -289,6 +290,7 @@ export function createStore(now = new Date()) {
         }) : [])];
       headline.iht = ihtView(inputs, s.results.iht[id], id, s.basis, headline.runsOut);
       headline.incomeGap = gap;
+      headline.homeCare = homeCareView(inputs, result, s.basis);
       // The order of the tiles under the graph (spec 7.2a). Death runs have no goal-seek tiles.
       const t = { ...headline.tiles, iht: headline.iht.tile };
       headline.tiles = Object.fromEntries(['assets', 'retire_you', 'retire_spouse', 'outgoings', 'spending', 'reserve', 'iht']

@@ -139,7 +139,7 @@ test('page: Year by year stays open when results redraw; dated item wording is o
   assert.equal(years().open, false);
   assert.match(years().querySelector('summary').textContent, /Show/);
   // Every collapsible section starts closed; the goal-seek tiles stay outside the fold, in Scenarios.
-  assert.deepEqual([...root.querySelectorAll('details.fold')].map((d) => d.open), [false, false, false]);
+  assert.deepEqual([...root.querySelectorAll('details.fold')].map((d) => d.open), [false, false, false, false]);
   const goals = [...root.querySelectorAll('.whatif .tiles.goals .tile-label')].map((x) => x.textContent);
   assert.deepEqual(goals, ['Earliest retirement: You', 'Earliest retirement: Spouse', 'Sustainable spending']);
   assert.ok(!root.querySelector('details .tiles'));

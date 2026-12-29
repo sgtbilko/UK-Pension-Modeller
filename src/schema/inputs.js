@@ -155,6 +155,12 @@ export const HOUSEHOLD_FIELDS = [
   H('whatIf.enabled.marketFall', 'bool'),
   H('whatIf.enabled.goalSeek', 'bool'),
   H('whatIf.enabled.survival', 'bool'),
+  H('whatIf.enabled.moveDate', 'bool'),     // move to a retirement home earlier and later (spec 4.20)
+  H('whatIf.enabled.sale', 'bool'),         // a late, lower house sale
+  H('whatIf.move.years', 'count'),
+  H('whatIf.sale.months', 'count'),         // from the house emptying to the sale
+  H('whatIf.sale.priceShare', 'fraction'),  // of the projected value
+  H('whatIf.shortfallMonths', 'count'),     // a shortfall lasting more than this counts as failure
   H('display.basis', 'enum', { values: ['today', 'actual'] }), // UI only, not passed to the engine
   ...DECADES.flatMap((dec) => CATEGORIES.map((c) => H(`outgoingsTable.${dec}.${c.id}`, 'money'))),
   ...CATEGORIES.map((c) => H(`survivorShare.${c.id}`, 'fraction')), // share of each outgoings line after a death

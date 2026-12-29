@@ -2,9 +2,9 @@
   "format": "uk-retirement-model-settings",
   "formatVersion": 1,
   "app": "England Retirement Model",
-  "specVersion": "1.27",
+  "specVersion": "1.31",
   "savedAt": "2026-12-24T12:00:00.000Z",
-  "defaultsAsOf": "2026-12-28",
+  "defaultsAsOf": "2026-12-29",
   "display": {
     "basis": "today"
   },
@@ -318,6 +318,36 @@
       "value": true,
       "overridden": false,
       "dv": "2026-12-11"
+    },
+    "household.whatIf.enabled.moveDate": {
+      "value": true,
+      "overridden": false,
+      "dv": "2026-12-29"
+    },
+    "household.whatIf.enabled.sale": {
+      "value": true,
+      "overridden": false,
+      "dv": "2026-12-29"
+    },
+    "household.whatIf.move.years": {
+      "value": 5,
+      "overridden": false,
+      "dv": "2026-12-29"
+    },
+    "household.whatIf.sale.months": {
+      "value": 36,
+      "overridden": false,
+      "dv": "2026-12-29"
+    },
+    "household.whatIf.sale.priceShare": {
+      "value": 0.7,
+      "overridden": false,
+      "dv": "2026-12-29"
+    },
+    "household.whatIf.shortfallMonths": {
+      "value": 3,
+      "overridden": false,
+      "dv": "2026-12-29"
     },
     "household.outgoingsTable.20s.bills": {
       "value": 20000,

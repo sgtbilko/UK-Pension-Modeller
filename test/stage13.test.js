@@ -162,7 +162,8 @@ test('missing fields take the current default and are listed', () => {
   // a file with no values at all: every optional field is listed
   const g = parse(V1); delete g.values;
   const r2 = load(JSON.stringify(g));
-  assert.equal(r2.report.defaulted.length, trackedFields().length);
+  assert.equal(r2.report.defaulted.length, trackedFields().length - 1); // downsize is not defaulted: it stays off (stage 22)
+  assert.equal(r2.raw.household.equityRelease.downsize, false);
 });
 
 test('invalid values are rejected one by one; the rest still loads', async () => {

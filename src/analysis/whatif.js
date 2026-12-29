@@ -24,13 +24,15 @@ export function bandOverlay({ growth, inflation }) {
 
 const quick = (inputs, overlays = {}) => run(inputs, { mode: 'summary', overlays });
 /** Funds last if they are not exhausted by the last projected death (owner, 23 December 2026). */
-const lasts = (inputs, result) => {
-  const gone = result.markers.fundsExhausted;
-  return gone === null || gone > fundsLimit(inputs, result.horizon.startMonth, result.horizon.endMonth);
-};
+const lasts = (inputs, result) => !failsBy(result.markers, fundsLimit(inputs, result.horizon.startMonth, result.horizon.endMonth));
 
-/** A summary of one run: when funds run out, the year-end rows for the chart band. */
-const outcome = (result) => ({ fundsExhausted: result.markers.fundsExhausted, monthly: result.monthly, horizon: result.horizon });
+/** Has a run failed by `limit`: funds exhausted, or a shortfall that has lasted too long (spec 4.20)? */
+export const failsBy = ({ fundsExhausted, longShortfall }, limit) =>
+  (fundsExhausted !== null && fundsExhausted <= limit) || (!!longShortfall && longShortfall.at <= limit);
+
+/** A summary of one run: when funds run out or fall short for long, and the year-end rows for the chart band. */
+const outcome = (result) => ({ fundsExhausted: result.markers.fundsExhausted, longShortfall: result.markers.longShortfall,
+  events: result.events, monthly: result.monthly, horizon: result.horizon });
 
 export const scenarioBand = (inputs) => {
   const b = inputs.household.whatIf.band;
@@ -44,6 +46,28 @@ export const marketFall = (inputs) => ({
   fall: inputs.household.whatIf.marketFall.fall,
   ...outcome(quick(inputs, { marketFall: { fall: inputs.household.whatIf.marketFall.fall } })),
 });
+
+/** Inputs with care at home, the move and nursing care all `years` later (earlier if negative); nothing else moves. */
+export function shiftCareAges(inputs, years) {
+  const copy = structuredClone(inputs);
+  const c = copy.household.care;
+  for (const k of ['careAge', 'moveAge', 'nursingAge']) c[k] = Math.max(0, c[k] + years);
+  return copy;
+}
+
+export function moveDate(inputs) {
+  const { years } = inputs.household.whatIf.move;
+  const at = (shift) => { const c = shiftCareAges(inputs, shift); return { ages: c.household.care, ...outcome(quick(c)) }; };
+  return { years, earlier: at(-years), later: at(years) };
+}
+
+/** The worst case for the house: sold later and for less, both at once (owner, 29 December 2026). */
+export function lateSale(inputs) {
+  const { months, priceShare } = inputs.household.whatIf.sale;
+  const c = structuredClone(inputs);
+  c.household.care.saleMonths = months;
+  return { months, priceShare, ...outcome(quick(c, { salePrice: priceShare })) };
+}
 
 /** Inputs with every cell of the outgoings table multiplied (every line, including Residential costs; not dated items). */
 export function scaleOutgoings(inputs, k) {
@@ -103,6 +127,9 @@ export function runWhatIf(inputs, result) {
     out.spending = sustainableSpending(inputs);
     out.retirement = Object.fromEntries(inputs.people.map((p) => [p.id, earliestRetirement(inputs, p.id)]));
   }
+  const { care, house } = inputs.household;
+  if (on.moveDate && care.enabled) out.moveDate = moveDate(inputs);
+  if (on.sale && care.enabled && house.value > 0) out.sale = lateSale(inputs);
   if (on.survival && result.markers.fundsExhausted !== null) out.survival = survivalAt(inputs, result.markers.fundsExhausted);
   return out;
 }

@@ -53,6 +53,8 @@ const pct = (v) => `${Number((v * 100).toFixed(4))}%`;
 export function formatValue(field, v) {
   if (v === null || v === undefined) return 'none';
   if (field.type === 'money') return gbp(v);
+  // Some percentages are held as plain numbers (a second person's extra can be above 100%).
+  if (/^care\.\w+Second$/.test(field.path)) return pct(v);
   if (PCT_TYPES.has(field.type)) return field.type === 'delta' ? `${Number((v * 100).toFixed(4))} points` : pct(v);
   if (field.type === 'bool') return v ? 'Yes' : 'No';
   if (field.type === 'enum') return optionLabel(field.path, v);

@@ -33,11 +33,12 @@ function frame(data, maxY, top) {
     g.push(s('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: '#E3E6EC' }));
     g.push(s('text', { x: M.l - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5B6577' }, gbpShort(v)));
   }
-  const first = Math.ceil(data.x0), span = data.x1 - data.x0, every = span > 40 ? 10 : span > 20 ? 5 : 2;
+  // A tick for every year, labelled every five years, or more often on short spans (spec 4.20).
+  const first = Math.ceil(data.x0), span = data.x1 - data.x0, every = span > 20 ? 5 : span > 10 ? 2 : 1;
   for (let yr = first; yr <= data.x1; yr++) {
-    if (yr % every) continue;
-    g.push(s('line', { x1: X(yr), x2: X(yr), y1: H - M.b, y2: H - M.b + 4, stroke: '#8A93A3' }));
-    g.push(s('text', { x: X(yr), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5B6577' }, String(yr)));
+    const labelled = yr % every === 0;
+    g.push(s('line', { x1: X(yr), x2: X(yr), y1: H - M.b, y2: H - M.b + (labelled ? 6 : 3), stroke: '#8A93A3' }));
+    if (labelled) g.push(s('text', { x: X(yr), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5B6577' }, String(yr)));
   }
   return { X, Y, g, sc };
 }
@@ -120,7 +121,7 @@ function incomeSvg(data) {
     s('path', { d: path('outgoings'), fill: 'none', stroke: '#B25E09', 'stroke-width': 2.5 }, s('title', {}, 'Outgoings')),
     s('path', { d: path('netIncome'), fill: 'none', stroke: '#0B6E6E', 'stroke-width': 2.5 }, s('title', {}, 'Net income')),
     ...front];
-  return { els, lines: [line('netIncome', 'Net income', '#0B6E6E'), line('outgoings', 'Outgoings and dated items', '#B25E09')] };
+  return { els, lines: [line('netIncome', 'Net income', '#0B6E6E'), line('outgoings', 'Outgoings, care and dated items', '#B25E09')] };
 }
 
 /** @returns {HTMLElement} the chart box: tabs, band tick box, SVG, colour key */
@@ -143,7 +144,7 @@ export function renderChart(store, v) {
   els.forEach((e) => svg.append(e));
   const items = tab === 'assets'
     ? LAYERS.map((l) => h('li', {}, h('span', { class: 'sw', style: { background: l.colour } }), l.label))
-    : [h('li', {}, h('span', { class: 'sw', style: { background: '#0B6E6E' } }), 'Net income (income and withdrawals, less tax, NI and pension contributions)'), h('li', {}, h('span', { class: 'sw', style: { background: '#B25E09' } }), 'Outgoings and dated items')];
+    : [h('li', {}, h('span', { class: 'sw', style: { background: '#0B6E6E' } }), 'Net income (income and withdrawals, less tax, NI and pension contributions)'), h('li', {}, h('span', { class: 'sw', style: { background: '#B25E09' } }), 'Outgoings, care and dated items')];
   // The markers are labelled on the graph, so their key entries show only on narrow screens, where those labels are too
   // small to read (styles.css). A screen reader gets them with their dates from the graph's description.
   const marks = [...data.marks].sort((a, b) => a.x - b.x).map((m) => h('li', { class: 'mark-key' }, h('span', { class: 'sw line', style: { borderColor: m.colour } }), `${m.text}, ${monthName(ymOf(m.month))}`));

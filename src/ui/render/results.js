@@ -76,6 +76,34 @@ function ihtBox(st, iht) {
     ...iht.notes.map((n) => h('p', { class: 'note-small' }, n))));
 }
 
+/** A small table with a heading for each column; the first column names the row. */
+function smallTable(label, heads, rows) {
+  return h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': label },
+    h('table', { class: 'home-table' },
+      h('thead', {}, h('tr', {}, heads.map(([text, num]) => h('th', { scope: 'col', class: num ? 'num' : 'left' }, text)))),
+      h('tbody', {}, rows.map((r) => h('tr', {}, r.map((v, i) => h(i ? 'td' : 'th', { class: heads[i][1] ? 'num' : 'left', scope: i ? undefined : 'row' }, v)))))));
+}
+
+/** The home and care section (spec 4.20), closed until opened. */
+function homeCareBox(st, hc) {
+  const money = (v) => (Math.abs(v) < 0.5 ? '–' : gbp(v));
+  const costHeads = [['Tax year'], ['Care at home', true], ['Retirement home', true], ['Nursing care', true], ['Total care', true],
+    ...(hc.hasMortgage ? [['Mortgage owed at year end', true]] : [])];
+  return h('section', { class: 'box home-care' }, fold(st, 'home', 'Home and care', 'Timeline, care costs, lifetime mortgage and house sale.',
+    ...hc.notes.map((n) => h('p', { class: 'note-small' }, n)),
+    hc.cash ? h('div', { class: 'cash-needed' }, h('p', {}, hc.cash.text), hc.cash.warning ? h('p', { class: 'note warn' }, hc.cash.warning) : null) : null,
+    h('h3', {}, 'Timeline'),
+    smallTable('Home and care timeline', [['When'], ['Ages'], ['What happens']], hc.timeline.map((e) => [e.date, e.ages, e.text])),
+    hc.years.length ? [h('h3', {}, hc.hasMortgage ? 'Care costs and lifetime mortgage' : 'Care costs'),
+      smallTable('Care costs by tax year', costHeads, hc.years.map((y) => [y.taxYear, money(y.home), money(y.retirementHome), money(y.nursing), money(y.total),
+        ...(hc.hasMortgage ? [money(y.owed)] : [])]))] : null,
+    h('h3', {}, 'House sale'),
+    h('p', { class: 'note-small' }, hc.saleText),
+    hc.sale ? h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'House sale breakdown' },
+      h('table', { class: 'iht-table' }, h('tbody', {}, hc.sale.map((r) => h('tr', { class: r.total ? 'total' : '' },
+        h('th', { scope: 'row' }, r.name), h('td', { class: 'num' }, gbp(r.amount))))))) : null));
+}
+
 /**
  * The overall position in each run, one tile each (spec 4.17, 7.2a). With a spouse they are buttons that choose
  * the run shown in the graph and the rest of the screen.
@@ -116,6 +144,7 @@ export function renderResults(store) {
       .map((n) => h('div', { class: `note ${n.kind}` }, n.text))));
   }
   root.append(scenarioSection(st, hd, entries.filter(([k]) => isGoal(k)).map(([, t]) => t)));
+  if (hd.homeCare) root.append(homeCareBox(st, hd.homeCare));
   if (hd.iht.rows) root.append(ihtBox(st, hd.iht));
   root.append(h('section', { class: 'box' }, fold(st, 'years', 'Year by year',
     `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, ${hd.people.length > 1 ? 'income tax by person, both ages in the age column' : 'one row per tax year'}.`,

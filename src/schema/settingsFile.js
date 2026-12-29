@@ -14,7 +14,7 @@ import { monthName } from '../output/display.js';
 import { FORMAT_VERSION, MIGRATIONS, migrate } from './migrate.js';
 
 export const FORMAT = 'uk-retirement-model-settings';
-export const APP = { name: 'England Retirement Model', specVersion: '1.29' };
+export const APP = { name: 'England Retirement Model', specVersion: '1.31' };
 
 const TOP_KEYS = ['format', 'formatVersion', 'app', 'specVersion', 'savedAt', 'defaultsAsOf', 'display', 'household', 'people', 'values'];
 const HOUSEHOLD_KEYS = ['startMonth', 'datedItems', 'gifts'];
@@ -169,6 +169,13 @@ export function loadSettings(text, { now = new Date(), defaultStartMonth, migrat
       setPath(target, t.path, structuredClone(e.value)); pins.set(t.key, { dv: typeof e.dv === 'string' ? e.dv : null });
       report.newer += 1;
     }
+  }
+  // A file with no downsize choice was saved before downsizing was on by default: it stays off (owner, 29 December 2026).
+  const downsize = 'household.equityRelease.downsize';
+  if (values[downsize] === undefined) {
+    setPath(raw.household, 'equityRelease.downsize', false);
+    report.defaulted = report.defaulted.filter((k) => k !== downsize);
+    report.migrated.push('The file has no downsize choice, so downsizing is off.');
   }
   // A blank required field is reported only for people in the model: the spouse's only when the switch is on.
   // Worked out here because the switch is one of the values read above.

@@ -1,20 +1,14 @@
 # STATUS — England Retirement Model build
 
-Updated 29 December 2026. Spec v1.30. This is the `stage-21` branch; `main` and the published app are at v1.27. Earlier stage notes are in `CHANGELOG.md`.
+Updated 29 December 2026. Spec v1.31. Earlier stage notes are in `CHANGELOG.md`.
 
 ## Current state
-**Stages 0 to 20 are built and published. Stage 21 (home and care plan engine, spec 4.20) is built on the `stage-21` branch and not published** (owner: hold until stage 22). `node --test`: **335 tests, 335 pass**. The care settings have no screen until stage 22.
+**Stages 0 to 22 are built and published.** `node --test`: **347 tests, all pass**. No further stage is planned.
 
-**Stopped: waiting for the owner** to confirm before stage 22.
+**Stopped: waiting for the owner.**
 
-## Stage 22: to build (owner, 29 December 2026; spec 4.20)
-- Work from the `stage-21` branch.
-- Any shortfall lasting more than 3 consecutive months (editable in Assumptions) counts as failure in sustainable spending, earliest retirement and the scenario tiles.
-- Older settings files with no downsize choice load with downsize off (a change to stage 21's `settingsFile.js`).
-- What-ifs: care, move and nursing dates 5 years earlier and later; worst-case sale after 36 months at 70% of value (base 12 months); all what-if settings in one place (the name "What-if settings" stays; its own tab if many settings are added).
-
-## Open: questions for the owner
-None for stage 22 (answers in spec 4.20). Stage 21 readings to confirm are in spec 4.20.
+## To confirm
+The stage 21 and stage 22 readings listed in spec 4.20.
 
 ## Held by the owner
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (review later).

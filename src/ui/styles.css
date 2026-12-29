@@ -153,3 +153,13 @@ button.scenario{cursor:pointer}button.scenario:disabled{cursor:not-allowed;opaci
 .fold[open]>summary{margin-bottom:12px}
 .fold>.row{margin-bottom:12px}
 .disclaimer{margin:0;padding:12px 16px 20px;font-size:12px;color:#5B6577;text-align:center}
+/* Home and care section (stage 22). Its tables are narrow and wrap; the wide ones scroll sideways. */
+.home-care h3{margin:16px 0 8px;font-size:15px}
+.home-care .table-wrap{max-width:100%;overflow-x:auto}
+.home-table{border-collapse:collapse;width:100%;max-width:760px;font-size:13px}
+.home-table th,.home-table td{padding:6px 8px;border-bottom:1px solid #EEF0F4;vertical-align:top;text-align:left;font-weight:400}
+.home-table thead th{font-weight:700;vertical-align:bottom}
+.home-table tbody th{white-space:nowrap}
+.home-table .num{text-align:right}.home-table td.num{white-space:nowrap}
+.home-care .iht-table{max-width:420px}
+.cash-needed p{margin:8px 0}

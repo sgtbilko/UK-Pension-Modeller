@@ -82,7 +82,7 @@ export function buildOutgoings(store) {
     tableHolder,
     pinNote,
     shareNote,
-    h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. Care and retirement home costs are not in this table. Dated items below are added on top. One table serves the whole household.'));
+    h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. Care at home, retirement home and nursing costs are not in this table: they, and the share of each line still spent after a move, are set on Assumptions, Home and care. Dated items below are added on top. One table serves the whole household.'));
 
   // ---- Dated spending items ----
   const datedBox = h('section', { class: 'box' });

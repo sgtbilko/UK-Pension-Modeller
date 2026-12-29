@@ -45,6 +45,7 @@ const limitNow = (state, ctx, houseValue) =>
 
 /** Takes the mortgage out: the limit is fixed in cash from here (spec 4.20). */
 export function openFacility(state, ctx, houseValue = state.ledger.balance(HOUSE)) {
+  state.household.events.mortgage ??= state.month;
   return (state.household.facility ??= { open: true, limit: limitNow(state, ctx, houseValue), principal: 0, balance: 0 });
 }
 
@@ -81,6 +82,7 @@ export function doDownsize(state, ctx) {
   const d = downsize({ houseValue: value, pct: er.downsizePct, costs: er.movingCosts, priceIndex: ctx.index.price.at(state.month),
     bands, indexFactor: ctx.rules(state.taxYear).indexFactor ?? 1 });
   state.household.downsized = true;
+  state.household.events.downsize = state.month;
   const postings = [];
   if (value - d.newValue > EPS) postings.push(post(HOUSE, 'household:cash', value - d.newValue, 'property.release'));
   if (d.costs > EPS) postings.push(post('household:cash', 'ext:costs', d.costs, 'property.costs'));
@@ -93,12 +95,15 @@ export function doDownsize(state, ctx) {
  */
 function sell(state, ctx) {
   const { equityRelease: er } = ctx.inputs.household;
-  const value = state.ledger.balance(HOUSE);
+  const projected = state.ledger.balance(HOUSE);
+  const value = projected * (ctx.overlays.salePrice ?? 1); // the late-sale what-if sells below the projected value
   const s = fullSale({ houseValue: value, costs: er.movingCosts, priceIndex: ctx.index.price.at(state.month) });
   const debt = Math.max(0, -state.ledger.balance(LTM));
   const repaid = Math.min(debt, Math.max(0, value - s.costs));
   state.household.sold = true;
   const postings = [];
+  state.household.events.sale = { month: state.month, price: value, costs: s.costs, repaid, cash: value - s.costs - repaid };
+  if (projected - value > EPS) postings.push(post(HOUSE, 'ext:growth', projected - value, 'growth'));
   if (value > EPS) postings.push(post(HOUSE, 'household:cash', value, 'property.release'));
   if (s.costs > EPS) postings.push(post('household:cash', 'ext:costs', s.costs, 'property.costs'));
   if (repaid > EPS) postings.push(post('household:cash', LTM, repaid, 'ltm.repay'));

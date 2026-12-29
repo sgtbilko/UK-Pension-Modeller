@@ -119,6 +119,12 @@ export const HOUSEHOLD_DEFAULTS = {
   'whatIf.enabled.marketFall': { value: true, source: 'Spec 4.15', asOf: '2026-12-11', dv: '2026-12-11' },
   'whatIf.enabled.goalSeek': { value: true, source: 'Spec 4.15', asOf: '2026-12-11', dv: '2026-12-11' },
   'whatIf.enabled.survival': { value: true, source: 'Spec 4.15', asOf: '2026-12-11', dv: '2026-12-11' },
+  'whatIf.enabled.moveDate': { value: true, source: 'Owner, 29 Dec 2026 (spec 4.20)', asOf: '2026-12-29', dv: '2026-12-29' },
+  'whatIf.enabled.sale': { value: true, source: 'Owner, 29 Dec 2026 (spec 4.20)', asOf: '2026-12-29', dv: '2026-12-29' },
+  'whatIf.move.years': { value: 5, source: 'Owner, 29 Dec 2026 (spec 4.20)', asOf: '2026-12-29', dv: '2026-12-29' },
+  'whatIf.sale.months': { value: 36, source: 'Owner, 29 Dec 2026 (spec 4.20)', asOf: '2026-12-29', dv: '2026-12-29' },
+  'whatIf.sale.priceShare': { value: 0.7, source: 'Owner, 29 Dec 2026 (spec 4.20)', asOf: '2026-12-29', dv: '2026-12-29' },
+  'whatIf.shortfallMonths': { value: 3, source: 'Owner, 29 Dec 2026 (spec 4.20)', asOf: '2026-12-29', dv: '2026-12-29' },
   'display.basis': { value: 'today', source: 'Spec 3.2 (UI only, not passed to the engine)', asOf: '2026-12-11', dv: '2026-12-11' },
 
   // Outgoings table: annual £ in today's money by age band and category (spec 3.1a).

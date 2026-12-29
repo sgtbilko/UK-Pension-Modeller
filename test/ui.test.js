@@ -82,7 +82,7 @@ test('page: blank start lists what is missing; example shows results; spouse swi
   assert.equal(store.state.status, 'done');
   assert.match(root.textContent, /Funds last to the (last death|model end)|Exhausted \w+ \d{4}/);
   assert.equal(root.querySelectorAll('tbody tr').length > 40, true);
-  assert.equal(root.querySelectorAll('thead th').length, 27);
+  assert.equal(root.querySelectorAll('table.t thead th').length, 27);
   assert.match(root.textContent, /Results assume both alive/);
   const todayText = root.querySelector('.tile-value').textContent;
 

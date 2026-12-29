@@ -9,6 +9,7 @@ import { dcAccessMonth } from '../rules/dc.js';
 import { dbPayStart } from '../rules/db.js';
 import { yearTable } from './table.js';
 import { inBasis } from './display.js';
+import { homeEvents } from './homeCare.js';
 import { LABEL } from './headline.js';
 
 /** Stacked asset layers, bottom to top. House is net of any lifetime mortgage. */
@@ -106,8 +107,16 @@ export function chartData(inputs, result, basis, analysis = {}) {
     if (own(sp)) add('sp', sp, `${who}State Pension`, '#0B6E6E');
   }
   for (const d of deathMonths(inputs, horizon.startMonth, death)) add('death', d.month, many ? `${LABEL[d.id]}: death` : 'Death', '#8A1C52');
-  const release = monthly.find((r) => (r.flows['property.release'] ?? 0) > 0 || (r.flows['ltm.draw'] ?? 0) > 0);
-  if (release) add('release', release.month, 'Equity release', '#7A4E9E');
+  // Home and care (spec 4.20). The death has its own marker, and taking the mortgage out has none.
+  const HOME = { downsize: ['Downsize', '#7A4E9E'], firstDraw: ['Mortgage first draw', '#7A4E9E'], sale: ['House sale', '#7A4E9E'],
+    careStart: ['care starts', '#8A4B00'], move: ['moves', '#8A4B00'], nursing: ['nursing care', '#8A4B00'] };
+  for (const e of homeEvents(inputs, result)) {
+    const [text, colour] = HOME[e.kind] ?? [];
+    if (!text) continue;
+    const own = e.people.length === 1 && many ? `${LABEL[e.people[0]]}: ${text}` : null;
+    const shared = e.people.length > 1 ? { careStart: 'Care starts', move: 'Move', nursing: 'Nursing care' }[e.kind] : null;
+    add(e.kind, e.month, own ?? shared ?? `${text[0].toUpperCase()}${text.slice(1)}`, colour);
+  }
   if (markers.reserveBreach !== null) add('reserve', markers.reserveBreach, 'Reserve breached', '#E0703A');
   if (markers.fundsExhausted !== null) add('exhausted', markers.fundsExhausted, 'Funds exhausted', '#B42318');
 

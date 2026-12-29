@@ -59,7 +59,7 @@ function salePlanned(state, ctx, houseValue) {
   const { care, equityRelease: er } = ctx.inputs.household;
   const home = atHome(state, ctx);
   const empties = home.length ? Math.max(...home.map((p) => ctx.care[p.id].move)) : state.household.emptySince;
-  const net = houseValue * (1 - er.movingCosts.pct) - er.movingCosts.fixed * ctx.index.price.at(state.month)
+  const net = houseValue * (ctx.overlays.salePrice ?? 1) * (1 - er.movingCosts.pct) - er.movingCosts.fixed * ctx.index.price.at(state.month)
     + Math.min(0, state.ledger.balance('household:ltm'));
   return empties + care.saleMonths < ctx.horizon.endMonth && net > HALF_P;
 }
@@ -103,6 +103,7 @@ export function cashPool(state, ctx) {
   };
 
   let net = (balances[CASH_ACCOUNT] ?? 0) - out.total;
+  let short = false; // is anything left unmet this month?
   for (const [cat, amount] of Object.entries(out.byCategory)) post(CASH_ACCOUNT, 'ext:spend', amount, 'spend.outgoings', 'household', cat);
   for (const d of out.dated) post(CASH_ACCOUNT, 'ext:spend', d.amount, 'spend.dated', 'household', d.id);
   for (const [kind, amount] of Object.entries(out.care)) post(CASH_ACCOUNT, 'ext:spend', amount, 'spend.care', 'household', kind);
@@ -145,6 +146,7 @@ export function cashPool(state, ctx) {
         post(d.from, CASH_ACCOUNT, d.amount, 'ltm.draw', 'household');
         const facility = openFacility(state, ctx, houseValue);
         facility.principal += d.amount;
+        state.household.events.firstDraw ??= m;
         continue;
       }
       post(d.from, CASH_ACCOUNT, d.amount, 'fund.withdraw', holder(d.from));
@@ -162,7 +164,7 @@ export function cashPool(state, ctx) {
       post('ext:unfunded', CASH_ACCOUNT, res.unmet, 'unfunded', 'household');
       state.household.unfunded.nominal += res.unmet;
       state.household.unfunded.real += res.unmet / price;
-      if (res.unmet > HALF_P) setMarkers(state, ctx, balances);
+      if (res.unmet > HALF_P) { short = true; setMarkers(state, ctx, balances); }
     }
   } else if (net > EPS) {
     const split = routeHousehold(net, living(state, ctx.inputs.people), (id) => state.persons[id].ytd);
@@ -172,6 +174,12 @@ export function cashPool(state, ctx) {
         balances[`${id}:${type}`] += amount;
       }
     }
+  }
+
+  // A long shortfall, whatever its cause, counts as failure (spec 4.20; owner, 29 December 2026).
+  state.household.shortRun = short ? state.household.shortRun + 1 : 0;
+  if (state.household.shortRun > ctx.inputs.household.whatIf.shortfallMonths) {
+    state.household.markers.longShortfall ??= { from: m - state.household.shortRun + 1, at: m };
   }
 
   // Breach: tested every month, after funding and routing (spec 4.16).

@@ -59,7 +59,9 @@ export function initialState(inputs) {
     persons,
     household: {
       facility: null, downsized: false, sold: false, emptySince: null,
-      markers: { cashGap: null, fundsExhausted: null, reserveBreach: null },
+      markers: { cashGap: null, fundsExhausted: null, reserveBreach: null, longShortfall: null },
+      shortRun: 0, // consecutive months with an unmet amount, up to this one
+      events: { downsize: null, mortgage: null, firstDraw: null, sale: null }, // what happened to the house (spec 4.20)
       reserveBreachMonths: 0,
       unfunded: { nominal: 0, real: 0 },
       warnings: [],

@@ -6,7 +6,7 @@
 import { gbp } from '../../output/display.js';
 import { h } from '../dom.js';
 import { monthIndex } from '../../core/clock.js';
-import { PERSON_FIELDS, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
+import { PERSON_FIELDS, HOUSEHOLD_FIELDS, CATEGORIES } from '../../schema/inputs.js';
 import { lifeExpectancyAge } from '../../analysis/death.js';
 
 const MONEY = 'money', AGE = 'age', PCT = 'percent', SELECT = 'select', BOOL = 'bool', CHECK = 'check';
@@ -99,6 +99,30 @@ export const HOUSEHOLD_CARDS = [
     ['reserve.amount', 'Fixed amount (£, today\'s money)', MONEY, null, { show: (e) => e('reserve.mode') === 'amount' }],
     ['reserve.months', 'Months of outgoings', 'number', 'Outgoings from the table; one-off dated items are left out.', { show: (e) => e('reserve.mode') === 'months' }],
   ] },
+  { id: 'care', title: 'Care and the move', fields: [
+    ['care.enabled', 'Care and the move to a retirement home', BOOL, 'No means no care costs, no move and no house sale.', { options: YESNO }],
+    ['care.move', 'Do you move separately or together?', SELECT, 'Separately: each at their own birthday. Together: all on the younger person\'s birthdays.', {
+      options: [['separate', 'Separately'], ['together', 'Together']], show: (e, store) => e('care.enabled') && withSpouse(e, store) }],
+    ['care.careAge', 'Age care at home starts', AGE, null, { show: (e) => e('care.enabled') }],
+    ['care.moveAge', 'Age you move to a retirement home', AGE, null, { show: (e) => e('care.enabled') }],
+    ['care.nursingAge', 'Age nursing care starts', AGE, null, { show: (e) => e('care.enabled') }],
+  ] },
+  { id: 'careCosts', title: 'Care costs', fields: [
+    ['care.homeCare', 'Care at home, one person (£ a year, today\'s money)', MONEY, null, { show: (e) => e('care.enabled') }],
+    ['care.homeCareSecond', 'Care at home: extra for a second person (%)', PCT, null, { show: (e, store) => e('care.enabled') && withSpouse(e, store) }],
+    ['care.retirementHome', 'Retirement home, one person, care included (£ a year, today\'s money)', MONEY, null, { show: (e) => e('care.enabled') }],
+    ['care.retirementHomeSecond', 'Retirement home: extra for a second person (%)', PCT, null, { show: (e, store) => e('care.enabled') && withSpouse(e, store) }],
+    ['care.nursing', 'Nursing care, one person, care included (£ a year, today\'s money)', MONEY, null, { show: (e) => e('care.enabled') }],
+    ['care.nursingSecond', 'Nursing care: extra for a second person (%)', PCT, null, { show: (e, store) => e('care.enabled') && withSpouse(e, store) }],
+    ['care.growth', 'Care cost growth above inflation, a year (%)', PCT, null, { show: (e) => e('care.enabled') }],
+    ['care.saleMonths', 'Months from leaving home to the house sale', 'number', null, { show: (e) => e('care.enabled') }],
+    ['care.emptyBills', 'Household bills still paid while the empty house is unsold (%)', PCT, null, { show: (e) => e('care.enabled') }],
+  ] },
+  { id: 'shares', title: 'Outgoings still spent after a move', fields: [
+    ...[['oneMoved', 'One moved, one at home', (e, store) => e('care.enabled') && withSpouse(e, store)],
+      ['allMoved', 'Everyone living has moved', (e) => e('care.enabled')]].flatMap(([key, when, show]) =>
+      CATEGORIES.map((c) => [`care.${key}.${c.id}`, `${when}: ${c.name} (%)`, PCT, null, { show }])),
+  ] },
   { id: 'equity', title: 'Downsize and lifetime mortgage', fields: [
     ['equityRelease.downsize', 'Downsize', BOOL, 'Never before the younger person is 55. A move to a retirement home that comes first cancels it.', { options: YESNO }],
     ['equityRelease.downsizeTrigger', 'Downsize: when', SELECT, 'Automatic is when savings and accessible DC pots are used up.', { options: [['age', 'At an age'], ['auto', 'Automatic']], show: (e) => e('equityRelease.downsize') }],
@@ -123,6 +147,13 @@ export const HOUSEHOLD_CARDS = [
     ['whatIf.marketFall.fall', 'Size of the fall (%)', PCT, 'Applied to DC pots and stocks and shares ISAs in the retirement month.', { show: (e) => e('whatIf.enabled.marketFall') }],
     ['whatIf.enabled.goalSeek', 'Sustainable spending and earliest retirement', BOOL, null, { options: YESNO }],
     ['whatIf.enabled.survival', 'Survival odds', BOOL, null, { options: YESNO }],
+    ['whatIf.enabled.moveDate', 'Care and the move earlier and later', BOOL, 'Only with care and the move switched on.', { options: YESNO }],
+    ['whatIf.move.years', 'Years earlier and later', 'number', 'Moves care at home, the move and nursing care together.', { show: (e) => e('whatIf.enabled.moveDate') }],
+    ['whatIf.enabled.sale', 'Late, lower house sale', BOOL, 'Only with care and the move switched on.', { options: YESNO }],
+    ['whatIf.sale.months', 'Months from the house emptying to the sale', 'number', null, { show: (e) => e('whatIf.enabled.sale') }],
+    ['whatIf.sale.priceShare', 'Sale price as a share of the projected value (%)', PCT, null, { show: (e) => e('whatIf.enabled.sale') }],
+    ['whatIf.shortfallMonths', 'Months of shortfall allowed before it counts as failure', 'number',
+      'A shortfall lasting longer fails sustainable spending, earliest retirement, the scenario tiles and the two care what-ifs.'],
   ] },
 ];
 

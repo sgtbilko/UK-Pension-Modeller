@@ -79,7 +79,7 @@ export function run(inputs, opts = {}) {
     state.month = m;
     step(state, ctx, opts.phases ?? PHASES);
   }
-  const { markers, unfunded, reserveBreachMonths } = state.household;
+  const { markers, events, unfunded, reserveBreachMonths } = state.household;
   const warnings = [...state.household.warnings];
   if (markers.reserveBreach !== null) {
     warnings.push({ code: 'reserveBreach', month: markers.reserveBreach, detail: { months: reserveBreachMonths } });
@@ -89,6 +89,7 @@ export function run(inputs, opts = {}) {
     // `applied` is false when the survivor reaches the end age before the death.
     death: ctx.death && { ...ctx.death, applied: ctx.death.month < ctx.horizon.endMonth },
     markers,
+    events,
     unfundedTotal: unfunded,
     reserveBreachMonths,
     warnings,

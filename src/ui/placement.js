@@ -31,15 +31,14 @@ export const PLACEMENT = {
       'db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap', 'db.survivorPct'],
   },
   assumptions: {
-    household: ['strategy.drawdown', 'reserve.', 'equityRelease.', 'whatIf.', 'rates.', 'startMonth', 'endAge', 'iht.descendants', 'gifts', 'gifts.'],
+    household: ['strategy.drawdown', 'reserve.', 'equityRelease.', 'care.', 'whatIf.', 'rates.', 'startMonth', 'endAge', 'iht.descendants', 'gifts', 'gifts.'],
     person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'iht.widowed', 'iht.lateSpousePct', 'iht.lateSpouseHomePct', 'statePension.amount', 'allowances.', 'minPensionAge'],
   },
   results: { household: [], person: [] },
 };
 
 /** UI-only settings in the schema that are not input fields on any screen (the display switch is in the header). */
-// The home and care settings get their section in stage 22.
-export const NOT_ON_A_SCREEN = ['display.basis', 'care.'];
+export const NOT_ON_A_SCREEN = ['display.basis'];
 
 const matches = (list, path) => list.some((p) => (p.endsWith('.') ? path.startsWith(p) : path === p));
 
