@@ -1,6 +1,6 @@
 # England Retirement Model: Architecture Note v0.16
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.35) and `UK-Retirement-Model-Build-Plan.md` (v0.26). It describes the code as built. Home and care (spec 4.20): `engine/care.js` and `engine/release.js` run the plan; `output/homeCare.js` builds the results section and the graph's events from `result.events`; the move-date and late-sale what-ifs are extra runs in `analysis/whatif.js`; `markers.longShortfall` records a shortfall longer than the allowed months. Screens (spec 7.2): `ui/placement.js` says which screen holds each field; `ui/render/sections.js` builds the section lists; the section showing on each sectioned screen is in `state.sections`. The history of changes is in `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v1.37) and `UK-Retirement-Model-Build-Plan.md` (v0.26). It describes the code as built. Home and care (spec 4.20): `engine/care.js` and `engine/release.js` run the plan; `output/homeCare.js` builds the results section and the graph's events from `result.events`; the move-date and late-sale what-ifs are extra runs in `analysis/whatif.js`; `markers.longShortfall` records a shortfall longer than the allowed months. Screens (spec 7.2): `ui/placement.js` says which screen holds each field; `ui/render/sections.js` builds the section lists; the section showing on each sectioned screen is in `state.sections`. The history of changes is in `CHANGELOG.md`.
 
 **Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
 
@@ -34,12 +34,12 @@ src/
   engine/        L5  phases/*.js, step.js, run.js, horizon.js, events.js, care.js, release.js, death.js
   analysis/      L6  whatif.js (band, market fall, goal-seek), survival.js, death.js (death runs), iht.js
   output/        L6  annual.js (used by the command line and tests), table.js, bands.js, chart.js,
-                     csv.js, headline.js, incomeGap.js, display.js
+                     csv.js, headline.js, homeCare.js, incomeGap.js, display.js
   cli/           L7  run.js
   ui/            L7  main.js, store.js, placement.js (which field is on which screen), dom.js,
                      download.js, labels.js, page.html, styles.css,
                      render/ fields.js, about.js, income.js, outgoings.js, savings.js, assumptions.js,
-                             gifts.js, results.js, chart.js, chartHover.js, notices.js
+                             gifts.js, results.js, chart.js, chartHover.js, notices.js, sections.js
 test/            unit, acceptance, validation and random-household tests, plus fixtures/
 validation/      settings files with hand-worked answers, and build-cases.mjs
 build.js         joins src/ (except cli/) into one index.html
@@ -71,19 +71,23 @@ The engine receives **resolved inputs** (`schema/validate.resolve`): defaults fi
 Inputs {
   household: {
     startMonth /* month index */, endAge, includeSpouse,
-    outgoingsTable: { [band]: { bills, food, holidays, car, extras, care, residential } },   // bands '20s' … '60s', '70-74' … '95-99', '100+'
+    outgoingsTable: { [band]: { bills, food, holidays, car, extras } },   // bands '20s' … '60s', '70-74' … '95-99', '100+'
     datedItems: [ { id, name, type: 'annual'|'oneoff', amount, startMonth, endMonth, inflationLinked } ],
     house: { value },
     iht: { descendants, otherAssets },
     gifts: [ { id, giver: 'you'|'spouse', month, amount } ],
     survivorShare: { [line]: fraction },
-    equityRelease: { enabled, mode: 'ltm'|'downsize'|'sale', trigger: 'age'|'auto', triggerAge,
-                     downsizePct, movingCosts: { fixed, pct } },   // no residential costs field: it is an outgoings table line (spec 3.1a)
+    equityRelease: { downsize, downsizeTrigger: 'age'|'auto', downsizeAge, downsizePct,
+                     lifetimeMortgage, ltmTrigger: 'age'|'auto', ltmAge, movingCosts: { fixed, pct } },
+    care: { enabled, move: 'separate'|'together', careAge, moveAge, nursingAge, homeCare, retirementHome, nursing,
+            homeCareSecond, retirementHomeSecond, nursingSecond, growth, saleMonths, emptyBills,
+            oneMoved: { [line]: fraction }, allMoved: { [line]: fraction } },   // spec 4.20
     rates: { inflation, salaryGrowth, cash, sharesIsa, pension, house, ltm },
     strategy: { drawdown: 'fillPersonalAllowance'|'savingsFirst' },
     reserve: { mode: 'off'|'amount'|'months', amount /* today's money */, months },   // cash reserve, spec 4.16; added in stage 2
     whatIf: { band: { pessimistic: { growth, inflation }, optimistic: { growth, inflation } },
-              marketFall: { fall }, enabled: { band, marketFall, goalSeek, survival } }
+              marketFall: { fall }, enabled: { band, marketFall, goalSeek, survival, moveDate, sale },
+              move: { years }, sale: { months, priceShare }, shortfallMonths }
   },
   people: [ {
     id: 'you'|'spouse', dob: { y, m, d }, sex: 'male'|'female',
@@ -208,7 +212,7 @@ Result {
 | Input defaults | `config/defaults.js` | One entry per optional input; statutory ones read from `rules.js` | Refresh-from-source option (spec 11) |
 | Pot registry | `model/accounts.js` | Taxable, cash ISA, shares ISA, DC, house, LTM | General investment account, Lifetime ISA |
 | Series and overlays | `core/series.js` | Constant, scenario band, market fall | Near-term inflation path, Monte Carlo paths |
-| Analysis runners | `analysis/` | Band, stress, goal-seek, survival | Monte Carlo in a Web Worker |
+| Analysis runners | `analysis/` | Band, stress, goal-seek, survival | Monte Carlo in a Web Worker; retirement scenario comparison (spec 11) |
 
 A future need that does not fit one of these points should be raised with the owner before code is written, rather than solved with a one-off hook.
 

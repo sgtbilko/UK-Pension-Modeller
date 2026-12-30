@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Warning and document review, 30 December 2026 (spec v1.37, build plan and architecture updated):** a line under the lifetime mortgage trigger says a later automatic first draw can mean a larger loan and less left; saved settings record spec 1.37. Spec sections still describing the full sale, Care and Residential outgoings lines, a rising mortgage limit or old screen places now match the code. Added the retirement scenario comparison to future ideas. The only outstanding action is the outgoings defaults review.
+
 **Decisions, 30 December 2026 (spec v1.36, no code change):** the lifetime mortgage limit stays fixed when the mortgage opens. The automatic equity release item is closed: retested, only the automatic mortgage trigger can give a slightly worse result with extra savings (3 of the steps tried across 108 household variations, none with the other triggers), and this is accepted.
 
 **Stage 25, stage 21 readings (30 December 2026), spec v1.35, build plan v0.26, architecture v0.16:** Results says when a move cancels a planned downsize; with a couple moving together, a younger person's death switches care, move and nursing to the survivor's own ages (at once if reached); dated item fields line up across each row. No change to settings files.

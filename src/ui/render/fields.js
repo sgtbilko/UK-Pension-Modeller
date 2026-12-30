@@ -127,7 +127,7 @@ export const HOUSEHOLD_CARDS = [
     ['equityRelease.downsizeAge', 'Downsize age (younger person)', AGE, null, { show: (e) => e('equityRelease.downsize') && e('equityRelease.downsizeTrigger') === 'age' }],
     ['equityRelease.downsizePct', 'New home as a share of the current house value (%)', PCT, null, { show: (e) => e('equityRelease.downsize') }],
     ['equityRelease.lifetimeMortgage', 'Lifetime mortgage', BOOL, 'Drawn only for shortfalls, after any downsize. The limit is fixed when it is taken out.', { options: YESNO }],
-    ['equityRelease.ltmTrigger', 'Mortgage: when', SELECT, null, { options: [['age', 'At an age'], ['auto', 'Automatic']], show: (e) => e('equityRelease.lifetimeMortgage') }],
+    ['equityRelease.ltmTrigger', 'Mortgage: when', SELECT, 'Automatic takes it out at the first draw. A later first draw can mean a larger loan and less left at the end.', { options: [['age', 'At an age'], ['auto', 'Automatic']], show: (e) => e('equityRelease.lifetimeMortgage') }],
     ['equityRelease.ltmAge', 'Mortgage age (younger person)', AGE, null, { show: (e) => e('equityRelease.lifetimeMortgage') && e('equityRelease.ltmTrigger') === 'age' }],
   ] },
   { id: 'sale', title: 'House sale', fields: [

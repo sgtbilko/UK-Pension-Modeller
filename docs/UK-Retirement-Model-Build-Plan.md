@@ -1,6 +1,6 @@
 # England Retirement Model: Staged Build Plan v0.26
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.35) and `UK-Retirement-Model-Architecture.md` (v0.16). All stages (0 to 25) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.37) and `UK-Retirement-Model-Architecture.md` (v0.16). All stages (0 to 25) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
 
 It describes how to build the app in small stages. Each stage ends with a **working, tested copy** and is sized to fit inside one session on the Claude free plan.
 
@@ -137,7 +137,7 @@ Done when tests show:
 
 Existing tests that expect the old behaviour (saved start date warning, scenario band values, headline text) will need updating.
 
-### Stage 21: home and care plan, engine (specified 27 December 2026, not built)
+### Stage 21: home and care plan, engine (built 29 December 2026)
 
 Answer spec section 9 first. Done when hand-checked tests show: each event on the right month, separately and together; the second person increases; the table shares after one and both moves and after a death; a mortgage limit that does not rise; a sale after the set months that repays the mortgage with interest; no sale if both die at home. The current screens keep working, with the old full sale control removed.
 

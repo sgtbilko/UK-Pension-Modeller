@@ -79,7 +79,7 @@ export function lateSale(inputs) {
   return { months, priceShare, ...outcome(quick(c, { salePrice: priceShare })) };
 }
 
-/** Inputs with every cell of the outgoings table multiplied (every line, including Residential costs; not dated items). */
+/** Inputs with every cell of the outgoings table multiplied (every table line; not dated items or care costs). */
 export function scaleOutgoings(inputs, k) {
   const copy = structuredClone(inputs);
   const t = copy.household.outgoingsTable;

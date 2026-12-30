@@ -1,6 +1,6 @@
 # Validating the results
 
-Version 0.3, 26 December 2026. This pack checks the model against figures that can be worked out without it.
+Version 0.4, 30 December 2026. This pack checks the model against figures that can be worked out without it.
 
 ## How to check a case yourself
 
@@ -48,7 +48,7 @@ All cases have the home and care plan and the downsize switched off (V14 switche
 **Two things that do not always hold, by design:**
 
 - **Retiring later can be worse** for someone with little or no salary, because the pension stays locked until retirement (spec 4.5). The income gap warning (spec 4.1a) flags the case where this bites before retirement.
-- **More savings can be worse** with automatic equity release, because the extra cash moves the trigger date. This is open for review.
+- **More savings can be slightly worse** with the automatic lifetime mortgage, because a later first draw gives a higher limit, more borrowing and interest. Accepted by the owner (spec 4.20), and said beside the setting.
 
 ## Statutory figures checked against official sources, 24 December 2026
 
