@@ -1,5 +1,5 @@
 // src/ui/render/assumptions.js — the Assumptions screen (spec 3.2, 5.2, 7.2a item 4).
-// Version 0.6, 22 December 2026 (stage 18: inheritance tax inputs). Earlier: v0.5 (stage 17: annuity life and the Death of one party section). Earlier: v0.4, 22 December 2026 (after-inflation figure under each rate). Earlier: v0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
+// Version 0.7, 29 December 2026 (stage 23: eight sections chosen from a list, one shown at a time). Earlier: v0.6, 22 December 2026 (stage 18: inheritance tax inputs). Earlier: v0.5 (stage 17: annuity life and the Death of one party section). Earlier: v0.4, 22 December 2026 (after-inflation figure under each rate). Earlier: v0.3, 21 December 2026 (stage 15: widened to the sections of spec 7.2, choices first; the moved fields keep their controls). Earlier: v0.2, 19 December 2026 (stage 13: Newer default available, per item and Update all with preview). Earlier: v0.1 (stage 12). Built once; later changes update values, badges and messages in place
 // so that typing is never interrupted. Rows come from the input schema: the default, its source, as-of date and
 // default version id are read from the field, never copied here.
 // Owner decisions (19 Dec 2026): lists only the assumptions with no field elsewhere (the seven rates and the four
@@ -12,6 +12,7 @@ import { gbp } from '../../output/display.js';
 import { labelFor, formatValue } from '../labels.js';
 import { personGrid, householdField, householdGroup } from './fields.js';
 import { buildGifts } from './gifts.js';
+import { sectionList } from './sections.js';
 
 const fromPct = (t) => Number((Number(t) / 100).toFixed(10));
 const toPct = (v) => String(Number((v * 100).toFixed(8)));
@@ -160,41 +161,53 @@ export function buildAssumptions(store) {
   });
 
   const section = (title, ...kids) => h('section', { class: 'box' }, h('h2', {}, title), ...kids);
+  const sub = (text) => h('h3', { class: 'sub-head' }, text);
+  const note = (text) => h('p', { class: 'tile-note' }, text);
+  const group = (id) => householdGroup(store, updaters, id);
   const gifts = buildGifts(store);
   updaters.push((st) => gifts.update(st));
-  const deathSection = section('Death and inheritance tax',
-    h('p', { class: 'tile-note' }, 'Inheritance tax is worked out on the death of the last survivor, at these ages (or the model end date if earlier). With a spouse, the results also show a run for each of you dying first.'),
-    personGrid(store, updaters, ['death.age', 'iht.widowed', 'iht.lateSpousePct', 'iht.lateSpouseHomePct']),
-    ...householdGroup(store, updaters, 'iht'),
-    gifts.el);
+  /** [id, title, box] in the order of the list (owner, 29 December 2026). */
+  const sections = [
+    ['retirement', 'Retirement model',
+      note('When each person retires, how pensions are taken, and the period the model covers.'),
+      personGrid(store, updaters, ['work.retireAge', 'dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'minPensionAge']),
+      ...group('strategy'), householdField(store, updaters, 'startMonth'), householdField(store, updaters, 'endAge')],
+    ['reserve', 'Cash reserve', ...group('reserve')],
+    ['care', 'Care and moving',
+      note('Care at home and the move to a retirement home. Money is in today\'s money. Retirement home and nursing costs include care.'),
+      sub('Care and the move'), ...group('care'),
+      sub('Care costs'), ...group('careCosts'),
+      sub('Outgoings still spent after a move'),
+      note('The share of each line of the outgoings table still spent after a move. The survivor share still applies after a death.'),
+      ...group('shares')],
+    ['house', 'House',
+      note('Downsizing, a lifetime mortgage and the sale of the house. The house is sold only after a move, so only with care and the move switched on. The house value is on Savings.'),
+      sub('Downsize and lifetime mortgage'), ...group('equity'),
+      sub('House sale after a move'), ...group('sale'),
+      sub('Moving costs'), ...group('moving')],
+    ['death', 'Death and inheritance',
+      note('Inheritance tax is worked out on the death of the last survivor, at these ages (or the model end date if earlier). With a spouse, the results also show a run for each of you dying first.'),
+      personGrid(store, updaters, ['death.age', 'iht.widowed', 'iht.lateSpousePct', 'iht.lateSpouseHomePct']),
+      ...group('iht'), gifts.el],
+    ['whatif', 'What-ifs', ...group('whatif')],
+    ['rates', 'Rates and allowances',
+      sub('Rates'), note('Enter each rate including inflation. The figure under it is what is left after inflation, before any tax.'),
+      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Rates' }, hhTable),
+      sub('Allowances'), note('There is one value for each person. The allowances stay fixed in cash terms: they do not rise with inflation. Spouse values are kept while the spouse switch is off.'),
+      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Allowances' }, personTable)],
+  ].map(([id, title, ...kids]) => ({ id, title, el: section(title, ...kids) }));
+  const list = sectionList('Sections of Assumptions', sections.map((x) => [x.id, x.title]), (id) => store.setSection(id));
   root.append(
     newerBox.el,
-    h('section', { class: 'box' },
-      h('h2', {}, 'Assumptions'),
-      h('p', { class: 'tile-note' }, 'The choices come first and the technical items last. The rates and allowances start on their defaults: change one and the results update; Reset puts the default back. A value you set counts as Overridden until you reset it, even if it matches the default. Clearing a box also puts the default back.')),
-    section('Pension realisation',
-      h('p', { class: 'tile-note' }, 'How each DC pot is taken, and how planned withdrawals are made.'),
-      personGrid(store, updaters, ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife']),
-      ...householdGroup(store, updaters, 'strategy')),
-    section('State Pension', personGrid(store, updaters, ['statePension.amount'])),
-    section('Cash reserve', ...householdGroup(store, updaters, 'reserve')),
-    section('Home and care',
-      h('p', { class: 'tile-note' }, 'Downsize, care at home, the move to a retirement home, the house sale and any lifetime mortgage. Money is in today\'s money. Retirement home and nursing costs include care.'),
-      h('h3', {}, 'Care and the move'), ...householdGroup(store, updaters, 'care'),
-      h('h3', {}, 'Care costs'), ...householdGroup(store, updaters, 'careCosts'),
-      h('h3', {}, 'Outgoings still spent after a move'),
-      h('p', { class: 'tile-note' }, 'The share of each line of the outgoings table still spent after a move. The survivor share still applies after a death.'),
-      ...householdGroup(store, updaters, 'shares'),
-      h('h3', {}, 'Downsize and lifetime mortgage'), ...householdGroup(store, updaters, 'equity')),
-    section('What-if settings', ...householdGroup(store, updaters, 'whatif')),
-    deathSection,
-    section('Rates',
-      h('p', { class: 'tile-note' }, 'Enter each rate including inflation. The figure under it is what is left after inflation, before any tax.'),
-      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Rates' }, hhTable)),
-    section('Allowances and ages',
-      h('p', { class: 'tile-note' }, 'There is one value for each person. The allowances stay fixed in cash terms: they do not rise with inflation. Spouse values are kept while the spouse switch is off.'),
-      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Allowances' }, personTable),
-      personGrid(store, updaters, ['minPensionAge'])),
-    section('Model', householdField(store, updaters, 'startMonth'), householdField(store, updaters, 'endAge')));
-  return { el: root, update: (st) => { updaters.forEach((u) => u(st)); newerBox.update(st); } };
+    h('p', { class: 'tile-note' }, 'Rates, allowances and the other settings start on their defaults: change one and the results update, and clearing a box puts the default back. A rate or allowance you set counts as Overridden until you press Reset, even if it matches the default.'),
+    h('div', { class: 'with-side' }, list.el, h('div', { class: 'results' }, sections.map((x) => x.el))));
+  return {
+    el: root,
+    update(st) {
+      updaters.forEach((u) => u(st));
+      newerBox.update(st);
+      for (const x of sections) x.el.hidden = x.id !== st.section;
+      list.update(st.section, new Set(sections.filter((x) => x.el.querySelector('[aria-invalid]')).map((x) => x.id)));
+    },
+  };
 }

@@ -1,6 +1,6 @@
-# England Retirement Model: Architecture Note v0.13
+# England Retirement Model: Architecture Note v0.14
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.31) and `UK-Retirement-Model-Build-Plan.md` (v0.23). It describes the code as built. Home and care (spec 4.20): `engine/care.js` and `engine/release.js` run the plan; `output/homeCare.js` builds the results section and the graph's events from `result.events`; the move-date and late-sale what-ifs are extra runs in `analysis/whatif.js`; `markers.longShortfall` records a shortfall longer than the allowed months. The history of changes is in `CHANGELOG.md`.
+Companion to `UK-Retirement-Model-Spec.md` (v1.33) and `UK-Retirement-Model-Build-Plan.md` (v0.24). It describes the code as built. Home and care (spec 4.20): `engine/care.js` and `engine/release.js` run the plan; `output/homeCare.js` builds the results section and the graph's events from `result.events`; the move-date and late-sale what-ifs are extra runs in `analysis/whatif.js`; `markers.longShortfall` records a shortfall longer than the allowed months. Screens (spec 7.2): `ui/placement.js` says which screen holds each field; `ui/render/sections.js` builds the section lists; the Assumptions section showing is `state.section`. The history of changes is in `CHANGELOG.md`.
 
 **Purpose.** This note fixes how the code is organised: the modules, the main data shapes, the monthly step and the planned extension points. Every stage then builds into a known structure. It turns spec section 6 into a concrete layout. If a stage needs to change anything here, it records the change in `STATUS.md` and updates this note at the end of the stage, as for the spec.
 

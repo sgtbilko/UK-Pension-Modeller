@@ -138,12 +138,12 @@ test('page: Home and care settings and results section, closed until opened, and
   const store = mount(root, new Date(2026, 11, 29));
   await store.loadExample();
   store.setScreen('assumptions');
-  assert.ok([...root.querySelectorAll('h2')].some((e) => e.textContent === 'Home and care'));
+  assert.ok([...root.querySelectorAll('h2')].some((e) => e.textContent === 'Care and moving'));
   assert.match(root.textContent, /Retirement home and nursing costs include care/);
   assert.equal(root.querySelector('#f-household-care-moveAge').placeholder, '80');
   assert.ok(root.querySelector('#f-household-whatIf-shortfallMonths'));
   store.setScreen('outgoings');
-  assert.match(root.textContent, /set on Assumptions, Home and care/);
+  assert.match(root.textContent, /set on Assumptions, Care and moving/);
   store.setScreen('results');
   const fold = root.querySelector('.fold-home');
   assert.ok(fold && !fold.open);

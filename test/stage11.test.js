@@ -152,12 +152,12 @@ test('inputs: new cards feed the engine, locks and warnings', async () => {
   await change(el('f-you-work-bonusToPension'), '');
   assert.equal(store.state.raw.people[0].work.bonusToPension, undefined);
 
-  store.setScreen('assumptions');
   // State Pension default shows as the placeholder; an entered figure goes through
   assert.equal(el('f-you-statePension-amount').placeholder, '12547.6');
   await change(el('f-you-statePension-amount'), '9000');
   assert.equal(store.state.results.inputs.people[0].statePension.amount, 9000);
 
+  store.setScreen('assumptions');
   // annuity locks the lump sum on; drawdown locks the annuity type
   assert.equal(el('f-you-dc-annuityType').disabled, true);
   assert.equal(el('f-you-dc-takeLumpSum').disabled, false);
@@ -168,7 +168,7 @@ test('inputs: new cards feed the engine, locks and warnings', async () => {
   assert.match(el('f-you-dc-takeLumpSum-lock').textContent, /Always taken with an annuity/);
   await change(el('f-you-dc-method'), 'drawdown');
 
-  store.setScreen('savings');
+  store.setScreen('income');
   // DB: early start warns about the reduction; below the minimum pension age is an error
   await change(el('f-you-db-amount'), '12000');
   await change(el('f-you-db-startAge'), '60');

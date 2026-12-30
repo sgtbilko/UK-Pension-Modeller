@@ -1,4 +1,4 @@
-// src/ui/placement.js — which input field is on which screen (spec 7.2, owner, 20 December 2026). Version 0.2, 22 December 2026 (stage 17: death-of-one-party fields placed). Earlier: v0.1 (stage 15).
+// src/ui/placement.js — which input field is on which screen (spec 7.2, owner, 20 December 2026). Version 0.3, 29 December 2026 (stage 23: retirement age to Assumptions, pensions to Income). Earlier: v0.2, 22 December 2026 (stage 17: death-of-one-party fields placed). Earlier: v0.1 (stage 15).
 // Data, so a test can walk the schema and the page and check that every field is on exactly one screen.
 // Paths are as in the input schema (schema/inputs.js). A path ending in '.' stands for every field beneath it.
 
@@ -15,11 +15,12 @@ export const screenLabel = (id) => SCREENS.find((s) => s.id === id)?.label ?? id
 export const PLACEMENT = {
   about: {
     household: ['includeSpouse'],
-    person: ['dob', 'sex', 'work.retireAge'],
+    person: ['dob', 'sex'],
   },
   income: {
     household: [],
-    person: ['work.salary', 'work.eeContrib', 'work.erContrib', 'work.bonus', 'work.bonusToPension', 'soFar.income', 'soFar.taxPaid', 'death.serviceMultiple'],
+    person: ['work.salary', 'work.eeContrib', 'work.erContrib', 'work.bonus', 'work.bonusToPension', 'soFar.income', 'soFar.taxPaid', 'death.serviceMultiple',
+      'statePension.amount', 'db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap', 'db.survivorPct', 'dc.pot'],
   },
   outgoings: {
     household: ['outgoingsTable.', 'survivorShare.', 'datedItems', 'datedItems.'],
@@ -27,12 +28,11 @@ export const PLACEMENT = {
   },
   savings: {
     household: ['house.value', 'iht.otherAssets'],
-    person: ['savings.taxable', 'savings.cashIsa', 'savings.sharesIsa', 'isaUsedThisYear', 'dc.pot',
-      'db.amount', 'db.npa', 'db.startAge', 'db.earlyReductionPct', 'db.revalCap', 'db.increaseCap', 'db.survivorPct'],
+    person: ['savings.taxable', 'savings.cashIsa', 'savings.sharesIsa', 'isaUsedThisYear'],
   },
   assumptions: {
     household: ['strategy.drawdown', 'reserve.', 'equityRelease.', 'care.', 'whatIf.', 'rates.', 'startMonth', 'endAge', 'iht.descendants', 'gifts', 'gifts.'],
-    person: ['dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'iht.widowed', 'iht.lateSpousePct', 'iht.lateSpouseHomePct', 'statePension.amount', 'allowances.', 'minPensionAge'],
+    person: ['work.retireAge', 'dc.method', 'dc.takeLumpSum', 'dc.annuityType', 'dc.annuityLife', 'death.age', 'iht.widowed', 'iht.lateSpousePct', 'iht.lateSpouseHomePct', 'allowances.', 'minPensionAge'],
   },
   results: { household: [], person: [] },
 };

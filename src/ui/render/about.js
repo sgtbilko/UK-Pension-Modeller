@@ -1,5 +1,5 @@
-// src/ui/render/about.js — the About you screen (spec 7.2): the Include spouse switch, date of birth, sex and retirement age.
-// Version 0.1, 21 December 2026 (stage 15). Built once; later changes update values and messages in place.
+// src/ui/render/about.js — the About you screen (spec 7.2): the Include spouse switch, date of birth and sex.
+// Version 0.2, 29 December 2026 (stage 23: retirement age moved to Assumptions). Earlier: v0.1, 21 December 2026 (stage 15). Built once; later changes update values and messages in place.
 import { h } from '../dom.js';
 import { personGrid, box } from './fields.js';
 
@@ -16,6 +16,6 @@ export function buildAbout(store) {
     h('section', { class: 'box' }, h('h2', {}, 'Your household'),
       h('p', { class: 'tile-note' }, 'This is a planner for people who are still working. Everyone must retire after the model start month, and no pension or tax-free cash may already be in payment.'),
       spouseRow),
-    box('About you', personGrid(store, updaters, ['dob', 'sex', 'work.retireAge'])));
+    box('About you', personGrid(store, updaters, ['dob', 'sex'])));
   return { el, update: (st) => updaters.forEach((u) => u(st)) };
 }

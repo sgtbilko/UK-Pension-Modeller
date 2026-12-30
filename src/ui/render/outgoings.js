@@ -1,6 +1,7 @@
 // src/ui/render/outgoings.js — the Outgoings screen: age-band table and dated spending items (spec 3.1a, 3.1c, 7.2a item 3).
 // Version 0.4, 25 December 2026 (stage 20: dated item wording). Earlier: v0.3, 22 December 2026 (stage 17: survivor share column). Earlier: v0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
 // dated list only when items are added or removed, so typing is never interrupted.
+import { sectionList, jumpTo } from './sections.js';
 import { h } from '../dom.js';
 import { gbp } from '../../output/display.js';
 import { CATEGORIES, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
@@ -82,7 +83,7 @@ export function buildOutgoings(store) {
     tableHolder,
     pinNote,
     shareNote,
-    h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. Care at home, retirement home and nursing costs are not in this table: they, and the share of each line still spent after a move, are set on Assumptions, Home and care. Dated items below are added on top. One table serves the whole household.'));
+    h('p', { class: 'note-small' }, 'The column follows the age of the younger person, and changes in the month of their 30th, 40th, 50th, 60th, 70th, 75th, 80th, 85th, 90th, 95th and 100th birthdays. Only the columns the younger person reaches are shown; values in hidden columns are kept. Care at home, retirement home and nursing costs are not in this table: they, and the share of each line still spent after a move, are set on Assumptions, Care and moving. Dated items below are added on top. One table serves the whole household.'));
 
   // ---- Dated spending items ----
   const datedBox = h('section', { class: 'box' });
@@ -137,7 +138,9 @@ export function buildOutgoings(store) {
       h('button', { class: 'btn primary', type: 'button', onclick: () => store.addDatedItem() }, 'Add item')),
     listHolder);
 
-  root.append(h('h2', { class: 'screen-title' }, 'Outgoings'), tableBox, datedBox);
+  const list = sectionList('Sections of Outgoings', [['table', 'Outgoings by age band'], ['dated', 'Dated spending items']],
+    (id) => jumpTo(id === 'table' ? tableBox : datedBox), { placement: 'across', jump: true });
+  root.append(h('h2', { class: 'screen-title' }, 'Outgoings'), list.el, tableBox, datedBox);
 
   return {
     el: root,

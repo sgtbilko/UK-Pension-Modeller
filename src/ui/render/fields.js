@@ -115,8 +115,6 @@ export const HOUSEHOLD_CARDS = [
     ['care.nursing', 'Nursing care, one person, care included (£ a year, today\'s money)', MONEY, null, { show: (e) => e('care.enabled') }],
     ['care.nursingSecond', 'Nursing care: extra for a second person (%)', PCT, null, { show: (e, store) => e('care.enabled') && withSpouse(e, store) }],
     ['care.growth', 'Care cost growth above inflation, a year (%)', PCT, null, { show: (e) => e('care.enabled') }],
-    ['care.saleMonths', 'Months from leaving home to the house sale', 'number', null, { show: (e) => e('care.enabled') }],
-    ['care.emptyBills', 'Household bills still paid while the empty house is unsold (%)', PCT, null, { show: (e) => e('care.enabled') }],
   ] },
   { id: 'shares', title: 'Outgoings still spent after a move', fields: [
     ...[['oneMoved', 'One moved, one at home', (e, store) => e('care.enabled') && withSpouse(e, store)],
@@ -131,13 +129,19 @@ export const HOUSEHOLD_CARDS = [
     ['equityRelease.lifetimeMortgage', 'Lifetime mortgage', BOOL, 'Drawn only for shortfalls, after any downsize. The limit is fixed when it is taken out.', { options: YESNO }],
     ['equityRelease.ltmTrigger', 'Mortgage: when', SELECT, null, { options: [['age', 'At an age'], ['auto', 'Automatic']], show: (e) => e('equityRelease.lifetimeMortgage') }],
     ['equityRelease.ltmAge', 'Mortgage age (younger person)', AGE, null, { show: (e) => e('equityRelease.lifetimeMortgage') && e('equityRelease.ltmTrigger') === 'age' }],
+  ] },
+  { id: 'sale', title: 'House sale', fields: [
+    ['care.saleMonths', 'Months from leaving home to the house sale', 'number', null, { show: (e) => e('care.enabled') }],
+    ['care.emptyBills', 'Household bills still paid while the empty house is unsold (%)', PCT, null, { show: (e) => e('care.enabled') }],
+  ] },
+  { id: 'moving', title: 'Moving costs', fields: [
     ['equityRelease.movingCosts.fixed', 'Moving costs: fixed part (£, today\'s money)', MONEY, 'Also used when the house is sold after a move. Stamp Duty on the new home is added for a downsize.'],
     ['equityRelease.movingCosts.pct', 'Moving costs: share of the sale price (%)', PCT, null],
   ] },
   { id: 'iht', title: 'Inheritance tax', fields: [
     ['iht.descendants', 'Do children or grandchildren inherit?', BOOL, 'Yes gives the extra allowance for a home.', { options: YESNO }],
   ] },
-  { id: 'whatif', title: 'What-if settings', fields: [
+  { id: 'whatif', title: 'What-ifs', fields: [
     ['whatIf.enabled.band', 'Scenario range', BOOL, null, { options: YESNO }],
     ['whatIf.band.pessimistic.growth', 'Pessimistic: change in DC, shares ISA and house growth (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],
     ['whatIf.band.pessimistic.inflation', 'Pessimistic: change in inflation (points)', PCT, null, { show: (e) => e('whatIf.enabled.band') }],

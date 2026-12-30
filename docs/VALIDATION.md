@@ -65,7 +65,7 @@ All cases have the home and care plan and the downsize switched off (V14 switche
 
 Not rechecked: annuity rates, lifetime mortgage limits, life tables, State Pension age table, savings allowances.
 
-**Observation:** the default State Pension is the 2026/27 figure (£12,547.60), uprated by the model's inflation rate. From April 2027 the announced figure is £13,036.40 (3.9% higher). Enter your own forecast on Assumptions if it matters.
+**Observation:** the default State Pension is the 2026/27 figure (£12,547.60), uprated by the model's inflation rate. From April 2027 the announced figure is £13,036.40 (3.9% higher). Enter your own forecast on Income if it matters.
 
 ## Checks you can make outside the model
 

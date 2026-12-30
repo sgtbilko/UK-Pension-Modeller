@@ -1,6 +1,6 @@
-# England Retirement Model: Staged Build Plan v0.23
+# England Retirement Model: Staged Build Plan v0.24
 
-Companion to `UK-Retirement-Model-Spec.md` (v1.31) and `UK-Retirement-Model-Architecture.md` (v0.13). All stages (0 to 22) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
+Companion to `UK-Retirement-Model-Spec.md` (v1.33) and `UK-Retirement-Model-Architecture.md` (v0.14). All stages (0 to 23) are built; no further stage is planned. The change history of the spec and this plan is in `CHANGELOG.md`; build stages do not need to read it.
 
 It describes how to build the app in small stages. Each stage ends with a **working, tested copy** and is sized to fit inside one session on the Claude free plan.
 
@@ -144,6 +144,9 @@ Answer spec section 9 first. Done when hand-checked tests show: each event on th
 ### Stage 22: home and care plan, screens and results (built 29 December 2026)
 
 Done when the settings are editable in one section, the results section and markers show the same figures as the engine, and the graph has a tick for every year.
+
+### Stage 23: screen layout (built 30 December 2026)
+Spec 7.2. Assumptions regrouped into seven sections chosen from a list; pensions moved to Income; Savings in two sections; retirement age to Assumptions; jump links on Income, Outgoings and Results. No change to the engine or to settings files.
 
 ## 4. Each stage, step by step
 

@@ -7,6 +7,7 @@ import { DEATH_LABEL, SCENARIO_NOTES } from '../../output/headline.js';
 import { renderChart } from './chart.js';
 import { downloadText } from '../download.js';
 import { screenOf, screenLabel } from '../placement.js';
+import { sectionList, jumpTo } from './sections.js';
 
 const tile = (t) => h('div', { class: `tile${t.alert ? ' alert' : t.warn ? ' warn' : t.good ? ' good' : ''}` },
   h('span', { class: 'tile-label' }, t.label), h('span', { class: 'tile-value' }, t.value), h('span', { class: 'tile-note' }, t.note));
@@ -122,6 +123,15 @@ function scenarioTiles(store, v) {
   return h('div', { class: 'scenarios', role: 'group', 'aria-label': many ? 'Choose which scenario the graph and results show' : 'Overall position' }, v.scenarios.map(card));
 }
 
+/** The results with a list down the side that jumps to each part of the page (spec 7.2). */
+function withJumpList(root) {
+  const parts = [['top', 'Overview', '.scenarios'], ['graph', 'Graph', '.chart-box'], ['figures', 'Key figures', '.tiles'],
+    ['scenarios', 'Scenarios', '.whatif'], ['home', 'Home and care', '.home-care'], ['iht', 'Inheritance tax', '.iht'], ['years', 'Year by year', '.years']]
+    .map(([id, text, selector]) => ({ id, text, el: [...root.children].find((c) => c.matches(selector)) })).filter((p) => p.el);
+  const list = sectionList('Sections of Results', parts.map((p) => [p.id, p.text]), (id) => jumpTo(parts.find((p) => p.id === id).el), { jump: true });
+  return h('div', { class: 'with-side' }, list.el, root);
+}
+
 /** @returns {HTMLElement} */
 export function renderResults(store) {
   const st = store.state, v = store.view();
@@ -133,7 +143,9 @@ export function renderResults(store) {
   const chosen = v.scenarios.find((x) => x.id === v.run);
   // Heard by screen readers only: the tiles above show the same on screen.
   root.append(h('div', { class: 'scenario-detail sr' }, h('h2', {}, `${chosen.label}: ${chosen.value}. ${chosen.lines.map((l) => l.text).join(' ')}`)));
-  root.append(renderChart(store, v));
+  const chart = renderChart(store, v);
+  chart.classList.add('chart-box');
+  root.append(chart);
   const isGoal = (k) => k.startsWith('retire_') || k === 'spending';
   const entries = Object.entries(hd.tiles);
   root.append(h('div', { class: 'tiles' }, entries.filter(([k]) => !isGoal(k)).map(([, t]) => tile(t))));
@@ -146,12 +158,12 @@ export function renderResults(store) {
   root.append(scenarioSection(st, hd, entries.filter(([k]) => isGoal(k)).map(([, t]) => t)));
   if (hd.homeCare) root.append(homeCareBox(st, hd.homeCare));
   if (hd.iht.rows) root.append(ihtBox(st, hd.iht));
-  root.append(h('section', { class: 'box' }, fold(st, 'years', 'Year by year',
+  root.append(h('section', { class: 'box years' }, fold(st, 'years', 'Year by year',
     `${v.run === 'both' ? '' : `${DEATH_LABEL[v.run]} run. `}Household totals in ${hd.basisName}, ${hd.people.length > 1 ? 'income tax by person, both ages in the age column' : 'one row per tax year'}.`,
     h('div', { class: 'row end' },
       csvButton(store, 'annual', 'Download annual CSV'),
       csvButton(store, 'monthly', 'Download monthly CSV')),
     table(rows, hd.people),
     h('p', { class: 'muted' }, 'Surplus / shortfall is salary, bonus, pensions, annuity, planned DC withdrawals and net home sale money, less pension contributions, income tax, NI, outgoings and dated items.'))));
-  return root;
+  return withJumpList(root);
 }

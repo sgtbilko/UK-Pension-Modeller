@@ -131,9 +131,9 @@ test('placement: every input field in the schema is on exactly one screen, and t
   assert.deepEqual(stray, []);
   // the agreed placements
   const at = (scope, path) => screenOf(scope, path);
-  assert.equal(at('you', 'work.retireAge'), 'about'); assert.equal(at('you', 'minPensionAge'), 'assumptions');
-  assert.equal(at('you', 'dc.pot'), 'savings'); assert.equal(at('household', 'house.value'), 'savings'); assert.equal(at('you', 'db.amount'), 'savings');
-  assert.equal(at('you', 'statePension.amount'), 'assumptions'); assert.equal(at('you', 'soFar.taxPaid'), 'income'); assert.equal(at('you', 'soFar.income'), 'income');
+  assert.equal(at('you', 'work.retireAge'), 'assumptions'); assert.equal(at('you', 'minPensionAge'), 'assumptions');
+  assert.equal(at('you', 'dc.pot'), 'income'); assert.equal(at('household', 'house.value'), 'savings'); assert.equal(at('you', 'db.amount'), 'income');
+  assert.equal(at('you', 'statePension.amount'), 'income'); assert.equal(at('you', 'soFar.taxPaid'), 'income'); assert.equal(at('you', 'soFar.income'), 'income');
   assert.equal(at('you', 'dc.method'), 'assumptions'); assert.equal(at('household', 'strategy.drawdown'), 'assumptions');
   assert.equal(at('household', 'reserve.mode'), 'assumptions'); assert.equal(at('household', 'equityRelease.downsize'), 'assumptions');
   assert.equal(at('household', 'includeSpouse'), 'about'); assert.equal(at('household', 'startMonth'), 'assumptions'); assert.equal(at('household', 'endAge'), 'assumptions');
@@ -157,13 +157,13 @@ test('page: opens on About you with a six-tab bar; each field appears only on it
   const tabs = [...root.querySelectorAll('.screen-tabs [role=tab]')];
   assert.deepEqual(tabs.map((t) => t.querySelector('span').textContent), SCREENS.map((s) => s.label));
   assert.equal(tabs.filter((t) => t.getAttribute('aria-selected') === 'true').length, 1);
-  assert.equal(root.querySelector('.side'), null); assert.equal(root.querySelector('[data-action=run]'), null);
+  assert.equal(root.querySelector('.panel'), null); assert.equal(root.querySelector('[data-action=run]'), null);
   assert.equal(root.querySelector('[aria-expanded]'), null);
   assert.deepEqual([...root.querySelectorAll('header [data-action]')].map((b) => b.dataset.action), ['load', 'save', 'example', 'reset']);
   // a path -> the screen it must be on
-  const onScreen = { about: ['f-you-dob', 'f-you-sex', 'f-you-work-retireAge'], income: ['f-you-work-salary', 'f-you-soFar-taxPaid'],
-    savings: ['f-you-dc-pot', 'f-you-db-amount', 'f-household-house-value', 'f-you-isaUsedThisYear'],
-    assumptions: ['f-you-dc-method', 'f-you-statePension-amount', 'f-you-minPensionAge', 'f-household-startMonth', 'f-household-endAge', 'f-household-reserve-mode'] };
+  const onScreen = { about: ['f-you-dob', 'f-you-sex'], income: ['f-you-work-salary', 'f-you-soFar-taxPaid', 'f-you-statePension-amount', 'f-you-db-amount', 'f-you-dc-pot'],
+    savings: ['f-you-savings-taxable', 'f-household-house-value', 'f-you-isaUsedThisYear'],
+    assumptions: ['f-you-work-retireAge', 'f-you-dc-method', 'f-you-minPensionAge', 'f-household-startMonth', 'f-household-endAge', 'f-household-reserve-mode'] };
   for (const [screen, ids] of Object.entries(onScreen)) {
     store.setScreen(screen);
     for (const [other, list] of Object.entries(onScreen)) for (const id of list) assert.equal(!!doc.getElementById(id), other === screen, `${id} on ${screen}`);
@@ -204,11 +204,11 @@ test('page: the Spouse column shows only while the switch is on; its values are 
   assert.ok(spouseCells().length > 0 && spouseCells().every((c) => c.hidden));
   await store.loadExample();
   assert.ok(spouseCells().every((c) => !c.hidden));
-  assert.ok(doc.getElementById('f-spouse-dc-pot').value !== '');
+  assert.ok(doc.getElementById('f-spouse-savings-taxable').value !== '');
   await store.set('household', 'includeSpouse', false);
   assert.ok(spouseCells().every((c) => c.hidden));
   await store.set('household', 'includeSpouse', true);
-  assert.ok(doc.getElementById('f-spouse-dc-pot').value !== '');
+  assert.ok(doc.getElementById('f-spouse-savings-taxable').value !== '');
   root.querySelector('[data-action=reset]').click();
   assert.equal(store.state.status, 'blank');
   assert.equal(store.state.screen, 'savings');

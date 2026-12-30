@@ -48,6 +48,7 @@ export function createStore(now = new Date()) {
     chartTab: 'assets', showBand: false,
     open: {},               // which collapsible sections of Results are expanded (all closed at first); kept when results redraw
     viewRun: 'both',        // 'both' (both alive), or 'you' / 'spouse': the death run in which that person dies
+    section: 'retirement',  // the Assumptions section showing (spec 7.2)
     screen: 'about',        // about, income, outgoings, savings, assumptions or results; the page opens on About you (spec 7.2)
     spousePrompt: false,    // banner shown each time the spouse switch goes on, until dismissed (owner, 19 Dec 2026)
     pins: new Map(),        // key → { dv }: fields kept at an older saved default after a load (spec 7.6); the value is in raw
@@ -149,6 +150,7 @@ export function createStore(now = new Date()) {
     setChartTab(t) { s.chartTab = t; emit(); },
     setShowBand(on) { s.showBand = on; emit(); },
     setScreen(name) { s.screen = name; emit(); },
+    setSection(id) { s.section = id; emit(); },
     /** The missing required fields: [{ scope, path, screen }], read from the validation errors whether or not the field was touched. */
     missingRequired() {
       return s.errors.filter((e) => e.message === 'is required').map((e) => {

@@ -104,10 +104,10 @@ test('results: a death after the survivor reaches the end age has no effect and 
 test('inputs: each new field is on its screen, and shows only with a spouse', async () => {
   const { root, store, doc } = await page();
   await store.loadExample();
-  const fields = { savings: 'f-you-db-survivorPct', income: 'f-you-death-serviceMultiple', assumptions: 'f-you-death-age' };
-  for (const [screen, id] of Object.entries(fields)) {
+  const fields = { income: ['f-you-db-survivorPct', 'f-you-death-serviceMultiple'], assumptions: ['f-you-death-age'] };
+  for (const [screen, ids] of Object.entries(fields)) {
     store.setScreen(screen);
-    assert.equal(doc.getElementById(id).closest('.field').hidden, false, id);
+    for (const id of ids) assert.equal(doc.getElementById(id).closest('.field').hidden, false, id);
   }
   assert.equal(doc.getElementById('f-you-dc-annuityLife').disabled, true); // drawdown
   assert.match(doc.getElementById('f-you-death-age').placeholder, /^\d+ \(ONS\)$/);
@@ -126,9 +126,8 @@ test('inputs: each new field is on its screen, and shows only with a spouse', as
 
   await store.set('household', 'includeSpouse', false);
   assert.equal(root.querySelectorAll('.out td.share input').length, 0);
-  for (const [screen, id] of Object.entries(fields)) {
-    if (id === 'f-you-death-age') continue; // shown for a single person since stage 18 (inheritance tax)
-    store.setScreen(screen);
+  store.setScreen('income'); // age at death is shown for a single person since stage 18 (inheritance tax)
+  for (const id of fields.income) {
     const el = doc.getElementById(id);
     assert.ok(el.closest('.field').hidden || el.closest('section').hidden, id);
   }
