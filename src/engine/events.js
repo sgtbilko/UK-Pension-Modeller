@@ -1,6 +1,7 @@
 // src/engine/events.js — event handlers (architecture 4). Version 0.7, 28 December 2026 (stage 21: move to the retirement home; house events are in release.js). Earlier: v0.6, 21 December 2026 (stage 16: death, joint-life annuity). Earlier: v0.5 (stage 6).
 // Each handler is { name, due(person, state, ctx), apply(person, state, ctx) → Posting[] }.
 // `person` is the person's inputs.
+import { downsizePending } from './release.js';
 import { ageInMonth, monthAtAge } from '../core/clock.js';
 import { CASH_ACCOUNT } from '../model/accounts.js';
 import { dcAccessMonth, lumpSum } from '../rules/dc.js';
@@ -57,7 +58,12 @@ const dcAccess = {
 const moveOut = {
   name: 'moveOut',
   due: (p, state, ctx) => !!ctx.care && !state.persons[p.id].status.moved && state.month >= ctx.care[p.id].move,
-  apply: (p, state) => { state.persons[p.id].status.moved = true; return []; },
+  apply: (p, state, ctx) => {
+    // A move that comes before the downsize cancels it (spec 4.20); Results says so.
+    if (downsizePending(state, ctx)) state.household.events.downsizeCancelled ??= state.month;
+    state.persons[p.id].status.moved = true;
+    return [];
+  },
 };
 
 /** DB and State Pension start: status only. The payments are made by the income phase. */

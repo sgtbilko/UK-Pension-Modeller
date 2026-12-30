@@ -75,6 +75,10 @@ summary{cursor:pointer;display:flex;flex-direction:column;gap:4px}.sum-title{fon
 .items{display:flex;flex-direction:column;gap:12px}
 .item{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:12px;border:1px solid #DDE1E8;border-radius:10px;background:#FAFBFC}
 .item .field input,.item .field select{width:100%}
+/* Each field's label, box and message share the row's tracks, so a label that wraps does not push its box down. */
+.item{row-gap:4px}.item .field{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start}
+.item .field>label{grid-row:1;align-self:end;padding-top:6px}.item .field>input,.item .field>select{grid-row:2}.item .field>.err{grid-row:3}
+.item .field.end{justify-content:stretch}.item .field.end>button{grid-row:2;justify-self:start;align-self:center}
 /* stage 12: assumptions screen */
 .assump td{vertical-align:top}.assump .src{white-space:normal;min-width:220px;font-size:13px}
 .acell{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.acell input{width:110px}

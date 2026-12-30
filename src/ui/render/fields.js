@@ -101,7 +101,7 @@ export const HOUSEHOLD_CARDS = [
   ] },
   { id: 'care', title: 'Care and the move', fields: [
     ['care.enabled', 'Care and the move to a retirement home', BOOL, 'No means no care costs, no move and no house sale.', { options: YESNO }],
-    ['care.move', 'Do you move separately or together?', SELECT, 'Separately: each at their own birthday. Together: all on the younger person\'s birthdays.', {
+    ['care.move', 'Do you move separately or together?', SELECT, 'Separately: each at their own birthday. Together: all on the younger person\'s birthdays; if they die first, the survivor\'s own ages then apply.', {
       options: [['separate', 'Separately'], ['together', 'Together']], show: (e, store) => e('care.enabled') && withSpouse(e, store) }],
     ['care.careAge', 'Age care at home starts', AGE, null, { show: (e) => e('care.enabled') }],
     ['care.moveAge', 'Age you move to a retirement home', AGE, null, { show: (e) => e('care.enabled') }],

@@ -23,7 +23,7 @@ export function homeEvents(inputs, result) {
     const same = out.find((e) => e.kind === kind && e.month === month);
     if (same) { if (id) same.people.push(id); } else out.push({ kind, month, text, people: id ? [id] : [] });
   };
-  const care = carePlan(inputs);
+  const care = carePlan(inputs, death);
   if (care) {
     for (const p of inputs.people) {
       const x = care[p.id];
@@ -38,6 +38,7 @@ export function homeEvents(inputs, result) {
   }
   if (death) add('death', death.month, 'dies', death.person);
   if (events.downsize !== null) add('downsize', events.downsize, 'Downsize');
+  if (events.downsizeCancelled !== null) add('downsizeCancelled', events.downsizeCancelled, 'Downsize cancelled: the move came first');
   if (events.mortgage !== null) add('mortgage', events.mortgage, 'Lifetime mortgage taken out');
   if (events.firstDraw !== null) add('firstDraw', events.firstDraw, 'First mortgage draw');
   if (events.sale) add('sale', events.sale.month, 'House sale');

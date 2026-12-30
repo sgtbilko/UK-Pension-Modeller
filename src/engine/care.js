@@ -1,5 +1,5 @@
 // src/engine/care.js — the home and care plan: who is where, what care costs, and the shares of the outgoings
-// table still spent after a move (spec 4.20). Version 0.1, 28 December 2026 (stage 21).
+// table still spent after a move (spec 4.20). Version 0.2, 30 December 2026 (stage 25: survivor's own ages when moving together). Earlier: v0.1, 28 December 2026 (stage 21).
 import { monthAtAge, monthIndex } from '../core/clock.js';
 import { living } from './death.js';
 
@@ -7,15 +7,21 @@ const born = (p) => monthIndex(p.dob.y, p.dob.m) * 100 + p.dob.d;
 
 /**
  * The months each person's care, move and nursing care start. Null with the plan off.
- * Moving together, all three are on the younger person's birthdays.
+ * Moving together, all three are on the younger person's birthdays. After a death the survivor's own ages apply to
+ * anything not yet started, at once if already reached (owner, 30 December 2026: a younger carer's death).
+ * @param {{survivor:string, month:number}|null} [death]
  */
-export function carePlan(inputs) {
+export function carePlan(inputs, death = null) {
   const c = inputs.household.care;
   if (!c.enabled) return null;
   const younger = inputs.people.reduce((a, b) => (born(b) > born(a) ? b : a));
+  const months = (who) => ({ care: monthAtAge(who.dob, c.careAge), move: monthAtAge(who.dob, c.moveAge), nursing: monthAtAge(who.dob, c.nursingAge) });
   return Object.fromEntries(inputs.people.map((p) => {
-    const who = c.move === 'together' ? younger : p;
-    return [p.id, { care: monthAtAge(who.dob, c.careAge), move: monthAtAge(who.dob, c.moveAge), nursing: monthAtAge(who.dob, c.nursingAge) }];
+    if (c.move !== 'together') return [p.id, months(p)];
+    const shared = months(younger);
+    if (death?.survivor !== p.id) return [p.id, shared];
+    const own = months(p);
+    return [p.id, Object.fromEntries(Object.entries(shared).map(([k, m]) => [k, m < death.month ? m : Math.max(own[k], death.month)]))];
   }));
 }
 

@@ -304,6 +304,10 @@ export function buildHeadline(inputs, result, basis, analysis = {}) {
   if (markers.cashGap !== null) {
     notes.push({ kind: 'cashGap', text: `Cash gap from ${monthName(ymOf(markers.cashGap))} to ${monthName(ymOf(runEnd(monthly, markers.cashGap)))} while pensions or house equity are locked.` });
   }
+  const cancelled = result.events.downsizeCancelled;
+  if (cancelled !== null) {
+    notes.push({ kind: 'downsizeCancelled', text: `No downsize: a move to a retirement home in ${monthName(ymOf(cancelled))} came first, so the planned downsize is cancelled.` });
+  }
   out.notes = notes;
 
   // What-if extras (spec 4.15): facts under the notes, and the goal-seek tiles.

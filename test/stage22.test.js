@@ -12,6 +12,7 @@ import { buildHeadline } from '../src/output/headline.js';
 import { homeCareView, homeEvents } from '../src/output/homeCare.js';
 import { chartData } from '../src/output/chart.js';
 import { monthIndex as M } from '../src/core/clock.js';
+import { carePlan } from '../src/engine/care.js';
 import { DECADES } from '../src/schema/inputs.js';
 
 const near = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
@@ -172,4 +173,35 @@ test('cash needed before the sale counts from when the house is empty', () => {
   const i = inputs(), res = run(i), v = homeCareView(i, res, 'actual');
   assert.equal(res.events.emptied, JUNE(2035));
   assert.match(v.cash.text, /from June 2035 to May 2036/);
+});
+
+test('moving together: if the younger person dies first, the survivor\'s own ages apply, at once if already reached', () => {
+  const person = (id, y) => ({ id, dob: { y, m: 6, d: 15 }, sex: id === 'you' ? 'male' : 'female', isaUsedThisYear: 0,
+    statePension: { amount: 0 }, savings: { cashIsa: 2e6 }, work: { retireAge: 68 } });
+  // You born 1962, the younger spouse 1972: shared dates are care June 2037, move June 2042, nursing June 2052.
+  const base = resolve({ household: { startMonth: { y: 2027, m: 4 }, rates: ZERO, reserve: { mode: 'off' }, outgoingsTable: tableOf(LINES), endAge: 90,
+    house: { value: 400000 }, care: { careAge: 65, moveAge: 70, nursingAge: 80, growth: 0, move: 'together' }, equityRelease: { downsize: false }, includeSpouse: true },
+  people: [person('you', 1962), person('spouse', 1972)] });
+  assert.equal(carePlan(base).you.care, JUNE(2037));
+  // The spouse dies at 61 (June 2033): You are 71, past your own care and move ages, so both start at once.
+  const res = run(base, { overlays: { death: { person: 'spouse', age: 61 } } });
+  assert.deepEqual(carePlan(base, res.death).you, { care: JUNE(2033), move: JUNE(2033), nursing: JUNE(2042) });
+  const move = homeEvents(base, res).find((e) => e.kind === 'move');
+  assert.deepEqual([move.month, move.people], [JUNE(2033), ['you']]);
+  const row = (m) => res.monthly[m - res.horizon.startMonth];
+  assert.equal(row(JUNE(2033) - 1).refs['spend.care']?.retirementHome ?? 0, 0);
+  near(row(JUNE(2033)).refs['spend.care'].retirementHome * 12, base.household.care.retirementHome);
+  assert.equal(res.events.emptied, JUNE(2033));
+  // The older dies first: the survivor is the younger person, whose dates are unchanged.
+  assert.deepEqual(carePlan(base, { survivor: 'spouse', month: JUNE(2030) }).spouse, carePlan(base).spouse);
+});
+
+test('a move before the downsize is noted on Results and in the timeline', () => {
+  const i = inputs();
+  Object.assign(i.household.equityRelease, { downsize: true, downsizeTrigger: 'age', downsizeAge: 80 });
+  Object.assign(i.household.care, { careAge: 70, moveAge: 72, nursingAge: 90 });
+  const res = run(i);
+  assert.ok(res.events.downsizeCancelled !== null);
+  assert.match(buildHeadline(i, res).notes.find((n) => n.kind === 'downsizeCancelled').text, /planned downsize is cancelled/);
+  assert.ok(homeEvents(i, res).some((e) => e.kind === 'downsizeCancelled'));
 });

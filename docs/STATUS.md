@@ -1,16 +1,14 @@
 # STATUS — England Retirement Model build
 
-Updated 30 December 2026. Spec v1.34. Earlier stage notes are in `CHANGELOG.md`.
+Updated 30 December 2026. Spec v1.35. Earlier stage notes are in `CHANGELOG.md`.
 
 ## Current state
-**Stages 0 to 24 are built and published.** `node --test`: **353 tests, all pass**. No further stage is planned.
+**Stages 0 to 25 are built and published.** `node --test`: **356 tests, all pass**. No further stage is planned.
 
 **Stopped: waiting for the owner.**
 
-## To confirm
-The stage 21 readings listed in spec 4.20 (stage 22 readings are confirmed).
-
 ## Held by the owner
+- Lifetime mortgage limit fixed when the mortgage opens (stage 21 reading, spec 4.20): review later.
 - Automatic equity release: extra savings can move the trigger and give a slightly worse result (review later).
 - Outgoings table defaults (owner to review their own expected figures first).
 

@@ -60,7 +60,7 @@ export function buildContext(inputs, { mode = 'detail', overlays = {} } = {}) {
   const index = { price: makeIndex(h.startMonth, series.inflation), earnings: makeIndex(h.startMonth, series.salaryGrowth) };
   return {
     inputs, horizon: h, series, index, death,
-    care: carePlan(inputs),
+    care: carePlan(inputs, death),
     rules: makeRules(config, index.price),
     tables: config.tables,
     accounts: makeRegistry(inputs.people),
