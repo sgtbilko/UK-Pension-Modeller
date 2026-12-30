@@ -42,7 +42,7 @@ test('Assumptions: a section holding an invalid value is marked while another is
   await store.loadExample();
   store.setScreen('assumptions');
   await store.set('you', 'work.retireAge', 200);
-  store.setSection('rates');
+  store.setSection('assumptions', 'rates');
   const mark = (id) => !root.querySelector(`nav.sections [data-section=${id}] .mark`).hidden;
   assert.equal(mark('retirement'), true);
   assert.equal(mark('rates'), false);
@@ -50,28 +50,40 @@ test('Assumptions: a section holding an invalid value is marked while another is
   assert.equal(mark('retirement'), false);
 });
 
-test('Income holds the pensions; Savings has two sections; Income and Outgoings have jump links', async () => {
-  const { root, store, doc } = await page();
+test('Income holds the pensions and Savings has two sections: one section shows at a time, as on Assumptions (stage 24)', async () => {
+  const { root, store, doc, dom } = await page();
   await store.loadExample();
-  store.setScreen('income');
-  assert.deepEqual(names(root.querySelector('nav.sections')), ['Work and contributions', 'Pensions', 'This tax year so far']);
-  root.querySelector('[data-section=pensions]').click();
-  assert.equal(doc.activeElement.querySelector('h2').textContent, 'Pensions');
-  assert.ok(doc.activeElement.contains(doc.getElementById('f-spouse-statePension-amount')));
-  store.setScreen('savings');
-  assert.deepEqual(titles(root), ['Savings', 'Other assets']);
-  assert.equal(root.querySelector('nav.sections'), null);
-  store.setScreen('outgoings');
-  assert.deepEqual(names(root.querySelector('nav.sections')), ['Outgoings by age band', 'Dated spending items']);
+  for (const [screen, names_, field, id] of [
+    ['income', ['Work and contributions', 'Pensions', 'This tax year so far'], 'f-spouse-statePension-amount', 'pensions'],
+    ['savings', ['Savings', 'Other assets'], 'f-household-house-value', 'other'],
+    ['outgoings', ['Outgoings by age band', 'Dated spending items'], null, 'dated'],
+  ]) {
+    store.setScreen(screen);
+    const nav = root.querySelector('nav.sections');
+    assert.deepEqual(names(nav), names_);
+    assert.deepEqual(shown(root), [names_[0]]);
+    nav.querySelector(`[data-section=${id}]`).click();
+    assert.deepEqual(shown(root), [names_[1]]);
+    assert.equal(nav.querySelector('[aria-current]').dataset.section, id);
+    if (field) assert.equal(doc.getElementById(field).closest('section').hidden, false);
+    const select = nav.querySelector('select');
+    select.value = nav.querySelector('[data-section]').dataset.section; select.dispatchEvent(new dom.window.Event('change'));
+    assert.deepEqual(shown(root), [names_[0]]);
+  }
 });
 
-test('Results: a list jumps to each part of the page and opens it if closed; nothing is hidden', async () => {
-  const { root, store, doc } = await page();
+test('a section holding a missing required value is marked', async () => {
+  const { root, store } = await page();
+  store.setScreen('savings');
+  const mark = (id) => !root.querySelector(`nav.sections [data-section=${id}] .mark`).hidden;
+  assert.equal(mark('savings'), true);
+  assert.equal(mark('other'), false);
+});
+
+test('Results has no section list', async () => {
+  const { root, store } = await page();
   await store.loadExample();
   store.setScreen('results');
-  const nav = root.querySelector('nav.sections');
-  assert.deepEqual(names(nav), ['Overview', 'Graph', 'Key figures', 'Scenarios', 'Home and care', 'Inheritance tax', 'Year by year']);
-  nav.querySelector('[data-section=years]').click();
-  assert.equal(doc.activeElement.querySelector('details').open, true);
-  assert.equal(root.querySelectorAll('.with-side .results > [hidden]').length, 0);
+  assert.equal(root.querySelector('nav.sections'), null);
+  assert.ok(root.querySelector('.scenarios'));
 });

@@ -12,7 +12,7 @@ import { gbp } from '../../output/display.js';
 import { labelFor, formatValue } from '../labels.js';
 import { personGrid, householdField, householdGroup } from './fields.js';
 import { buildGifts } from './gifts.js';
-import { sectionList } from './sections.js';
+import { sectioned } from './sections.js';
 
 const fromPct = (t) => Number((Number(t) / 100).toFixed(10));
 const toPct = (v) => String(Number((v * 100).toFixed(8)));
@@ -196,18 +196,17 @@ export function buildAssumptions(store) {
       sub('Allowances'), note('There is one value for each person. The allowances stay fixed in cash terms: they do not rise with inflation. Spouse values are kept while the spouse switch is off.'),
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Allowances' }, personTable)],
   ].map(([id, title, ...kids]) => ({ id, title, el: section(title, ...kids) }));
-  const list = sectionList('Sections of Assumptions', sections.map((x) => [x.id, x.title]), (id) => store.setSection(id));
+  const view = sectioned(store, 'assumptions', 'Sections of Assumptions', sections);
   root.append(
     newerBox.el,
     h('p', { class: 'tile-note' }, 'Rates, allowances and the other settings start on their defaults: change one and the results update, and clearing a box puts the default back. A rate or allowance you set counts as Overridden until you press Reset, even if it matches the default.'),
-    h('div', { class: 'with-side' }, list.el, h('div', { class: 'results' }, sections.map((x) => x.el))));
+    view.el);
   return {
     el: root,
     update(st) {
       updaters.forEach((u) => u(st));
       newerBox.update(st);
-      for (const x of sections) x.el.hidden = x.id !== st.section;
-      list.update(st.section, new Set(sections.filter((x) => x.el.querySelector('[aria-invalid]')).map((x) => x.id)));
+      view.update(st);
     },
   };
 }

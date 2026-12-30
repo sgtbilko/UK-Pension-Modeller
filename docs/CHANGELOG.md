@@ -4,6 +4,8 @@ The specification, build plan and architecture note hold current content only. T
 
 ---
 
+**Stage 24, section lists (30 December 2026), spec v1.34, build plan v0.25, architecture v0.15:** Income, Outgoings and Savings now show one section at a time from a list, as Assumptions does; a section with an invalid or missing value is marked; the list on Results is removed. No change to calculations or settings files.
+
 **Stage 23, screen layout (30 December 2026), spec v1.33, build plan v0.24, architecture v0.14:** Assumptions is now seven sections shown one at a time from a list (Retirement model, Cash reserve, Care and moving, House, Death and inheritance, What-ifs, Rates and allowances); State Pension, DB pension and DC pot moved to Income; retirement age moved to Assumptions; Savings split into Savings and Other assets; section links on Income, Outgoings and Results. No change to calculations or settings files.
 
 **Stage 22 changes from the owner's answers (29 December 2026):** the cash needed before the sale now counts from when the house is empty; a long shortfall now also counts in the scenario range, market fall, asset tiles, survival odds and headline sentence.

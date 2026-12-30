@@ -67,7 +67,7 @@ export function mount(root, now = new Date()) {
   const prompt = h('div', { class: 'note couple prompt', role: 'status' },
     h('span', {}, 'You have included a spouse. The outgoings table is one table for the whole household and its defaults do not change with household size, so please review it.'),
     h('span', { class: 'row' },
-      h('button', { class: 'btn small', type: 'button', onclick: () => { store.setScreen('outgoings'); store.dismissSpousePrompt(); } }, 'Review outgoings'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { store.setSection('outgoings', 'table'); store.setScreen('outgoings'); store.dismissSpousePrompt(); } }, 'Review outgoings'),
       h('button', { class: 'btn small', type: 'button', onclick: () => store.dismissSpousePrompt() }, 'Dismiss')));
   const screens = h('div', { class: 'screens', role: 'tabpanel', id: 'screen-panel' });
   const skip = h('a', { class: 'skip', href: '#screen-panel', onclick: (e) => { e.preventDefault(); screens.focus(); } }, 'Skip to the screen');

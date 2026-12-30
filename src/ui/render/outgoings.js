@@ -1,7 +1,7 @@
 // src/ui/render/outgoings.js — the Outgoings screen: age-band table and dated spending items (spec 3.1a, 3.1c, 7.2a item 3).
-// Version 0.4, 25 December 2026 (stage 20: dated item wording). Earlier: v0.3, 22 December 2026 (stage 17: survivor share column). Earlier: v0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
+// Version 0.5, 30 December 2026 (stage 24: one section at a time). Earlier: v0.4, 25 December 2026 (stage 20: dated item wording). Earlier: v0.3, 22 December 2026 (stage 17: survivor share column). Earlier: v0.2, 19 December 2026 (stage 13: kept older defaults outlined). Earlier: v0.1 (stage 11). Built once; the table is rebuilt only when the visible columns change and the
 // dated list only when items are added or removed, so typing is never interrupted.
-import { sectionList, jumpTo } from './sections.js';
+import { sectioned } from './sections.js';
 import { h } from '../dom.js';
 import { gbp } from '../../output/display.js';
 import { CATEGORIES, HOUSEHOLD_FIELDS } from '../../schema/inputs.js';
@@ -138,9 +138,9 @@ export function buildOutgoings(store) {
       h('button', { class: 'btn primary', type: 'button', onclick: () => store.addDatedItem() }, 'Add item')),
     listHolder);
 
-  const list = sectionList('Sections of Outgoings', [['table', 'Outgoings by age band'], ['dated', 'Dated spending items']],
-    (id) => jumpTo(id === 'table' ? tableBox : datedBox), { placement: 'across', jump: true });
-  root.append(h('h2', { class: 'screen-title' }, 'Outgoings'), list.el, tableBox, datedBox);
+  const view = sectioned(store, 'outgoings', 'Sections of Outgoings', [
+    { id: 'table', title: 'Outgoings by age band', el: tableBox }, { id: 'dated', title: 'Dated spending items', el: datedBox }]);
+  root.append(h('h2', { class: 'screen-title' }, 'Outgoings'), view.el);
 
   return {
     el: root,
@@ -156,6 +156,7 @@ export function buildOutgoings(store) {
       const key = items.map((it) => it.id).join();
       if (key !== itemsKey) { itemsKey = key; listHolder.replaceChildren(...buildItems(items)); }
       itemsUpdate(st);
+      view.update(st);
     },
   };
 }
